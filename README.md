@@ -107,6 +107,15 @@ framework-prefixed `.env` files in each app directory:
 
 These are also gitignored. Never commit `.env` files.
 
+### Mobile builds
+
+Run these from `apps/mobile`:
+
+- `eas build --platform ios --profile preview`: test build for the simulator. Uses
+  the `glidr-staging` Supabase project, which holds placeholder opinions.
+- `eas build --platform ios --profile production`: TestFlight build. Uses the
+  production project, which holds real opinions only.
+
 ## Contributing
 
 Froth welcome — corelords and kooks alike. See [CONTRIBUTING.md](./CONTRIBUTING.md)
