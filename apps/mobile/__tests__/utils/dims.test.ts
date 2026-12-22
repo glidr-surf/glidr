@@ -1,4 +1,4 @@
-import { formatLength, formatInches, formatVolume, lengthToInches, partsToInches } from '../../src/utils/dims';
+import { formatLength, formatInches, formatVolume, lengthToInches, parseInches, parseLength, partsToInches } from '../../src/utils/dims';
 
 describe('dims', () => {
   it('formats length feet/inches/half', () => {
@@ -11,6 +11,12 @@ describe('dims', () => {
     expect(formatInches(19, 8)).toBe('19"');
   });
   it('formats volume', () => expect(formatVolume(30)).toBe('30L'));
+  it('parses back what it formats', () => {
+    for (const v of [70.5, 72]) expect(parseLength(formatLength(v))).toBe(v);
+    for (const v of [19, 20.25]) expect(parseInches(formatInches(v, 8))).toBe(v);
+    expect(parseInches(formatInches(2.5625, 16))).toBe(2.5625);
+    expect(parseLength('about six foot')).toBeNull();
+  });
   it('builds inches from parts', () => {
     expect(lengthToInches(5, 10, true)).toBe(70.5);
     expect(partsToInches(20, 2, 8)).toBe(20.25);

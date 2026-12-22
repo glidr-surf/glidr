@@ -30,6 +30,16 @@ export function formatVolume(litres: number): string {
 
 export const lengthToInches = (ft: number, inch: number, half: boolean): number => ft * 12 + inch + (half ? 0.5 : 0);
 export const partsToInches = (whole: number, numer: number, denom: number): number => whole + numer / denom;
+/** Inverse of formatLength: 5'10½" -> 70.5 */
+export function parseLength(s: string): number | null {
+  const m = s.match(/^(\d+)'(\d+)(½)?"$/);
+  return m ? lengthToInches(Number(m[1]), Number(m[2]), m[3] != null) : null;
+}
+/** Inverse of formatInches: 20 1/4" -> 20.25 */
+export function parseInches(s: string): number | null {
+  const m = s.match(/^(\d+)(?: (\d+)\/(\d+))?"$/);
+  return m ? partsToInches(Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 1)) : null;
+}
 export const parseDecimal = (s: string): number | null => {
   const v = parseFloat(s.replace(/[^0-9.]/g, ''));
   return Number.isFinite(v) ? v : null;

@@ -70,8 +70,8 @@ SUPABASE_KEY=your-anon-key
 
 ### 3. Run setup
 
-This generates per-app `.env` files, pushes the database migrations, seeds data,
-and deploys edge functions:
+This generates per-app `.env` files, pushes the database migrations, seeds
+placeholder data (skipped for the production project), and deploys edge functions:
 
 ```
 supabase login

@@ -89,7 +89,7 @@ export async function submitBoard(
       width: input.width ?? null,
       thickness: input.thickness ?? null,
       volume: input.volume ?? null,
-      // Added boards/shapers are public immediately (no admin approval — see 00006).
+      // Added boards/shapers are public immediately (no admin approval).
       status: 'approved',
     })
     .select('id')

@@ -23,6 +23,7 @@ export { imagePublicUrl, fetchPrimaryImagePaths, fetchAllImagePaths, uploadImage
 export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions';
 export { getShapers, getShaper, submitShaper } from './queries/shapers';
 export { getProfile, updateProfile, createProfile, isUsernameAvailable } from './queries/profiles';
+export { deleteAccount } from './queries/account';
 export { follow, unfollow, getFollowers, getFollowing } from './queries/follows';
 export { getLandingStats, type LandingStats } from './queries/stats';
 export { computeBadges } from './badges';

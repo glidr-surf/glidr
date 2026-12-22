@@ -3,15 +3,20 @@ import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GText } from '../GText';
 import { StepNav } from './StepNav';
-import { DimensionFields, EMPTY_DIMS, type Dims } from '../DimensionFields';
-import { formatLength, formatInches } from '../../utils/dims';
+import { DimensionFields, type Dims } from '../DimensionFields';
+import { formatLength, formatInches, parseInches, parseLength } from '../../utils/dims';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import type { StepProps } from './types';
 
 /** Board dimensions you rode — own page, shares DimensionFields with add-board. */
 export function DimensionsStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }: StepProps) {
-  const [dims, setDims] = useState<Dims>({ ...EMPTY_DIMS, volume: state.boardVolume ?? null });
+  const [dims, setDims] = useState<Dims>({
+    length: state.boardLength ? parseLength(state.boardLength) : null,
+    width: state.boardWidth ? parseInches(state.boardWidth) : null,
+    thickness: state.boardThickness ? parseInches(state.boardThickness) : null,
+    volume: state.boardVolume ?? null,
+  });
 
   const handleSkip = () => {
     if (onSkip) onSkip();

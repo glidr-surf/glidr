@@ -238,7 +238,6 @@ export interface SubmitOpinionInput {
   text?: string;
   scores: Record<string, number>;
   tags: Record<string, string[]>;
-  walletSignature?: string;
 }
 
 export interface SubmitBoardInput {
