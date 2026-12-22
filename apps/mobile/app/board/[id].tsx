@@ -23,6 +23,7 @@ import { colors } from '../../src/theme/colors';
 import { spacing } from '../../src/theme/spacing';
 import { boardTypeColors } from '../../src/theme/boardTypes';
 import { consumeDirty, boardKey } from '../../src/lib/refreshBus';
+import { confirmDeleteOpinion } from '../../src/lib/confirmDeleteOpinion';
 import { getBoard, getOpinions, voteOnOpinion } from '@glidr/data';
 import type { Board, Opinion } from '@glidr/data';
 import { supabase } from '../../src/lib/supabase';
@@ -213,7 +214,7 @@ export default function BoardProfileScreen() {
 
       {/* Stats Row */}
       <View style={styles.statsRow}>
-        <StatBlock value={board.rating.toFixed(1)} label="RATING" />
+        <StatBlock value={board.opinionCount > 0 ? board.rating.toFixed(1) : '—'} label="RATING" />
         <StatBlock value={String(board.opinionCount)} label="OPINIONS" />
         <StatBlock value={`${board.buyAgainPercent}%`} label="BUY AGAIN" />
       </View>
@@ -291,15 +292,8 @@ export default function BoardProfileScreen() {
               isOwn={item.userId === user?.id}
               onUpvote={() => handleVote(item.id, 1)}
               onDownvote={() => handleVote(item.id, -1)}
-              onEdit={item.userId === user?.id ? () => router.push(('/rate-flow?boardId=' + item.boardId + '&opinionId=' + item.id) as any) : undefined}
-              onDelete={item.userId === user?.id ? () => Alert.alert(
-                'Delete Opinion',
-                "Remove this opinion? The board won't miss you either.",
-                [
-                  { text: 'KEEP IT', style: 'cancel' },
-                  { text: 'DELETE', style: 'destructive', onPress: () => {} },
-                ],
-              ) : undefined}
+              onEdit={item.userId === user?.id ? () => router.push({ pathname: '/rate-flow', params: { boardId: item.boardId } }) : undefined}
+              onDelete={item.userId === user?.id ? () => confirmDeleteOpinion(item, () => { loadBoard(); loadOps(); }) : undefined}
             />
           </View>
         )}

@@ -53,26 +53,28 @@ fi
 
 # --- Extract project ref from URL ---
 PROJECT_REF=$(echo "$SUPABASE_URL" | sed 's|https://||' | sed 's|\.supabase\.co||')
+PRODUCTION_REF=htnmwqaedizexicqvnos
 echo "Project ref: $PROJECT_REF"
-
-# --- Link ---
-echo "Linking to project..."
-supabase link --project-ref "$PROJECT_REF" --workdir "$DATA_DIR"
 
 # --- Push migration ---
 echo "Pushing migration..."
-supabase db push --workdir "$DATA_DIR"
+supabase db push --remote="$PROJECT_REF" --workdir "$DATA_DIR"
 
-# --- Seed (idempotent: seed.sql truncates before inserting) ---
-echo "Seeding data..."
-supabase db query --linked -f "$SUPABASE_DIR/seed.sql" --workdir "$DATA_DIR" > /dev/null
+# --- Seed ---
+# seed.sql truncates every table first. Production holds real opinions: never seed it.
+if [[ "$PROJECT_REF" == "$PRODUCTION_REF" ]]; then
+  echo "Production project: skipping seed."
+else
+  echo "Seeding data..."
+  supabase db query --remote="$PROJECT_REF" -f "$SUPABASE_DIR/seed.sql" --workdir "$DATA_DIR" > /dev/null
+fi
 
 # --- Deploy edge functions ---
 echo "Deploying edge functions..."
 for fn in "$SUPABASE_DIR"/functions/*/; do
   fn_name=$(basename "$fn")
   echo "  $fn_name"
-  supabase functions deploy "$fn_name" --workdir "$DATA_DIR"
+  supabase functions deploy "$fn_name" --project-ref "$PROJECT_REF" --workdir "$DATA_DIR"
 done
 
 echo ""

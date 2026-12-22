@@ -66,7 +66,7 @@ export async function submitShaper(
       name: input.name,
       location: input.location ?? null,
       bio: input.bio ?? null,
-      // Added boards/shapers are public immediately (no admin approval — see 00006).
+      // Added boards/shapers are public immediately (no admin approval).
       status: 'approved',
     })
     .select('id')

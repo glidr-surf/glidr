@@ -16,6 +16,7 @@ import { TAB_BAR_CLEARANCE } from '../../src/theme/layout';
 import { boardOpinionPhrase } from '../../src/utils/boardOpinions';
 import { pickImage } from '../../src/lib/pickImage';
 import { consumeDirty, PROFILE_KEY } from '../../src/lib/refreshBus';
+import { confirmDeleteOpinion } from '../../src/lib/confirmDeleteOpinion';
 import { getOpinions, getBoards, computeBadges, uploadImage } from '@glidr/data';
 import type { Board, Opinion, Badge } from '@glidr/data';
 import { supabase } from '../../src/lib/supabase';
@@ -55,8 +56,11 @@ export default function ProfileScreen() {
     load(() => active);
     return () => { active = false; };
   }, [load]);
+  // Refreshing the user updates the header counts and re-runs load().
+  const refresh = () => { refreshUser().catch(() => load()); };
   // refetch on focus only after a mutation (e.g. posting an opinion)
-  useFocusEffect(useCallback(() => { if (consumeDirty(PROFILE_KEY)) load(); }, [load]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useFocusEffect(useCallback(() => { if (consumeDirty(PROFILE_KEY)) refresh(); }, [load]));
 
   const boardMap = Object.fromEntries(boards.map((b) => [b.id, b]));
 
@@ -170,15 +174,8 @@ export default function ProfileScreen() {
         bottomPadding={TAB_BAR_CLEARANCE}
         quiverEmpty="No boards opinioned yet. Get out there."
         opinionsEmpty="No opinions yet. It's not you, it's the board. Oh wait."
-        onEditOpinion={(op) => router.push(('/rate-flow?boardId=' + op.boardId + '&opinionId=' + op.id) as any)}
-        onDeleteOpinion={() => Alert.alert(
-          'Delete Opinion',
-          "Remove this opinion? The board won't miss you either.",
-          [
-            { text: 'KEEP IT', style: 'cancel' },
-            { text: 'DELETE', style: 'destructive', onPress: () => {} },
-          ],
-        )}
+        onEditOpinion={(op) => router.push({ pathname: '/rate-flow', params: { boardId: op.boardId } })}
+        onDeleteOpinion={(op) => confirmDeleteOpinion(op, refresh)}
       />
     </Screen>
   );

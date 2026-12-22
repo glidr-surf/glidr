@@ -36,7 +36,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       # `supabase start` blocks until the stack is healthy and applies migrations
       # + seed.sql, so the DB is warm and seeded before the suites run. `db reset`

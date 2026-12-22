@@ -4,7 +4,7 @@ import { createTestUser, signInSingleton, cleanupUser, type TestUser } from '../
 import { serviceClient } from '../support/db';
 
 // add-board.tsx is wired to the real data layer (submitShaper + submitBoard). Since
-// migration 00006 + submit*() inserting status='approved', a normal authenticated
+// the public-submissions migration + submit*() inserting status='approved', a normal authenticated
 // user can add a board with no admin approval: the inserted row is immediately
 // readable (select policy "approved or is_admin"), so the .select().single()
 // read-back succeeds and the screen navigates to the new board. This journey drives

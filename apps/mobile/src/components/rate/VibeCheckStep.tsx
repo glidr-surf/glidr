@@ -31,8 +31,8 @@ const VIBE_TAGS: { tag: VibeTag; description: string }[] = [
   },
 ];
 
-export function VibeCheckStep({ onUpdate, onNext, onBack }: StepProps) {
-  const [index, setIndex] = useState(0);
+export function VibeCheckStep({ state, onUpdate, onNext, onBack }: StepProps) {
+  const [index, setIndex] = useState(() => Math.max(0, VIBE_TAGS.findIndex((v) => v.tag === state.vibeTag)));
   const current = VIBE_TAGS[index];
 
   const prev = () => setIndex((i) => Math.max(0, i - 1));

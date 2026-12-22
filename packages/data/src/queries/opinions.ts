@@ -29,61 +29,20 @@ export async function getOpinions(
   return rows.map((r) => mapOpinion(client, r, imagesByOpinion.get(r.id)));
 }
 
+/** Post the signed-in user's opinion on a board, replacing the one they already have there. */
 export async function submitOpinion(
   client: SupabaseClient,
-  userId: string,
   input: SubmitOpinionInput
 ): Promise<string> {
-  const { data: opinion, error: opinionError } = await client
-    .from('opinions')
-    .insert({
-      board_id: input.boardId,
-      user_id: userId,
-      text: input.text ?? null,
-      wallet_signature: input.walletSignature ?? null,
-    })
-    .select('id')
-    .single();
+  const { data, error } = await client.rpc('save_opinion', {
+    p_board_id: input.boardId,
+    p_text: input.text ?? null,
+    p_scores: input.scores,
+    p_tags: input.tags,
+  });
 
-  if (opinionError) throw opinionError;
-
-  const opinionId = opinion.id;
-
-  const scoreRows = Object.entries(input.scores).map(([criterion, value]) => ({
-    opinion_id: opinionId,
-    criterion,
-    value,
-  }));
-
-  const tagRows = Object.entries(input.tags).flatMap(([tagType, values]) =>
-    values.map((value) => ({
-      opinion_id: opinionId,
-      tag_type: tagType,
-      value,
-    }))
-  );
-
-  const promises: Promise<any>[] = [];
-
-  if (scoreRows.length > 0) {
-    promises.push(
-      Promise.resolve(client.from('opinion_scores').insert(scoreRows)).then(({ error }) => {
-        if (error) throw error;
-      })
-    );
-  }
-
-  if (tagRows.length > 0) {
-    promises.push(
-      Promise.resolve(client.from('opinion_tags').insert(tagRows)).then(({ error }) => {
-        if (error) throw error;
-      })
-    );
-  }
-
-  await Promise.all(promises);
-
-  return opinionId;
+  if (error) throw error;
+  return data as string;
 }
 
 export async function voteOnOpinion(

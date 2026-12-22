@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { View, ScrollView, Pressable, Switch, StyleSheet, Alert } from 'react-native';
+import { View, ScrollView, Pressable, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CaretLeft } from 'phosphor-react-native';
+import { deleteAccount } from '@glidr/data';
 import { GText } from '../src/components/GText';
 import { Screen } from '../src/components/Screen';
 import { CardGroup } from '../src/components/CardGroup';
 import { navBack } from '../src/utils/navBack';
+import { supabase } from '../src/lib/supabase';
 import { colors } from '../src/theme/colors';
 import { spacing } from '../src/theme/spacing';
 import { useAuth } from '../src/context/AuthContext';
@@ -15,9 +17,29 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { isAuthenticated, signOut, showAuthModal, user } = useAuth();
   const { units, setUnits } = useUnits();
-  const [notifyUpvotes, setNotifyUpvotes] = useState(true);
-  const [notifyFollowers, setNotifyFollowers] = useState(true);
-  const [notifyVerdicts, setNotifyVerdicts] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDeleteAccount = () => {
+    if (!user) return;
+    Alert.alert('Delete Account', 'Your profile, opinions and votes go for good. No undo.', [
+      { text: 'KEEP IT', style: 'cancel' },
+      {
+        text: 'DELETE',
+        style: 'destructive',
+        onPress: async () => {
+          setDeleting(true);
+          try {
+            await deleteAccount(supabase, user.id);
+            await signOut();
+            router.replace('/');
+          } catch {
+            setDeleting(false);
+            Alert.alert("Couldn't delete your account", 'Try again in a sec.');
+          }
+        },
+      },
+    ]);
+  };
 
   return (
     <Screen edges={['top']}>
@@ -76,40 +98,6 @@ export default function SettingsScreen() {
           </CardGroup>
         </View>
 
-        {/* Notifications */}
-        <View style={styles.section}>
-          <GText variant="label" style={styles.sectionLabel}>NOTIFICATIONS</GText>
-          <CardGroup>
-            <View style={styles.cardSwitchRow}>
-              <GText variant="bodyM" style={styles.switchLabel}>Upvotes on your opinions</GText>
-              <Switch
-                value={notifyUpvotes}
-                onValueChange={setNotifyUpvotes}
-                trackColor={{ false: colors.borderSoft, true: colors.red }}
-                thumbColor={colors.white}
-              />
-            </View>
-            <View style={styles.cardSwitchRow}>
-              <GText variant="bodyM" style={styles.switchLabel}>New followers</GText>
-              <Switch
-                value={notifyFollowers}
-                onValueChange={setNotifyFollowers}
-                trackColor={{ false: colors.borderSoft, true: colors.red }}
-                thumbColor={colors.white}
-              />
-            </View>
-            <View style={styles.cardSwitchRow}>
-              <GText variant="bodyM" style={styles.switchLabel}>New opinions on your boards</GText>
-              <Switch
-                value={notifyVerdicts}
-                onValueChange={setNotifyVerdicts}
-                trackColor={{ false: colors.borderSoft, true: colors.red }}
-                thumbColor={colors.white}
-              />
-            </View>
-          </CardGroup>
-        </View>
-
         {/* Account — only when signed in */}
         {isAuthenticated && (
           <View style={styles.section}>
@@ -122,8 +110,8 @@ export default function SettingsScreen() {
               <Pressable style={styles.cardAction} onPress={signOut}>
                 <GText variant="label">SIGN OUT</GText>
               </Pressable>
-              <Pressable style={styles.cardAction}>
-                <GText variant="label" color={colors.red}>DELETE ACCOUNT</GText>
+              <Pressable style={styles.cardAction} onPress={confirmDeleteAccount} disabled={deleting}>
+                <GText variant="label" color={colors.red}>{deleting ? 'DELETING...' : 'DELETE ACCOUNT'}</GText>
               </Pressable>
             </CardGroup>
             <GText variant="bodyM" color={colors.textLight} style={styles.accountNote}>
@@ -178,22 +166,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     alignItems: 'center',
   },
-  cardSwitchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
   unitsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-  },
-  switchLabel: {
-    flex: 1,
   },
   button: {
     borderWidth: 2,

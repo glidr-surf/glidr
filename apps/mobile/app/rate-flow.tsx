@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { getBoard, submitOpinion } from '@glidr/data';
+import { getBoard, getOpinions, submitOpinion } from '@glidr/data';
 import type { Board } from '@glidr/data';
 import { supabase } from '../src/lib/supabase';
 import { useAuth } from '../src/context/AuthContext';
@@ -18,7 +18,7 @@ import { ConditionsStep } from '../src/components/rate/ConditionsStep';
 import { NittyGrittyStep } from '../src/components/rate/NittyGrittyStep';
 import { DimensionsStep } from '../src/components/rate/DimensionsStep';
 import { FreeTextStep } from '../src/components/rate/FreeTextStep';
-import { createInitialState } from '../src/components/rate/types';
+import { createInitialState, stateFromOpinion } from '../src/components/rate/types';
 import type { RateFlowState, RateFlowStep } from '../src/components/rate/types';
 
 const STEP_ORDER: RateFlowStep[] = [
@@ -39,17 +39,36 @@ const DEEP_DIVE: RateFlowStep[] = ['ride', 'conditions', 'nitty-gritty', 'dimens
 
 export default function RateFlowScreen() {
   const router = useRouter();
-  const { boardId } = useLocalSearchParams<{ boardId: string; opinionId?: string }>();
-  const { user } = useAuth();
+  const { boardId } = useLocalSearchParams<{ boardId: string }>();
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id;
   const [board, setBoard] = useState<Board | null>(null);
   const [deepDiveDone, setDeepDiveDone] = useState(false);
 
-  useEffect(() => {
-    if (!boardId) return;
-    getBoard(supabase, boardId).then((b) => { if (b) setBoard(b); });
-  }, [boardId]);
-
   const [state, setState] = useState<RateFlowState>(() => createInitialState(boardId ?? ''));
+
+  // One opinion per surfer per board: if they already have one, this flow edits it.
+  // Never open a blank form when that lookup fails, or posting would wipe the old opinion.
+  useEffect(() => {
+    if (!boardId || authLoading) return;
+    let active = true;
+    Promise.all([
+      getBoard(supabase, boardId),
+      userId ? getOpinions(supabase, { boardId, userId, limit: 1 }) : [],
+    ])
+      .then(([b, [existing]]) => {
+        if (!active || !b) return;
+        if (existing) setState(stateFromOpinion(existing));
+        setBoard(b);
+      })
+      .catch(() => {
+        if (!active) return;
+        Alert.alert("Couldn't load that board", 'Try again in a sec.');
+        navBack(router);
+      });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardId, userId, authLoading]);
 
   const onUpdate = (updates: Partial<RateFlowState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -82,7 +101,7 @@ export default function RateFlowScreen() {
     submittingRef.current = true;
     try {
       if (user) {
-        await submitOpinion(supabase, user.id, {
+        await submitOpinion(supabase, {
         boardId: state.boardId,
         text: state.text,
         scores: {

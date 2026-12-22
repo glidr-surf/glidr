@@ -70,8 +70,8 @@ SUPABASE_KEY=your-anon-key
 
 ### 3. Run setup
 
-This generates per-app `.env` files, pushes the database migrations, seeds data,
-and deploys edge functions:
+This generates per-app `.env` files, pushes the database migrations, seeds
+placeholder data (skipped for the production project), and deploys edge functions:
 
 ```
 supabase login
@@ -106,6 +106,15 @@ framework-prefixed `.env` files in each app directory:
 - `apps/web/.env` — `VITE_*` prefixed
 
 These are also gitignored. Never commit `.env` files.
+
+### Mobile builds
+
+Run these from `apps/mobile`:
+
+- `eas build --platform ios --profile preview`: test build for the simulator. Uses
+  the `glidr-staging` Supabase project, which holds placeholder opinions.
+- `eas build --platform ios --profile production`: TestFlight build. Uses the
+  production project, which holds real opinions only.
 
 ## Contributing
 
