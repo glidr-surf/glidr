@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { sameNameAnyCase } from '../client';
 import type { Board, BoardType, VibeTag, SubmitBoardInput } from '../types';
 import { imagePublicUrl, fetchPrimaryImagePaths, type PrimaryImage } from './images';
 
@@ -95,6 +96,16 @@ export async function submitBoard(
     .select('id')
     .single();
 
+  if (error?.code === '23505') {
+    const existing = await client
+      .from('boards')
+      .select('id')
+      .eq('shaper_id', input.shaperId)
+      .filter('name', 'imatch', sameNameAnyCase(input.name))
+      .single();
+    if (existing.error) throw existing.error;
+    return existing.data.id;
+  }
   if (error) throw error;
   return data.id;
 }

@@ -62,7 +62,7 @@ export default function AddBoardScreen() {
           volume: volume ?? undefined,
         });
         if (photo) {
-          await uploadImage(supabase, { ownerType: 'board', ownerId: boardId, file: photo.blob, ext: photo.ext, contentType: photo.contentType, replace: true });
+          await uploadImage(supabase, { ownerType: 'board', ownerId: boardId, file: photo.blob, ext: photo.ext, contentType: photo.contentType });
         }
         router.replace(`/board/${boardId}` as any);
       } catch {

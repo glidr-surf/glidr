@@ -11,7 +11,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p sim",
+    "sim": "vitest run --config sim/vitest.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:setup": "./scripts/setup.sh",
@@ -24,6 +25,9 @@
     "@supabase/supabase-js": "^2.49.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@types/node": "25.7.0",
     "typescript": "^5.8",
     "vitest": "^4.1.8"
   }

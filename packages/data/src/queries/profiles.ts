@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { sameNameAnyCase } from '../client';
 import type { CreateProfileInput, User } from '../types';
 import { imagePublicUrl, fetchPrimaryImagePaths } from './images';
 
@@ -61,7 +62,7 @@ export async function isUsernameAvailable(
   const { data, error } = await client
     .from('profiles')
     .select('id')
-    .eq('username', username)
+    .filter('username', 'imatch', sameNameAnyCase(username))
     .maybeSingle();
 
   if (error) throw error;
@@ -72,7 +73,7 @@ export async function createProfile(
   client: SupabaseClient,
   input: CreateProfileInput,
 ): Promise<User> {
-  const { error: profileErr } = await client.from('profiles').insert({
+  const { error: profileErr } = await client.from('profiles').upsert({
     id: input.id,
     username: input.username,
     height: input.height ?? null,
@@ -80,11 +81,10 @@ export async function createProfile(
   });
   if (profileErr) throw profileErr;
 
-  const { error: identityErr } = await client.from('user_identities').insert({
-    provider: 'supabase',
-    subject: input.id,
-    profile_id: input.id,
-  });
+  const { error: identityErr } = await client.from('user_identities').upsert(
+    { provider: 'supabase', subject: input.id, profile_id: input.id },
+    { onConflict: 'provider,subject', ignoreDuplicates: true },
+  );
   if (identityErr) throw identityErr;
 
   const user = await getProfile(client, input.id);

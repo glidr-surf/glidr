@@ -95,7 +95,7 @@ export default function ProfileScreen() {
     const img = await pickImage();
     if (!img) return;
     try {
-      await uploadImage(supabase, { ownerType: 'profile', ownerId: user.id, file: img.blob, ext: img.ext, contentType: img.contentType, replace: true });
+      await uploadImage(supabase, { ownerType: 'profile', ownerId: user.id, file: img.blob, ext: img.ext, contentType: img.contentType });
       await refreshUser();
     } catch {
       Alert.alert('Upload failed', 'Could not update your photo. Have another go.');

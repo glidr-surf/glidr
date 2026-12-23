@@ -34,24 +34,6 @@ export async function fetchPrimaryImagePaths(
 
 export type ImageOwnerType = 'board' | 'opinion' | 'profile' | 'shaper';
 
-export interface ImageRow {
-  id: string;
-  owner_type: string;
-  owner_id: string;
-  path: string;
-  position: number;
-  uploaded_by: string | null;
-}
-
-export async function deleteImagesFor(
-  client: SupabaseClient,
-  ownerType: ImageOwnerType,
-  ownerId: string,
-): Promise<void> {
-  const { error } = await client.from('images').delete().eq('owner_type', ownerType).eq('owner_id', ownerId);
-  if (error) throw error;
-}
-
 export async function uploadImage(
   client: SupabaseClient,
   opts: {
@@ -60,16 +42,9 @@ export async function uploadImage(
     file: Blob | ArrayBuffer;
     ext: string;
     contentType: string;
-    position?: number;
-    replace?: boolean; // for single-image owners (avatar/logo/board primary)
   },
-): Promise<ImageRow> {
-  const { data: auth } = await client.auth.getUser();
-  const uid = auth.user?.id ?? null;
-  if (opts.replace) await deleteImagesFor(client, opts.ownerType, opts.ownerId);
-
-  const key = `${Date.now()}-${opts.position ?? 0}`;
-  const path = `${opts.ownerType}/${opts.ownerId}/${key}.${opts.ext}`;
+): Promise<void> {
+  const path = `${opts.ownerType}/${opts.ownerId}/${Date.now()}.${opts.ext}`;
 
   const up = await client.storage.from('images').upload(path, opts.file, {
     contentType: opts.contentType,
@@ -77,19 +52,12 @@ export async function uploadImage(
   });
   if (up.error) throw up.error;
 
-  const { data, error } = await client
-    .from('images')
-    .insert({
-      owner_type: opts.ownerType,
-      owner_id: opts.ownerId,
-      path,
-      position: opts.position ?? 0,
-      uploaded_by: uid,
-    })
-    .select('id, owner_type, owner_id, path, position, uploaded_by')
-    .single();
+  const { error } = await client.rpc('save_image', {
+    p_owner_type: opts.ownerType,
+    p_owner_id: opts.ownerId,
+    p_path: path,
+  });
   if (error) throw error;
-  return data as ImageRow;
 }
 
 /** Map of owner_id -> ALL image paths (ordered by position), for one owner_type. */
