@@ -84,7 +84,7 @@ export class Platform {
     });
     let log = '';
     postgrest.stderr.on('data', (chunk) => (log += chunk));
-    const kill = () => postgrest.kill();
+    const kill = () => postgrest.kill('SIGKILL');
     process.once('exit', kill);
 
     const api = `http://127.0.0.1:${apiPort}`;
