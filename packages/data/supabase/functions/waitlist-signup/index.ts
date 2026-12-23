@@ -11,7 +11,10 @@ const FROM = 'Glidr <hello@send.glidr.surf>';
 const SUBJECT = "You're in the lineup";
 const BODY = `Cheers for signing up to test Glidr.
 
-You're on the list for the iOS alpha. We'll send a TestFlight link to get the app on your phone shortly. Keep an eye on this inbox.
+You're in the iOS alpha. Open this on your iPhone to get the app:
+https://testflight.apple.com/join/BdtHX6rm
+
+It runs through TestFlight, Apple's app for trying things that aren't finished. Expect rough edges.
 
 Glidr is where surfers share what boards actually ride like. No shaper marketing, just honest opinions from kooks and corelords.
 
