@@ -2,10 +2,6 @@ import type { LandingStats } from '@glidr/data';
 
 const fmt = (n: number | undefined) => (n == null ? '—' : n.toLocaleString());
 
-/**
- * 3-up divided stat row, sits under the board fan on the right-hand side.
- * Numbers in ink/red/blue — never yellow (fails contrast on the cream bg).
- */
 export default function StatStrip({
   stats,
   className = '',

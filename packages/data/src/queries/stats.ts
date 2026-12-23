@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Client } from '../client.ts';
 
 export interface LandingStats {
   totalOpinions: number;
@@ -6,20 +6,7 @@ export interface LandingStats {
   magicBoards: number;
 }
 
-export async function getLandingStats(client: SupabaseClient): Promise<LandingStats> {
-  const { data, error } = await client.rpc('landing_stats').single<{
-    total_opinions: number;
-    total_shapers: number;
-    magic_boards: number;
-  }>();
-
-  if (error || !data) {
-    return { totalOpinions: 0, totalShapers: 0, magicBoards: 0 };
-  }
-
-  return {
-    totalOpinions: data.total_opinions ?? 0,
-    totalShapers: data.total_shapers ?? 0,
-    magicBoards: data.magic_boards ?? 0,
-  };
+export async function getLandingStats(client: Client): Promise<LandingStats> {
+  const [stats] = await client.rpc<{ total_opinions: number; total_shapers: number; magic_boards: number }[]>('landing_stats');
+  return { totalOpinions: stats.total_opinions, totalShapers: stats.total_shapers, magicBoards: stats.magic_boards };
 }

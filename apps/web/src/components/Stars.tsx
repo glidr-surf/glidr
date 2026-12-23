@@ -6,7 +6,6 @@ interface StarsProps {
   color?: string;
 }
 
-/** Inline-SVG star rating with fractional fill. No emoji, crisp at any size. */
 export default function Stars({ rating, size = 14, color = '#1A1714' }: StarsProps) {
   const uid = useId();
   return (

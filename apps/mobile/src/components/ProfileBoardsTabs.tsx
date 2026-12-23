@@ -9,26 +9,19 @@ import { spacing } from '../theme/spacing';
 import type { Board, Opinion } from '../types';
 
 interface ProfileBoardsTabsProps {
-  /** The screen-specific header rendered above the tabs (user card, stats, etc.). */
   header: React.ReactElement;
   quiverBoards: Board[];
   opinions: Opinion[];
   boardMap: Record<string, Board>;
-  /** Owner viewing their own profile — enables edit/delete on opinions. */
   isOwn?: boolean;
   onEditOpinion?: (opinion: Opinion) => void;
   onDeleteOpinion?: (opinion: Opinion) => void;
   quiverEmpty: string;
   opinionsEmpty: string;
   loading?: boolean;
-  /** Bottom inset for scroll content (e.g. floating tab-bar clearance). */
   bottomPadding?: number;
 }
 
-/**
- * Shared quiver/opinions tabbed lists for both the private and public profile screens.
- * Centralises the FlatList remount-on-numColumns fix and the "show the owner's own rating" logic.
- */
 export function ProfileBoardsTabs({
   header,
   quiverBoards,
@@ -44,7 +37,6 @@ export function ProfileBoardsTabs({
 }: ProfileBoardsTabsProps) {
   const [tab, setTab] = useState<'quiver' | 'opinions'>('quiver');
 
-  // quiver tiles show the profile owner's own rating, not the board's community average
   const myRating: Record<string, number> = {};
   for (const o of opinions) if (myRating[o.boardId] == null) myRating[o.boardId] = o.scores['overall_rating'] ?? 0;
   const quiver = quiverBoards.map((b) => ({ ...b, rating: myRating[b.id] ?? b.rating }));
@@ -70,7 +62,6 @@ export function ProfileBoardsTabs({
       <View style={styles.empty}><GText variant="bodyM" color={colors.textMid}>{msg}</GText></View>
     );
 
-  // distinct `key` per tab forces a remount — RN can't change numColumns on the fly
   if (tab === 'opinions') {
     return (
       <FlatList

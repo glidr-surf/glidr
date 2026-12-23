@@ -20,7 +20,6 @@ interface FloatingTabBarProps {
   };
 }
 
-/** Instagram-style floating pill: compact, centred, icons-only with an active highlight. */
 export function FloatingTabBar({ state, navigation }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
 

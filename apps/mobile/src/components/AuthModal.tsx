@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, View, TextInput, Pressable, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
@@ -7,43 +7,47 @@ import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { fonts } from '../theme/typography';
 
+type Login =
+  | { step: 'email'; email: string; status: 'ready' | 'sending' | 'send-failed' }
+  | { step: 'code'; email: string; code: string; status: 'ready' | 'sending' | 'send-failed' | 'verifying' | 'verify-failed' };
+
+const BLANK: Login = { step: 'email', email: '', status: 'ready' };
+
+const PROBLEMS: Partial<Record<Login['status'], string>> = {
+  'send-failed': "Couldn't send the code. Check the email or try again in a bit.",
+  'verify-failed': 'That code did not check out. Try again.',
+};
+
 export function AuthModal() {
   const { isAuthModalVisible, hideAuthModal, sendCode, verifyCode } = useAuth();
   const router = useRouter();
 
-  const [step, setStep] = useState<'email' | 'code'>('email');
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [login, setLogin] = useState(BLANK);
+  const busy = login.status === 'sending' || login.status === 'verifying';
+  const problem = PROBLEMS[login.status];
 
-  const reset = () => { setStep('email'); setEmail(''); setCode(''); setError(null); setBusy(false); };
-  const close = () => { reset(); hideAuthModal(); };
+  const close = () => { setLogin(BLANK); hideAuthModal(); };
 
-  const onSend = async () => {
-    setBusy(true); setError(null);
-    try {
-      await sendCode(email.trim());
-      setStep('code');
-    } catch {
-      setError("Couldn't send the code. Check the email or try again in a bit.");
-    } finally {
-      setBusy(false);
+  useEffect(() => {
+    let open = true;
+    if (login.status === 'sending') {
+      sendCode(login.email.trim()).then(
+        () => open && setLogin({ step: 'code', email: login.email, code: login.step === 'code' ? login.code : '', status: 'ready' }),
+        () => open && setLogin({ ...login, status: 'send-failed' }),
+      );
     }
-  };
-
-  const onVerify = async () => {
-    setBusy(true); setError(null);
-    try {
-      const needsUsername = await verifyCode(email.trim(), code.trim());
-      close();
-      if (needsUsername) router.push('/username-picker');
-    } catch {
-      setError('That code did not check out. Try again.');
-    } finally {
-      setBusy(false);
+    if (login.status === 'verifying') {
+      verifyCode(login.email.trim(), login.code.trim()).then(
+        ({ needsUsername }) => {
+          if (!open) return;
+          close();
+          if (needsUsername) router.push('/username-picker');
+        },
+        () => open && setLogin({ ...login, status: 'verify-failed' }),
+      );
     }
-  };
+    return () => { open = false; };
+  }, [login]);
 
   return (
     <Modal visible={isAuthModalVisible} transparent animationType="slide" onRequestClose={close}>
@@ -54,15 +58,15 @@ export function AuthModal() {
 
           <GText variant="displayM" style={styles.title}>JOIN THE LINEUP</GText>
 
-          {step === 'email' ? (
+          {login.step === 'email' ? (
             <>
               <GText variant="bodyM" color={colors.textMid} style={styles.subtitle}>
                 Drop your email. We'll send a code — no passwords, no faff.
               </GText>
               <TextInput
                 style={styles.input}
-                value={email}
-                onChangeText={setEmail}
+                value={login.email}
+                onChangeText={(email) => !busy && setLogin({ ...login, email })}
                 placeholder="you@example.com"
                 placeholderTextColor={colors.textLight}
                 autoCapitalize="none"
@@ -70,35 +74,35 @@ export function AuthModal() {
                 keyboardType="email-address"
                 inputMode="email"
               />
-              <Pressable style={[styles.cta, (!email || busy) && styles.ctaDisabled]} onPress={onSend} disabled={!email || busy}>
+              <Pressable style={[styles.cta, (!login.email || busy) && styles.ctaDisabled]} onPress={() => setLogin({ ...login, status: 'sending' })} disabled={!login.email || busy}>
                 {busy ? <ActivityIndicator color={colors.white} /> : <GText variant="label" color={colors.white}>SEND CODE</GText>}
               </Pressable>
             </>
           ) : (
             <>
               <GText variant="bodyM" color={colors.textMid} style={styles.subtitle}>
-                Enter the 6-digit code we sent to {email}.
+                Enter the 6-digit code we sent to {login.email}.
               </GText>
               <TextInput
                 style={[styles.input, styles.codeInput]}
-                value={code}
-                onChangeText={setCode}
+                value={login.code}
+                onChangeText={(code) => !busy && setLogin({ ...login, code })}
                 placeholder="123456"
                 placeholderTextColor={colors.textLight}
                 keyboardType="number-pad"
                 inputMode="numeric"
                 maxLength={6}
               />
-              <Pressable style={[styles.cta, (code.length < 6 || busy) && styles.ctaDisabled]} onPress={onVerify} disabled={code.length < 6 || busy}>
+              <Pressable style={[styles.cta, (login.code.length < 6 || busy) && styles.ctaDisabled]} onPress={() => setLogin({ ...login, status: 'verifying' })} disabled={login.code.length < 6 || busy}>
                 {busy ? <ActivityIndicator color={colors.white} /> : <GText variant="label" color={colors.white}>VERIFY</GText>}
               </Pressable>
-              <Pressable onPress={onSend} disabled={busy}>
+              <Pressable onPress={() => setLogin({ ...login, status: 'sending' })} disabled={busy}>
                 <GText variant="caption" color={colors.red} style={styles.resend}>RESEND CODE</GText>
               </Pressable>
             </>
           )}
 
-          {error && <GText variant="caption" color={colors.red} style={styles.error}>{error}</GText>}
+          {problem && <GText variant="caption" color={colors.red} style={styles.error}>{problem}</GText>}
 
           <GText variant="caption" color={colors.textLight} style={styles.footer}>
             By continuing, you agree to our Terms and Privacy Policy.

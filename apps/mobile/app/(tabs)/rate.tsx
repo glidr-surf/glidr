@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 import { View, TextInput, FlatList, Pressable, StyleSheet } from 'react-native';
 import { MagnifyingGlass } from 'phosphor-react-native';
 import { useRouter } from 'expo-router';
@@ -9,9 +9,8 @@ import { colors } from '../../src/theme/colors';
 import { spacing } from '../../src/theme/spacing';
 import { fonts } from '../../src/theme/typography';
 import { TAB_BAR_CLEARANCE } from '../../src/theme/layout';
-import { getBoards } from '@glidr/data';
 import type { Board } from '@glidr/data';
-import { supabase } from '../../src/lib/supabase';
+import { useBoardSearch } from '../../src/lib/useBoardSearch';
 import { useAuth } from '../../src/context/AuthContext';
 
 function BoardRow({ board, onPress }: { board: Board; onPress: () => void }) {
@@ -31,29 +30,16 @@ export default function RateScreen() {
   const router = useRouter();
   const { requireAuth } = useAuth();
   const [query, setQuery] = useState('');
-  const [boards, setBoards] = useState<Board[]>([]);
-
-  useEffect(() => {
-    getBoards(supabase).then(setBoards);
-  }, []);
-
-  const filtered = useMemo(() => {
-    if (!query) return boards;
-    const q = query.toLowerCase();
-    return boards.filter(
-      (b) => b.name.toLowerCase().includes(q) || b.shaper.toLowerCase().includes(q),
-    );
-  }, [boards, query]);
+  const { boards, loading, error } = useBoardSearch(query);
 
   return (
     <Screen edges={['top']}>
       <FlatList
-        data={filtered}
+        data={boards}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <BoardRow
             board={item}
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             onPress={() => requireAuth(() => router.push(`/rate-flow?boardId=${item.id}` as any))}
           />
         )}
@@ -74,15 +60,16 @@ export default function RateScreen() {
           </View>
         }
         ListFooterComponent={
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           <Pressable style={styles.addBoard} onPress={() => requireAuth(() => router.push('/add-board' as any))}>
             <GText variant="label" color={colors.red}>CAN'T FIND IT? ADD IT →</GText>
           </Pressable>
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <GText variant="bodyM" color={colors.textMid}>No boards match that search.</GText>
-          </View>
+          loading ? null : (
+            <View style={styles.empty}>
+              <GText variant="bodyM" color={colors.textMid}>{error ? "Couldn't load the boards." : 'No boards match that search.'}</GText>
+            </View>
+          )
         }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}

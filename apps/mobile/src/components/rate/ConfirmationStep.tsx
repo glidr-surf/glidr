@@ -5,21 +5,18 @@ import { StatBlock } from '../StatBlock';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { useAuth } from '../../context/AuthContext';
-import type { RateFlowState } from './types';
 
 interface ConfirmationStepProps {
-  state: RateFlowState;
+  deepDiveDone: boolean;
   onDeepDive: () => void;
   onFinish: () => void;
-  deepDiveDone?: boolean;
 }
 
-export function ConfirmationStep({ onDeepDive, onFinish, deepDiveDone = false }: ConfirmationStepProps) {
+export function ConfirmationStep({ deepDiveDone, onDeepDive, onFinish }: ConfirmationStepProps) {
   const { user } = useAuth();
 
   return (
     <View style={styles.container}>
-      {/* Center content */}
       <View style={styles.center}>
         <HandWaving size={56} color={colors.red} weight="fill" />
         <GText variant="displayL" style={styles.noted}>NOTED.</GText>
@@ -28,15 +25,11 @@ export function ConfirmationStep({ onDeepDive, onFinish, deepDiveDone = false }:
         </GText>
       </View>
 
-      {/* Stats */}
       <View style={styles.stats}>
         <StatBlock value={String(user?.opinionCount ?? 0)} label="BOARDS RIDDEN" />
         <StatBlock value={String(user?.magicBoardCount ?? 0)} label="MAGIC BOARDS" />
       </View>
 
-      {/* CTAs */}
-      {/* Both branches reuse testID="rate-finish" for the finish action; only one
-          branch renders at a time (deepDiveDone), so the e2e selector stays unambiguous. */}
       <View style={styles.actions}>
         {deepDiveDone ? (
           <Pressable testID="rate-finish" style={styles.ctaPrimary} onPress={onFinish}>

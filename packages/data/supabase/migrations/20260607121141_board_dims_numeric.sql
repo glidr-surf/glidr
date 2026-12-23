@@ -1,5 +1,3 @@
--- Board dimensions: text -> numeric (decimal inches for length/width/thickness, litres for volume).
--- Converts existing text values: width/thickness/volume strip the unit; length parses feet'inches.
 alter table boards
   alter column width type numeric using nullif(regexp_replace(width, '[^0-9.]', '', 'g'), '')::numeric,
   alter column thickness type numeric using nullif(regexp_replace(thickness, '[^0-9.]', '', 'g'), '')::numeric,

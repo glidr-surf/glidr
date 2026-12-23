@@ -9,13 +9,8 @@ import type { StepProps } from './types';
 
 const MAX_CHARS = 500;
 
-export function FreeTextStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }: StepProps) {
-  const charCount = state.text?.length ?? 0;
-
-  const handleSkip = () => {
-    if (onSkip) onSkip();
-    else onNext();
-  };
+export function FreeTextStep({ answers, onUpdate, onNext, onBack, stepLabel }: StepProps) {
+  const charCount = answers.text?.length ?? 0;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -33,7 +28,7 @@ export function FreeTextStep({ state, onUpdate, onNext, onSkip, onBack, stepLabe
           <TextInput
             testID="rate-freetext-input"
             style={styles.textInput}
-            value={state.text ?? ''}
+            value={answers.text ?? ''}
             onChangeText={(t) => {
               if (t.length <= MAX_CHARS) onUpdate({ text: t });
             }}
@@ -52,7 +47,7 @@ export function FreeTextStep({ state, onUpdate, onNext, onSkip, onBack, stepLabe
           <Pressable testID="rate-next" style={styles.cta} onPress={onNext}>
             <GText variant="displayS" color={colors.white}>SEND IT</GText>
           </Pressable>
-          <Pressable onPress={handleSkip} style={styles.skip}>
+          <Pressable onPress={onNext} style={styles.skip}>
             <GText variant="label" color={colors.textLight}>SKIP — ACTIONS SPEAK LOUDER</GText>
           </Pressable>
         </View>

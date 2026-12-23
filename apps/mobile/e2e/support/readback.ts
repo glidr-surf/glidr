@@ -1,22 +1,23 @@
-import { serviceClient } from './db';
+import { admin } from './db';
 
-// Read back the opinion a user submitted for a board (with its scores + tags), for DB assertions.
-export async function fetchUserOpinion(boardId: string, userId: string) {
-  const { data } = await serviceClient()
-    .from('opinions')
-    .select('id, text, opinion_scores(criterion, value), opinion_tags(tag_type, value)')
-    .eq('board_id', boardId)
-    .eq('user_id', userId);
-  return data ?? [];
+interface SavedOpinion {
+  id: string;
+  text: string | null;
+  opinion_scores: { criterion: string; value: number }[];
+  opinion_tags: { tag_type: string; value: string }[];
 }
 
-// Read back a user's vote on an opinion.
+export function fetchUserOpinion(boardId: string, userId: string): Promise<SavedOpinion[]> {
+  return admin.select('opinions', {
+    select: 'id,text,opinion_scores(criterion,value),opinion_tags(tag_type,value)',
+    board_id: `eq.${boardId}`,
+    user_id: `eq.${userId}`,
+  });
+}
+
 export async function fetchUserVote(opinionId: string, userId: string) {
-  const { data } = await serviceClient()
-    .from('opinion_votes')
-    .select('vote, user_id, opinion_id')
-    .eq('opinion_id', opinionId)
-    .eq('user_id', userId)
-    .maybeSingle();
-  return data;
+  const [vote] = await admin.select<{ vote: number; user_id: string; opinion_id: string }>('opinion_votes', {
+    select: 'vote,user_id,opinion_id', opinion_id: `eq.${opinionId}`, user_id: `eq.${userId}`,
+  });
+  return vote;
 }

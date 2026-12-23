@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
-const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+const TURNSTILE_SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+const VERIFY_TIMEOUT_MS = 15_000;
 
 declare global {
   interface Window {
@@ -22,70 +23,69 @@ declare global {
   }
 }
 
+type Signup =
+  | { status: 'filling'; token: string | null; failed: boolean }
+  | { status: 'verifying'; email: string }
+  | { status: 'sending'; email: string; token: string }
+  | { status: 'done' };
+
+const UNVERIFIED = { status: 'filling', token: TURNSTILE_SITE_KEY ? null : '' } as const;
+const FAILED: Signup = { ...UNVERIFIED, failed: true };
+
 export default function WaitlistForm() {
-  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
-  const [token, setToken] = useState('');
-  const widgetRef = useRef<HTMLDivElement>(null);
-  const widgetIdRef = useRef<string | null>(null);
+  const [signup, setSignup] = useState<Signup>({ ...UNVERIFIED, failed: false });
+  const widgetBox = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string>(undefined);
+  const busy = signup.status === 'verifying' || signup.status === 'sending';
 
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY) return;
-    let cancelled = false;
-
-    function render() {
-      if (cancelled || !window.turnstile || !widgetRef.current || widgetIdRef.current) return;
-      widgetIdRef.current = window.turnstile.render(widgetRef.current, {
-        sitekey: TURNSTILE_SITE_KEY!,
-        appearance: 'interaction-only',
-        callback: (t) => setToken(t),
-        'error-callback': () => setToken(''),
-        'expired-callback': () => setToken(''),
+    const loseToken = () =>
+      setSignup((now) => {
+        if (now.status === 'filling') return { ...now, ...UNVERIFIED };
+        return now.status === 'verifying' ? FAILED : now;
       });
-    }
-
-    if (window.turnstile) {
-      render();
-      return () => {
-        cancelled = true;
-      };
-    }
     const poll = setInterval(() => {
-      if (window.turnstile) {
-        clearInterval(poll);
-        render();
-      }
-    }, 200);
-    return () => {
-      cancelled = true;
+      if (!window.turnstile || !widgetBox.current) return;
       clearInterval(poll);
-    };
+      widgetId.current = window.turnstile.render(widgetBox.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        appearance: 'interaction-only',
+        callback: (token) =>
+          setSignup((now) => {
+            if (now.status === 'filling') return { ...now, token };
+            return now.status === 'verifying' ? { status: 'sending', email: now.email, token } : now;
+          }),
+        'error-callback': loseToken,
+        'expired-callback': loseToken,
+      });
+    }, 200);
+    return () => clearInterval(poll);
   }, []);
 
-  function resetWidget() {
-    setToken('');
-    if (widgetIdRef.current && window.turnstile) window.turnstile.reset(widgetIdRef.current);
-  }
-
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setStatus('sending');
-    const form = e.currentTarget;
-    const email = (new FormData(form).get('email') as string)?.trim();
-    try {
-      const { error } = await supabase.functions.invoke('waitlist-signup', {
-        body: { email, token },
-      });
-      if (!error) {
-        setStatus('done');
-        form.reset();
-      } else {
-        setStatus('error');
-        resetWidget();
-      }
-    } catch {
-      setStatus('error');
-      resetWidget();
+  useEffect(() => {
+    if (signup.status === 'verifying') {
+      const giveUp = setTimeout(() => setSignup(FAILED), VERIFY_TIMEOUT_MS);
+      return () => clearTimeout(giveUp);
     }
+    if (signup.status === 'sending') {
+      const { email, token } = signup;
+      supabase.invoke('waitlist-signup', { email, token }).then(
+        () => setSignup({ status: 'done' }),
+        () => {
+          setSignup(FAILED);
+          if (widgetId.current) window.turnstile?.reset(widgetId.current);
+        },
+      );
+    }
+  }, [signup]);
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (signup.status !== 'filling') return;
+    const email = String(new FormData(e.currentTarget).get('email')).trim();
+    const { token } = signup;
+    setSignup(token === null ? { status: 'verifying', email } : { status: 'sending', email, token });
   }
 
   return (
@@ -94,7 +94,7 @@ export default function WaitlistForm() {
         Sign up for alpha testing
       </div>
 
-      {status === 'done' ? (
+      {signup.status === 'done' ? (
         <p className="font-mono text-body-s font-medium text-bg leading-relaxed">
           You're in. Check your inbox for your TestFlight invite.
         </p>
@@ -111,14 +111,14 @@ export default function WaitlistForm() {
             />
             <button
               type="submit"
-              disabled={status === 'sending'}
+              disabled={busy}
               className="font-display text-body-l tracking-[2px] px-xl h-[56px] bg-yellow text-text border-[2.5px] border-border cursor-pointer disabled:opacity-50 hover:bg-bg transition-colors duration-200"
             >
-              {status === 'sending' ? '...' : 'JOIN'}
+              {busy ? '...' : 'JOIN'}
             </button>
           </form>
-          <div ref={widgetRef} className="empty:hidden mt-md" />
-          {status === 'error' && (
+          <div ref={widgetBox} className="empty:hidden mt-md" />
+          {signup.status === 'filling' && signup.failed && (
             <p className="font-mono text-micro mt-md text-bg font-bold">
               Something went wrong. Try again.
             </p>

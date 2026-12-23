@@ -16,59 +16,58 @@ import { isUsernameAvailable, createProfile, uploadImage } from '@glidr/data';
 
 const SURPRISE = ['SaltyFish_42', 'KookPatrol_7', 'WaxedPoetic', 'BarrelDodger_99', 'FrothGrom', 'SoupSipper', 'ReefRash', 'DawnPatrol_88', 'GromWrangler', 'PointBreakPete'];
 const GREEN = '#2A7A4A';
-type UniquenessState = 'empty' | 'checking' | 'taken' | 'available';
+
+type Callsign =
+  | { status: 'empty'; name: '' }
+  | { status: 'checking' | 'taken'; name: string }
+  | { status: 'free' | 'unverified'; name: string; save: 'ready' | 'saving' | 'failed' };
+
+async function saveProfile({ username, height, weight, photo }: { username: string; height: string; weight: string; photo: PickedImage | null }): Promise<void> {
+  const userId = (await supabase.session())?.user.id;
+  if (!userId) throw new Error('No session');
+  await createProfile(supabase, { id: userId, username, height: height || undefined, weight: weight || undefined });
+  if (photo) {
+    await uploadImage(supabase, { ownerType: 'profile', ownerId: userId, file: photo.blob, ext: photo.ext, contentType: photo.contentType });
+  }
+}
 
 export default function UsernamePickerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { refreshUser } = useAuth();
   const { units, setUnits } = useUnits();
-  const [username, setUsername] = useState('');
   const [focused, setFocused] = useState(false);
   const [photo, setPhoto] = useState<PickedImage | null>(null);
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
-  const [uniqueness, setUniqueness] = useState<UniquenessState>('empty');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [callsign, setCallsign] = useState<Callsign>({ status: 'empty', name: '' });
 
   useEffect(() => {
-    if (!username) { setUniqueness('empty'); return; }
-    setUniqueness('checking');
-    const handle = setTimeout(async () => {
-      try {
-        const free = await isUsernameAvailable(supabase, username);
-        setUniqueness(free ? 'available' : 'taken');
-      } catch {
-        setUniqueness('empty');
-      }
-    }, 350);
-    return () => clearTimeout(handle);
-  }, [username]);
-
-  const canSubmit = uniqueness === 'available' && !submitting;
-
-  const surpriseMe = () => setUsername(SURPRISE[Math.floor(Math.random() * SURPRISE.length)]);
-  const pickPhoto = async () => { const img = await pickImage(); if (img) setPhoto(img); };
-
-  const onSubmit = async () => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const { data } = await supabase.auth.getSession();
-      const userId = data.session?.user.id;
-      if (!userId) throw new Error('No session');
-      await createProfile(supabase, { id: userId, username, height: height || undefined, weight: weight || undefined });
-      if (photo) {
-        await uploadImage(supabase, { ownerType: 'profile', ownerId: userId, file: photo.blob, ext: photo.ext, contentType: photo.contentType });
-      }
-      await refreshUser();
-      router.back();
-    } catch {
-      setError('Could not save that. The name may have just been taken — try another.');
-      setSubmitting(false);
+    let current = true;
+    const { name } = callsign;
+    const check = callsign.status === 'checking' ? setTimeout(() => {
+      isUsernameAvailable(supabase, name).then(
+        (free) => current && setCallsign(free ? { status: 'free', name, save: 'ready' } : { status: 'taken', name }),
+        () => current && setCallsign({ status: 'unverified', name, save: 'ready' }),
+      );
+    }, 350) : undefined;
+    if ('save' in callsign && callsign.save === 'saving') {
+      saveProfile({ username: name, height, weight, photo }).then(refreshUser).then(
+        () => current && router.back(),
+        () => current && setCallsign({ ...callsign, save: 'failed' }),
+      );
     }
+    return () => { current = false; clearTimeout(check); };
+  }, [callsign]);
+
+  const saving = 'save' in callsign && callsign.save === 'saving';
+  const canSubmit = 'save' in callsign && !saving;
+
+  const rename = (name: string) => {
+    if (!saving) setCallsign(name ? { status: 'checking', name } : { status: 'empty', name: '' });
   };
+  const surpriseMe = () => rename(SURPRISE[Math.floor(Math.random() * SURPRISE.length)]);
+  const pickPhoto = async () => { const img = await pickImage(); if (img) setPhoto(img); };
 
   return (
     <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -92,8 +91,8 @@ export default function UsernamePickerScreen() {
         <View style={[styles.inputRow, focused && styles.inputRowFocused]}>
           <TextInput
             style={styles.input}
-            value={username}
-            onChangeText={setUsername}
+            value={callsign.name}
+            onChangeText={rename}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             placeholder="your callsign"
@@ -101,10 +100,10 @@ export default function UsernamePickerScreen() {
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {uniqueness === 'checking' && <ActivityIndicator size="small" color={colors.textLight} />}
-          {(uniqueness === 'taken' || uniqueness === 'available') && (
-            <GText variant="label" color={uniqueness === 'taken' ? colors.red : GREEN}>
-              {uniqueness === 'taken' ? 'TAKEN' : 'FREE'}
+          {callsign.status === 'checking' && <ActivityIndicator size="small" color={colors.textLight} />}
+          {(callsign.status === 'taken' || callsign.status === 'free') && (
+            <GText variant="label" color={callsign.status === 'taken' ? colors.red : GREEN}>
+              {callsign.status === 'taken' ? 'TAKEN' : 'FREE'}
             </GText>
           )}
         </View>
@@ -138,9 +137,9 @@ export default function UsernamePickerScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        {error && <GText variant="caption" color={colors.red} style={styles.errorText}>{error}</GText>}
-        <Pressable onPress={() => canSubmit && onSubmit()} style={[styles.cta, !canSubmit && styles.ctaDisabled]}>
-          {submitting ? <ActivityIndicator color={colors.white} /> : <GText variant="displayS" color={colors.white}>LET'S GO</GText>}
+        {'save' in callsign && callsign.save === 'failed' && <GText variant="caption" color={colors.red} style={styles.errorText}>Could not save that. The name may have just been taken — try another.</GText>}
+        <Pressable onPress={() => canSubmit && setCallsign({ ...callsign, save: 'saving' })} style={[styles.cta, !canSubmit && styles.ctaDisabled]}>
+          {saving ? <ActivityIndicator color={colors.white} /> : <GText variant="displayS" color={colors.white}>LET'S GO</GText>}
         </Pressable>
       </View>
     </KeyboardAvoidingView>

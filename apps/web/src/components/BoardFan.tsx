@@ -4,7 +4,6 @@ import type { Board } from '@glidr/data';
 import { supabase } from '../lib/supabase';
 import Stars from './Stars';
 
-/** Resting position of each board in the 300×340 cluster box (scaled up on lg). */
 const SLOTS = [
   { w: 144, h: 188, left: 92, top: 64, rot: -4, d: 1, z: 30 }, // front
   { w: 130, h: 170, left: 12, top: 92, rot: -9, d: 0.62, z: 20 }, // mid
@@ -29,7 +28,6 @@ export default function BoardFan() {
       .catch(() => setBoards([]));
   }, []);
 
-  // Pointer parallax (desktop) / scroll parallax (mobile). Gated on reduced-motion.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || boards.length === 0) return;
@@ -123,7 +121,6 @@ export default function BoardFan() {
           );
         })}
 
-        {/* Rating medallion — yellow fill (legible: ink content on yellow) */}
         {front && (
           <div
             className="board-slot absolute"

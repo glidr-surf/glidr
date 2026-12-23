@@ -1,4 +1,4 @@
-import type { Board, BoardType, LandingStats, Opinion, Shaper, User } from '../src/index';
+import type { Board, BoardType, LandingStats, Opinion, Shaper, User } from '../src/index.ts';
 
 export interface SurferView {
   boards: (Pick<Board, 'name' | 'shaper' | 'type' | 'rating' | 'opinionCount' | 'buyAgainPercent'> & { photo?: string })[];

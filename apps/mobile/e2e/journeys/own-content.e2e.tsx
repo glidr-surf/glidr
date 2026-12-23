@@ -3,8 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import { submitOpinion } from '@glidr/data';
 import { supabase } from '../../src/lib/supabase';
 import { renderApp } from '../support/renderApp';
-import { createTestUser, signInSingleton, cleanupUser, type TestUser } from '../support/auth';
-import { serviceClient } from '../support/db';
+import { createTestUser, signInSingleton, cleanupUser, userExists, type TestUser } from '../support/auth';
 import { fetchUserOpinion } from '../support/readback';
 import { FLAT_TRACKER } from '../support/fixtures';
 
@@ -19,8 +18,6 @@ afterEach(async () => {
   alertSpy.mockRestore();
   await cleanupUser(user);
 });
-
-// Press the destructive button of the native alert that is currently showing.
 const confirmAlert = () =>
   act(async () => {
     const buttons = alertSpy.mock.calls.at(-1)![2];
@@ -40,10 +37,10 @@ describe('your own opinion and account', () => {
     const id = await post();
     const { user: ue } = renderApp(`/rate-flow?boardId=${FLAT_TRACKER}`);
 
-    await waitFor(() => expect(screen.getByText('Meh.')).toBeTruthy()); // prefilled at 2 stars
+    await waitFor(() => expect(screen.getByText('Meh.')).toBeTruthy());
     await ue.press(screen.getByTestId('rate-star-5'));
     await ue.press(screen.getByTestId('rate-next'));
-    await waitFor(() => expect(screen.getByText('HIPSTER SLED')).toBeTruthy()); // prefilled vibe
+    await waitFor(() => expect(screen.getByText('HIPSTER SLED')).toBeTruthy());
     await ue.press(screen.getByTestId('rate-next'));
     await waitFor(() => expect(screen.getByTestId('buyagain-yes')).toBeTruthy());
     await ue.press(screen.getByTestId('buyagain-yes'));
@@ -55,7 +52,7 @@ describe('your own opinion and account', () => {
       expect(data).toHaveLength(1);
       expect(data[0].id).toBe(id);
       expect(data[0].text).toBe('Original words.');
-      const scores = Object.fromEntries(data[0].opinion_scores.map((s) => [s.criterion, Number(s.value)]));
+      const scores = Object.fromEntries(data[0].opinion_scores.map((s) => [s.criterion, s.value]));
       expect(scores).toEqual({ overall_rating: 5, buy_again: 1, speed: 7 });
       const tags = Object.fromEntries(data[0].opinion_tags.map((t) => [t.tag_type, t.value]));
       expect(tags).toEqual({ vibe_tag: 'HIPSTER SLED', board_length: `6'4½"`, fin_setup: 'TWIN' });
@@ -66,6 +63,7 @@ describe('your own opinion and account', () => {
     await post();
     const { user: ue } = renderApp(`/board/${FLAT_TRACKER}`);
     await waitFor(() => expect(screen.getByText('Original words.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('DELETE')).toBeTruthy());
     await ue.press(screen.getByText('DELETE'));
     await confirmAlert();
     await waitFor(() => expect(screen.queryByText('Original words.')).toBeNull());
@@ -77,8 +75,7 @@ describe('your own opinion and account', () => {
     await waitFor(() => expect(screen.getByText('DELETE ACCOUNT')).toBeTruthy());
     await ue.press(screen.getByText('DELETE ACCOUNT'));
     await confirmAlert();
-    expect((await supabase.auth.getSession()).data.session).toBeNull();
-    const { data } = await serviceClient().auth.admin.getUserById(user.userId);
-    expect(data.user).toBeNull();
+    expect(await supabase.session()).toBeNull();
+    expect(await userExists(user.userId)).toBe(false);
   });
 });

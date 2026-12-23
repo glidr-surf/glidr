@@ -7,7 +7,7 @@ import { spacing } from '../../theme/spacing';
 import type { StepProps } from './types';
 import type { QuiverRole, FinSetup } from '../../types';
 
-const QUIVER_ROLES: QuiverRole[] = [
+export const QUIVER_ROLES: QuiverRole[] = [
   'DAILY DRIVER',
   'GROVELLER',
   "WHEN IT'S PUMPING",
@@ -16,18 +16,13 @@ const QUIVER_ROLES: QuiverRole[] = [
   'GARAGE ART',
 ];
 
-const FIN_SETUPS: FinSetup[] = ['SINGLE', 'TWIN', 'TRI', 'QUAD', '2+1', 'FINLESS'];
+export const FIN_SETUPS: FinSetup[] = ['SINGLE', 'TWIN', 'TRI', 'QUAD', '2+1', 'FINLESS'];
 
 function toggleItem<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
 }
 
-export function NittyGrittyStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }: StepProps) {
-  const handleSkip = () => {
-    if (onSkip) onSkip();
-    else onNext();
-  };
-
+export function NittyGrittyStep({ answers, onUpdate, onNext, onBack, stepLabel }: StepProps) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <StepNav onBack={onBack} label={stepLabel} />
@@ -38,18 +33,17 @@ export function NittyGrittyStep({ state, onUpdate, onNext, onSkip, onBack, stepL
           <GText variant="bodyM" color={colors.textMid}>For the nerds. We respect it.</GText>
         </View>
 
-        {/* Quiver Role */}
         <View style={styles.section}>
           <GText variant="label" style={styles.sectionLabel}>QUIVER ROLE</GText>
           <View style={styles.chips}>
             {QUIVER_ROLES.map((role) => {
-              const selected = state.quiverRoles.includes(role);
+              const selected = answers.quiverRoles.includes(role);
               return (
                 <Pressable
                   key={role}
                   testID={`nitty-role-${role}`}
                   style={[styles.chip, selected && styles.chipSelected]}
-                  onPress={() => onUpdate({ quiverRoles: toggleItem(state.quiverRoles, role) })}
+                  onPress={() => onUpdate({ quiverRoles: toggleItem(answers.quiverRoles, role) })}
                 >
                   <GText variant="caption" style={selected ? styles.chipTextSelected : styles.chipText}>
                     {role}
@@ -60,18 +54,17 @@ export function NittyGrittyStep({ state, onUpdate, onNext, onSkip, onBack, stepL
           </View>
         </View>
 
-        {/* Fins — multi-select */}
         <View style={styles.section}>
           <GText variant="label" style={styles.sectionLabel}>FINS</GText>
           <View style={styles.chips}>
             {FIN_SETUPS.map((fin) => {
-              const selected = state.finSetup.includes(fin);
+              const selected = answers.finSetup.includes(fin);
               return (
                 <Pressable
                   key={fin}
                   testID={`nitty-fin-${fin}`}
                   style={[styles.chip, selected && styles.chipSelected]}
-                  onPress={() => onUpdate({ finSetup: toggleItem(state.finSetup, fin) })}
+                  onPress={() => onUpdate({ finSetup: toggleItem(answers.finSetup, fin) })}
                 >
                   <GText variant="caption" style={selected ? styles.chipTextSelected : styles.chipText}>
                     {fin}
@@ -87,7 +80,7 @@ export function NittyGrittyStep({ state, onUpdate, onNext, onSkip, onBack, stepL
         <Pressable testID="rate-next" style={styles.cta} onPress={onNext}>
           <GText variant="displayS" color={colors.white}>NEXT</GText>
         </Pressable>
-        <Pressable onPress={handleSkip} style={styles.skip}>
+        <Pressable onPress={onNext} style={styles.skip}>
           <GText variant="label" color={colors.textLight}>SKIP</GText>
         </Pressable>
       </View>

@@ -37,11 +37,11 @@ export default function ProfileScreen() {
     setLoading(true);
     setError(false);
     Promise.all([
-      getOpinions(supabase, { userId: user.id }),
-      getBoards(supabase),
+      getOpinions(supabase, { userId: user.id })
+        .then(async (ops) => [ops, await getBoards(supabase, { ids: ops.map((o) => o.boardId) })] as const),
       computeBadges(supabase, user.id),
     ])
-      .then(([ops, bs, bg]) => {
+      .then(([[ops, bs], bg]) => {
         if (!isActive()) return;
         setUserOpinions([...ops].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         setBoards(bs);
@@ -56,10 +56,7 @@ export default function ProfileScreen() {
     load(() => active);
     return () => { active = false; };
   }, [load]);
-  // Refreshing the user updates the header counts and re-runs load().
   const refresh = () => { refreshUser().catch(() => load()); };
-  // refetch on focus only after a mutation (e.g. posting an opinion)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useFocusEffect(useCallback(() => { if (consumeDirty(PROFILE_KEY)) refresh(); }, [load]));
 
   const boardMap = Object.fromEntries(boards.map((b) => [b.id, b]));

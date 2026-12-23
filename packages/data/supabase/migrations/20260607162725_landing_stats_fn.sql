@@ -1,8 +1,3 @@
--- Landing page stats in a single call.
--- Magic Boards = distinct boards with at least one 5/5 opinion (overall_rating = 5).
--- security definer so aggregate counts are computed regardless of row visibility;
--- only aggregate numbers are exposed, never row data.
-
 create or replace function landing_stats()
 returns table (total_opinions int, total_shapers int, magic_boards int)
 language sql

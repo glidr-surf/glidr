@@ -5,10 +5,9 @@ import { GText } from '../GText';
 import { StepNav } from './StepNav';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
-import type { StepProps } from './types';
 import type { VibeTag } from '../../types';
 
-const VIBE_TAGS: { tag: VibeTag; description: string }[] = [
+export const VIBE_TAGS: { tag: VibeTag; description: string }[] = [
   {
     tag: 'KOOK CANNON',
     description: "Forgiving enough that even your mate who \"surfs\" can ride it. No shame. Every legend started on one.",
@@ -31,35 +30,28 @@ const VIBE_TAGS: { tag: VibeTag; description: string }[] = [
   },
 ];
 
-export function VibeCheckStep({ state, onUpdate, onNext, onBack }: StepProps) {
-  const [index, setIndex] = useState(() => Math.max(0, VIBE_TAGS.findIndex((v) => v.tag === state.vibeTag)));
+interface VibeCheckStepProps {
+  vibeTag: VibeTag | undefined;
+  onChoose: (vibeTag: VibeTag | undefined) => void;
+  onBack: () => void;
+}
+
+export function VibeCheckStep({ vibeTag, onChoose, onBack }: VibeCheckStepProps) {
+  const [index, setIndex] = useState(() => Math.max(0, VIBE_TAGS.findIndex((v) => v.tag === vibeTag)));
   const current = VIBE_TAGS[index];
 
   const prev = () => setIndex((i) => Math.max(0, i - 1));
   const next = () => setIndex((i) => Math.min(VIBE_TAGS.length - 1, i + 1));
 
-  const handleSelect = () => {
-    onUpdate({ vibeTag: current.tag });
-    onNext();
-  };
-
-  const handleSkip = () => {
-    onUpdate({ vibeTag: undefined });
-    onNext();
-  };
-
   return (
     <View style={styles.container}>
-      {/* Nav */}
       <StepNav onBack={onBack} label="2 OF 3" />
 
-      {/* Header */}
       <View style={styles.header}>
         <GText variant="displayL">THE VIBE CHECK</GText>
         <GText variant="bodyM" color={colors.textMid}>Pick one. Your mates already know.</GText>
       </View>
 
-      {/* Card carousel */}
       <View style={styles.carousel}>
         <Pressable onPress={prev} hitSlop={12} style={styles.arrow} disabled={index === 0}>
           <CaretLeft size={24} color={index === 0 ? colors.borderSoft : colors.text} weight="bold" />
@@ -75,18 +67,16 @@ export function VibeCheckStep({ state, onUpdate, onNext, onBack }: StepProps) {
         </Pressable>
       </View>
 
-      {/* Counter */}
       <View style={styles.counter}>
         <GText variant="caption">{index + 1} OF {VIBE_TAGS.length}</GText>
       </View>
 
-      {/* CTAs */}
       <View style={styles.actions}>
-        <Pressable testID="rate-next" style={styles.cta} onPress={handleSelect}>
+        <Pressable testID="rate-next" style={styles.cta} onPress={() => onChoose(current.tag)}>
           <GText variant="displayS" color={colors.white}>THAT'S THE ONE</GText>
         </Pressable>
 
-        <Pressable onPress={handleSkip} style={styles.skip}>
+        <Pressable onPress={() => onChoose(undefined)} style={styles.skip}>
           <GText variant="label" color={colors.textLight}>
             SKIP — I'M NOT THAT JUDGY (YES YOU ARE)
           </GText>

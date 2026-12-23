@@ -1,6 +1,5 @@
 import WaitlistForm from './WaitlistForm';
 
-/** The red panel: wordmark, headline, signup. */
 export default function Hero() {
   return (
     <div className="flex flex-col min-h-svh lg:min-h-0 lg:h-full px-2xl py-2xl lg:py-3xl gap-2xl lg:gap-0">

@@ -3,14 +3,12 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   createProfile, deleteAccount, deleteOpinion, follow, getBoards, getLandingStats, getOpinions, getProfile,
   getShapers, submitBoard, submitOpinion, submitShaper, unfollow, updateProfile, uploadImage, voteOnOpinion,
-  type BoardType, type SupabaseClient,
-} from '../src/index';
-import { EMPTY, forgetSurfer, whatSurfersShouldSee, type Model, type SurferView } from './model';
-import { World } from './world';
+  type BoardType, type Client,
+} from '../src/index.ts';
+import { EMPTY, forgetSurfer, whatSurfersShouldSee, type Model, type SurferView } from './model.ts';
+import { pickFrom, randomFrom, SEEDS } from './random.ts';
+import { World } from './world.ts';
 
-const SEEDS = process.env.SEED
-  ? [Number(process.env.SEED)]
-  : Array.from({ length: Number(process.env.SEEDS ?? 25) }, (_, i) => i + 1);
 const STEPS = Number(process.env.STEPS ?? 60);
 const SLOTS = ['a', 'b', 'c', 'd'];
 
@@ -28,26 +26,25 @@ afterAll(() => world?.stop());
 
 it.each(SEEDS)('seed %i', async (seed) => {
   await world.reset();
-  const random = mulberry32(seed);
-  const people: Record<string, { id: string; client: SupabaseClient } | undefined> = {};
+  const random = randomFrom(seed);
+  const people: Record<string, { id: string; client: Client } | undefined> = {};
   const boardIds: Record<string, string> = {};
   const shaperIds: Record<string, string> = {};
   const history: string[] = [];
   let model = EMPTY;
 
-  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
+  const pick = pickFrom(random);
   const recase = (name: string) => pick([name, name.toUpperCase(), name.toLowerCase()]);
 
-  const photoIn = (url?: string) =>
-    url && (world.files.get(new URL(url).pathname.replace('/storage/v1/object/public/images/', '')) ?? 'BROKEN');
+  const photoIn = async (url?: string) => url && (await world.download(url));
 
   async function whatSurfersSee(): Promise<SurferView> {
     const boards = await getBoards(world.anon);
     const nameOf = new Map(boards.map((b) => [b.id, b.name]));
     const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : 1);
     return {
-      boards: boards.map(({ name, shaper, type, imageUrl, rating, opinionCount, buyAgainPercent }) =>
-        ({ name, shaper, type, photo: photoIn(imageUrl), rating, opinionCount, buyAgainPercent })).sort(byName),
+      boards: (await Promise.all(boards.map(async ({ name, shaper, type, imageUrl, rating, opinionCount, buyAgainPercent }) =>
+        ({ name, shaper, type, photo: await photoIn(imageUrl), rating, opinionCount, buyAgainPercent })))).sort(byName),
       shapers: (await getShapers(world.anon)).map(({ name, boardCount, opinionCount, avgRating }) =>
         ({ name, boardCount, opinionCount, avgRating })).sort(byName),
       opinions: (await getOpinions(world.anon, {})).map((o) => ({
@@ -58,7 +55,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const profile = people[slot] && (await getProfile(world.anon, people[slot].id));
         if (!profile) return null;
         const { username, height, avatarUrl, opinionCount, magicBoardCount, followersCount, followingCount } = profile;
-        return { username, height, avatar: photoIn(avatarUrl), opinionCount, magicBoardCount, followersCount, followingCount };
+        return { username, height, avatar: await photoIn(avatarUrl), opinionCount, magicBoardCount, followersCount, followingCount };
       })),
       landing: await getLandingStats(world.anon),
     };
@@ -236,19 +233,19 @@ it.each(SEEDS)('seed %i', async (seed) => {
       await step.run().catch((error) => expect.fail(`Trying again failed: ${JSON.stringify(error)}${story()}`));
     }
     model = after ?? before;
+    if (random() < 0.2) world.dropOneRead();
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
+    if (Object.keys(model.boards).length > 0) {
+      const { name, shaper, type } = pick(Object.values(model.boards));
+      const maker = model.shapers[shaper].name;
+      const search = pick([`${name} ${maker}`, `${maker}  ${name}`.toUpperCase(), `${name}${maker}`.replace(/ /g, ''), name.split(' ').reverse().join('-')]);
+      const found = await getBoards(world.anon, { search, type });
+      expect(found.map((board) => board.name), `Searching "${search}" misses it:${story()}`).toContain(name);
+    }
+    expect(await world.strayProfileFiles(), `Files in someone else's folder:${story()}`).toEqual([]);
   }
 });
 
 function nameTaken(model: Model, slot: string, username: string): boolean {
   return Object.entries(model.surfers).some(([s, { username: u }]) => s !== slot && u.toLowerCase() === username.toLowerCase());
-}
-
-function mulberry32(seed: number): () => number {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }

@@ -6,50 +6,45 @@ import { BoardTypeTag } from '../BoardTypeTag';
 import { Stars } from '../Stars';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
-import type { StepProps } from './types';
-import type { Board } from '../../types';
+import type { Rating } from '../StarRating';
+import type { Board, VibeTag } from '../../types';
 
-interface BuyAgainStepProps extends StepProps {
+interface BuyAgainStepProps {
   board: Board;
+  rating: Rating;
+  vibeTag: VibeTag | undefined;
+  onChoose: (buyAgain: boolean) => void;
+  onBack: () => void;
 }
 
-export function BuyAgainStep({ state, onUpdate, onNext, onBack, board }: BuyAgainStepProps) {
-  const handleChoice = (value: boolean) => {
-    onUpdate({ buyAgain: value });
-    onNext();
-  };
-
+export function BuyAgainStep({ board, rating, vibeTag, onChoose, onBack }: BuyAgainStepProps) {
   return (
     <View style={styles.container}>
-      {/* Nav */}
       <StepNav onBack={onBack} label="3 OF 3" />
 
-      {/* Title */}
       <View style={styles.header}>
         <GText variant="displayL">WOULD YOU BUY IT AGAIN?</GText>
       </View>
 
-      {/* Summary card */}
       <View style={styles.card}>
         <BoardTypeTag type={board.type} size="md" />
         <GText variant="displayM" style={styles.boardName}>{board.name}</GText>
         <GText variant="caption" style={styles.shaperName}>{board.shaper.toUpperCase()}</GText>
-        <Stars rating={state.rating} size={16} />
-        {state.vibeTag && (
+        <Stars rating={rating} size={16} />
+        {vibeTag && (
           <View style={styles.vibeTagBadge}>
-            <GText variant="caption" color={colors.textLight}>{state.vibeTag}</GText>
+            <GText variant="caption" color={colors.textLight}>{vibeTag}</GText>
           </View>
         )}
       </View>
 
-      {/* Buttons — stacked, filling the space below the card */}
       <View style={styles.fill}>
-        <Pressable testID="buyagain-yes" style={styles.btnYes} onPress={() => handleChoice(true)}>
+        <Pressable testID="buyagain-yes" style={styles.btnYes} onPress={() => onChoose(true)}>
           <View style={styles.btnLabel}><ArrowsClockwise size={22} color={colors.white} weight="bold" /><GText variant="displayS" color={colors.white}>YEAH</GText></View>
           <GText variant="caption" color={colors.white} style={styles.btnYesSubtext}>SHUT UP AND TAKE MY MONEY</GText>
         </Pressable>
 
-        <Pressable style={styles.btnNo} onPress={() => handleChoice(false)}>
+        <Pressable style={styles.btnNo} onPress={() => onChoose(false)}>
           <View style={styles.btnLabel}><X size={22} color={colors.text} weight="bold" /><GText variant="displayS">NAH</GText></View>
           <GText variant="caption" color={colors.textMid}>FLOGGED IT TO A KOOK</GText>
         </Pressable>

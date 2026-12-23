@@ -9,7 +9,6 @@ export interface Dims {
 
 export const EMPTY_DIMS: Dims = { length: null, width: null, thickness: null, volume: null };
 
-/** The shared board-dimension inputs (length/width/thickness/volume), reused by add-board and the rate flow. */
 export function DimensionFields({ value, onChange }: { value: Dims; onChange: (dims: Dims) => void }) {
   return (
     <>

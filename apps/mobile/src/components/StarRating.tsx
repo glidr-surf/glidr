@@ -3,9 +3,12 @@ import { Star } from 'phosphor-react-native';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../theme/colors';
 
+export const RATINGS = [1, 2, 3, 4, 5] as const;
+export type Rating = (typeof RATINGS)[number];
+
 interface StarRatingProps {
-  value: number; // 0..5
-  onChange: (v: number) => void;
+  value: Rating | undefined;
+  onChange: (v: Rating) => void;
   size?: number;
   color?: string;
   testIDPrefix?: string;
@@ -14,7 +17,7 @@ interface StarRatingProps {
 export function StarRating({ value, onChange, size = 44, color = colors.yellow, testIDPrefix }: StarRatingProps) {
   return (
     <View style={styles.row}>
-      {[1, 2, 3, 4, 5].map((i) => (
+      {RATINGS.map((i) => (
         <Pressable
           key={i}
           testID={testIDPrefix ? `${testIDPrefix}-${i}` : undefined}
@@ -24,7 +27,7 @@ export function StarRating({ value, onChange, size = 44, color = colors.yellow, 
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(i); }}
           style={({ pressed }) => (pressed ? styles.pressed : undefined)}
         >
-          <Star size={size} color={color} weight={i <= value ? 'fill' : 'regular'} />
+          <Star size={size} color={color} weight={value && i <= value ? 'fill' : 'regular'} />
         </Pressable>
       ))}
     </View>

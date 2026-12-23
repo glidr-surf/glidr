@@ -5,8 +5,8 @@ export type {
   WaveQuality,
   QuiverRole,
   FinSetup,
-  SubmissionStatus,
   Board,
+  StockSize,
   Opinion,
   User,
   Shaper,
@@ -16,15 +16,14 @@ export type {
   SubmitBoardInput,
   SubmitShaperInput,
   CreateProfileInput,
-} from './types';
-export { createClient, type SupabaseClient } from './client';
-export { getBoards, getBoard, submitBoard } from './queries/boards';
-export { imagePublicUrl, fetchPrimaryImagePaths, fetchAllImagePaths, uploadImage } from './queries/images';
-export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions';
-export { getShapers, getShaper, submitShaper } from './queries/shapers';
-export { getProfile, updateProfile, createProfile, isUsernameAvailable } from './queries/profiles';
-export { deleteAccount } from './queries/account';
-export { follow, unfollow, getFollowers, getFollowing } from './queries/follows';
-export { getLandingStats, type LandingStats } from './queries/stats';
-export { computeBadges } from './badges';
-export { exportUserData, type UserDataExport } from './export';
+} from './types.ts';
+export { Client, RequestError, type Session, type SessionStore } from './client.ts';
+export { getBoards, getBoard, submitBoard, type BoardFilter } from './queries/boards.ts';
+export { uploadImage } from './queries/images.ts';
+export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
+export { getShapers, getShaper, submitShaper } from './queries/shapers.ts';
+export { getProfile, updateProfile, createProfile, isUsernameAvailable } from './queries/profiles.ts';
+export { deleteAccount } from './queries/account.ts';
+export { follow, unfollow } from './queries/follows.ts';
+export { getLandingStats, type LandingStats } from './queries/stats.ts';
+export { computeBadges } from './badges.ts';

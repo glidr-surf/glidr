@@ -1,6 +1,3 @@
--- Create or replace the caller's opinion on a board, atomically.
--- (board_id, user_id) is the opinion's identity, so posting and editing are the same write.
--- security invoker: RLS still decides what the caller may touch.
 create function save_opinion(p_board_id uuid, p_text text, p_scores jsonb, p_tags jsonb)
 returns uuid
 language plpgsql

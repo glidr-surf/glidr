@@ -1,7 +1,15 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import type { User } from '@glidr/data';
-import { getProfile } from '@glidr/data';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert } from 'react-native';
+import { router } from 'expo-router';
+import { getProfile, type User } from '@glidr/data';
 import { supabase } from '../lib/supabase';
+
+type Auth =
+  | { status: 'restoring' }
+  | { status: 'guest' }
+  | { status: 'unnamed' }
+  | { status: 'unreachable' }
+  | { status: 'member'; user: User };
 
 interface AuthContextValue {
   user: User | null;
@@ -11,7 +19,7 @@ interface AuthContextValue {
   showAuthModal: () => void;
   hideAuthModal: () => void;
   sendCode: (email: string) => Promise<void>;
-  verifyCode: (email: string, code: string) => Promise<boolean>; // returns needsUsername
+  verifyCode: (email: string, code: string) => Promise<{ needsUsername: boolean }>;
   refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
   requireAuth: (action: () => void) => void;
@@ -19,86 +27,70 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+async function identify(): Promise<Auth> {
+  try {
+    const session = await supabase.session();
+    if (!session) return { status: 'guest' };
+    const user = await getProfile(supabase, session.user.id);
+    return user ? { status: 'member', user } : { status: 'unnamed' };
+  } catch {
+    return { status: 'unreachable' };
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [auth, setAuth] = useState<Auth>({ status: 'restoring' });
   const [isAuthModalVisible, setIsAuthModalVisible] = useState(false);
-  const pendingAction = useRef<(() => void) | null>(null);
+  const latest = useRef(0);
 
-  const loadProfile = async (userId: string): Promise<User | null> => {
-    const profile = await getProfile(supabase, userId);
-    setUser(profile);
-    return profile;
-  };
-
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (active && data.session) await loadProfile(data.session.user.id);
-      if (active) setIsLoading(false);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (session) await loadProfile(session.user.id);
-      else setUser(null);
-    });
-
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
+  const enter = useCallback(async (): Promise<Auth> => {
+    const attempt = ++latest.current;
+    const next = await identify();
+    if (attempt === latest.current) {
+      setAuth((previous) => (next.status === 'unreachable' && previous.status === 'member' ? previous : next));
+    }
+    return next;
   }, []);
 
-  const showAuthModal = () => setIsAuthModalVisible(true);
-  const hideAuthModal = () => setIsAuthModalVisible(false);
-
-  const sendCode = async (email: string) => {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true },
+  useEffect(() => {
+    const stopListening = supabase.onSession((session) => {
+      if (session) return;
+      latest.current++;
+      setAuth({ status: 'guest' });
     });
-    if (error) throw error;
-  };
+    void enter();
+    return () => { stopListening(); };
+  }, [enter]);
 
-  const verifyCode = async (email: string, code: string): Promise<boolean> => {
-    const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
-    if (error) throw error;
-    const profile = data.session ? await loadProfile(data.session.user.id) : null;
-    return profile === null; // needsUsername
-  };
-
-  const refreshUser = async () => {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) await loadProfile(data.session.user.id);
-  };
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-  };
+  const showAuthModal = () => setIsAuthModalVisible(true);
 
   const requireAuth = (action: () => void) => {
-    if (user !== null) {
-      action();
-    } else {
-      pendingAction.current = action;
-      setIsAuthModalVisible(true);
-    }
+    const proceed = (current: Auth) => {
+      if (current.status === 'member') action();
+      else if (current.status === 'unnamed') router.push('/username-picker');
+      else if (current.status === 'guest') showAuthModal();
+      else Alert.alert("Can't reach Glidr", 'Check your connection and try again.');
+    };
+    if (auth.status === 'restoring' || auth.status === 'unreachable') void enter().then(proceed);
+    else proceed(auth);
   };
 
   return (
     <AuthContext.Provider
       value={{
-        user,
-        isAuthenticated: user !== null,
-        isLoading,
+        user: auth.status === 'member' ? auth.user : null,
+        isAuthenticated: auth.status === 'member',
+        isLoading: auth.status === 'restoring',
         isAuthModalVisible,
         showAuthModal,
-        hideAuthModal,
-        sendCode,
-        verifyCode,
-        refreshUser,
-        signOut,
+        hideAuthModal: () => setIsAuthModalVisible(false),
+        sendCode: (email) => supabase.sendCode(email),
+        verifyCode: async (email, code) => {
+          await supabase.verifyCode(email, code);
+          return { needsUsername: (await enter()).status === 'unnamed' };
+        },
+        refreshUser: async () => { await enter(); },
+        signOut: () => supabase.signOut(),
         requireAuth,
       }}
     >
@@ -108,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  return context;
 }

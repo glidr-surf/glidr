@@ -1,56 +1,13 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Client } from '../client.ts';
 
-export async function follow(
-  client: SupabaseClient,
-  followerId: string,
-  followingId: string
-): Promise<void> {
-  const { error } = await client
-    .from('follows')
-    .upsert(
-      { follower_id: followerId, following_id: followingId },
-      { onConflict: 'follower_id,following_id', ignoreDuplicates: true },
-    );
-
-  if (error) throw error;
+export function follow(client: Client, followerId: string, followingId: string): Promise<void> {
+  return client.upsert(
+    'follows',
+    { follower_id: followerId, following_id: followingId },
+    { onConflict: 'follower_id,following_id', ignoreDuplicates: true },
+  );
 }
 
-export async function unfollow(
-  client: SupabaseClient,
-  followerId: string,
-  followingId: string
-): Promise<void> {
-  const { error } = await client
-    .from('follows')
-    .delete()
-    .eq('follower_id', followerId)
-    .eq('following_id', followingId);
-
-  if (error) throw error;
-}
-
-export async function getFollowers(
-  client: SupabaseClient,
-  userId: string
-): Promise<string[]> {
-  const { data, error } = await client
-    .from('follows')
-    .select('follower_id')
-    .eq('following_id', userId);
-
-  if (error) throw error;
-  return (data ?? []).map((r) => r.follower_id);
-}
-
-export async function getFollowing(
-  client: SupabaseClient,
-  userId: string
-): Promise<string[]> {
-  const { data, error } = await client
-    .from('follows')
-    .select('following_id')
-    .eq('follower_id', userId);
-
-  if (error) throw error;
-  return (data ?? []).map((r) => r.following_id);
+export function unfollow(client: Client, followerId: string, followingId: string): Promise<void> {
+  return client.delete('follows', { follower_id: `eq.${followerId}`, following_id: `eq.${followingId}` });
 }

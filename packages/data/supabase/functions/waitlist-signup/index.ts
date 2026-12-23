@@ -26,8 +26,6 @@ const json = (body: unknown, status: number) =>
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
 
-// Cloudflare Turnstile verification. Fail-closed: if the secret is missing or
-// the token does not validate, the signup is rejected.
 async function verifyTurnstile(token: string, ip: string | null): Promise<boolean> {
   const secret = Deno.env.get('TURNSTILE_SECRET_KEY');
   if (!secret) {
@@ -99,7 +97,6 @@ serve(async (req) => {
   const { error } = await supabase.from('waitlist').insert({ email: normalized });
 
   if (error) {
-    // Duplicate email: already on the list, treat as success, no second email.
     if (error.code === '23505') {
       return json({ ok: true }, 200);
     }

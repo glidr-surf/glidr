@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CaretLeft, X, Check } from 'phosphor-react-native';
@@ -6,7 +6,7 @@ import { Screen } from '../src/components/Screen';
 import { GText } from '../src/components/GText';
 import { ShaperAutocomplete } from '../src/components/ShaperAutocomplete';
 import { ImageField } from '../src/components/ImageField';
-import { DimensionFields } from '../src/components/DimensionFields';
+import { DimensionFields, EMPTY_DIMS, type Dims } from '../src/components/DimensionFields';
 import { navBack } from '../src/utils/navBack';
 import { colors } from '../src/theme/colors';
 import { spacing } from '../src/theme/spacing';
@@ -27,90 +27,101 @@ const TYPE_DESC: Record<string, string> = {
   GUN: 'Big-wave charger',
 };
 
+interface Details {
+  shaper: { name: string; id: string | null };
+  model: string;
+  dims: Dims;
+  photo: PickedImage | null;
+}
+
+type Step =
+  | { number: 1 | 2; type: BoardType | null }
+  | { number: 3; type: BoardType; status: 'ready' | 'sending' | 'failed' };
+
+async function addBoard({ shaper, model, dims, photo }: Details, type: BoardType): Promise<string> {
+  const id = await submitBoard(supabase, {
+    name: model.trim(),
+    shaperId: shaper.id ?? (await submitShaper(supabase, { name: shaper.name.trim() })),
+    type,
+    length: dims.length ?? undefined,
+    width: dims.width ?? undefined,
+    thickness: dims.thickness ?? undefined,
+    volume: dims.volume ?? undefined,
+  });
+  if (photo) {
+    await uploadImage(supabase, { ownerType: 'board', ownerId: id, file: photo.blob, ext: photo.ext, contentType: photo.contentType });
+  }
+  return id;
+}
+
 export default function AddBoardScreen() {
   const router = useRouter();
   const { requireAuth } = useAuth();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [shaperName, setShaperName] = useState('');
-  const [shaperId, setShaperId] = useState<string | null>(null);
-  const [model, setModel] = useState('');
-  const [boardType, setBoardType] = useState<BoardType | null>(null);
-  const [length, setLength] = useState<number | null>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  const [thickness, setThickness] = useState<number | null>(null);
-  const [volume, setVolume] = useState<number | null>(null);
-  const [photo, setPhoto] = useState<PickedImage | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [details, setDetails] = useState<Details>({ shaper: { name: '', id: null }, model: '', dims: EMPTY_DIMS, photo: null });
+  const [step, setStep] = useState<Step>({ number: 1, type: null });
+  const { shaper, model, dims, photo } = details;
+  const update = (changes: Partial<Details>) => setDetails((current) => ({ ...current, ...changes }));
 
-  const step1Valid = shaperName.trim().length > 0 && model.trim().length > 0;
+  const named = shaper.name.trim().length > 0 && model.trim().length > 0;
+  const sending = step.number === 3 && step.status === 'sending';
 
-  const onSubmit = () =>
-    requireAuth(async () => {
-      if (submitting) return;
-      setSubmitting(true);
-      setError(null);
-      try {
-        const sid = shaperId ?? (await submitShaper(supabase, { name: shaperName.trim() }));
-        const boardId = await submitBoard(supabase, {
-          name: model.trim(),
-          shaperId: sid,
-          type: boardType!,
-          length: length ?? undefined,
-          width: width ?? undefined,
-          thickness: thickness ?? undefined,
-          volume: volume ?? undefined,
-        });
-        if (photo) {
-          await uploadImage(supabase, { ownerType: 'board', ownerId: boardId, file: photo.blob, ext: photo.ext, contentType: photo.contentType });
-        }
-        router.replace(`/board/${boardId}` as any);
-      } catch {
-        setError("Couldn't add that board. Try again.");
-        setSubmitting(false);
-      }
-    });
+  useEffect(() => {
+    if (step.number !== 3 || step.status !== 'sending') return;
+    let here = true;
+    addBoard(details, step.type).then(
+      (id) => here && router.replace({ pathname: '/board/[id]', params: { id } }),
+      () => here && setStep({ ...step, status: 'failed' }),
+    );
+    return () => { here = false; };
+  }, [step]);
 
-  const goBack = () => (step === 1 ? navBack(router) : setStep((s) => (s - 1) as 1 | 2));
+  const goBack = () => {
+    if (step.number === 1) navBack(router);
+    else if (!sending) setStep({ number: step.number === 3 ? 2 : 1, type: step.type });
+  };
 
   return (
     <Screen edges={['top']}>
       <View style={styles.nav}>
-        <Pressable onPress={goBack} style={styles.navButton} hitSlop={8} accessibilityRole="button" accessibilityLabel={step === 1 ? 'Close' : 'Back'}>
-          {step === 1 ? <X size={20} color={colors.text} weight="bold" /> : <CaretLeft size={20} color={colors.text} weight="bold" />}
+        <Pressable onPress={goBack} style={styles.navButton} hitSlop={8} accessibilityRole="button" accessibilityLabel={step.number === 1 ? 'Close' : 'Back'}>
+          {step.number === 1 ? <X size={20} color={colors.text} weight="bold" /> : <CaretLeft size={20} color={colors.text} weight="bold" />}
         </Pressable>
-        <GText variant="label" color={colors.textMid}>STEP {step} OF 3</GText>
+        <GText variant="label" color={colors.textMid}>STEP {step.number} OF 3</GText>
         <View style={styles.navSpacer} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {step === 1 && (
+        {step.number === 1 && (
           <>
             <GText variant="displayL" style={styles.h}>THE BASICS</GText>
             <GText variant="bodyM" color={colors.textMid} style={styles.sub}>Obscure shaper? Local legend? We want it all.</GText>
             <View style={styles.field}>
               <GText variant="label">PHOTO <GText variant="label" color={colors.textLight}>(OPTIONAL)</GText></GText>
-              <ImageField testID="add-board-photo" onPicked={setPhoto} />
+              <ImageField testID="add-board-photo" initialUrl={photo?.uri} onPicked={(picked) => update({ photo: picked })} />
             </View>
             <View style={styles.field}>
               <GText variant="label">SHAPER</GText>
-              <ShaperAutocomplete name={shaperName} onChangeName={setShaperName} onResolve={setShaperId} />
+              <ShaperAutocomplete
+                name={shaper.name}
+                onChangeName={(name) => update({ shaper: { name, id: null } })}
+                onResolve={(id) => setDetails((current) => ({ ...current, shaper: { ...current.shaper, id } }))}
+              />
             </View>
             <View style={styles.field}>
               <GText variant="label">MODEL NAME</GText>
-              <TextInput style={styles.input} value={model} onChangeText={setModel} placeholder="e.g. Flat Tracker" placeholderTextColor={colors.textLight} autoCapitalize="words" />
+              <TextInput style={styles.input} value={model} onChangeText={(text) => update({ model: text })} placeholder="e.g. Flat Tracker" placeholderTextColor={colors.textLight} autoCapitalize="words" />
             </View>
           </>
         )}
 
-        {step === 2 && (
+        {step.number === 2 && (
           <>
             <GText variant="displayL" style={styles.h}>WHAT KIND OF BOARD?</GText>
             <View style={styles.typeList}>
               {BOARD_TYPES.map((type) => {
-                const selected = boardType === type;
+                const selected = step.type === type;
                 return (
-                  <Pressable key={type} onPress={() => setBoardType(type)} style={[styles.typeCard, selected && styles.typeCardOn]}>
+                  <Pressable key={type} onPress={() => setStep({ number: 2, type })} style={[styles.typeCard, selected && styles.typeCardOn]}>
                     <View style={[styles.typeBar, { backgroundColor: boardTypeColors[type] ?? colors.blue }]} />
                     <View style={styles.typeInfo}>
                       <GText variant="displayS">{type}</GText>
@@ -124,33 +135,30 @@ export default function AddBoardScreen() {
           </>
         )}
 
-        {step === 3 && (
+        {step.number === 3 && (
           <>
             <GText variant="displayL" style={styles.h}>DIMENSIONS</GText>
             <GText variant="bodyM" color={colors.textMid} style={styles.sub}>Optional — tap to set, or skip straight to adding.</GText>
-            <DimensionFields
-              value={{ length, width, thickness, volume }}
-              onChange={(d) => { setLength(d.length); setWidth(d.width); setThickness(d.thickness); setVolume(d.volume); }}
-            />
-            {error && <GText variant="caption" color={colors.red} style={styles.error}>{error}</GText>}
+            <DimensionFields value={dims} onChange={(changed) => !sending && update({ dims: changed })} />
+            {step.status === 'failed' && <GText variant="caption" color={colors.red} style={styles.error}>Couldn't add that board. Try again.</GText>}
           </>
         )}
       </ScrollView>
 
       <View style={styles.footer}>
-        {step === 1 && (
-          <Pressable style={[styles.cta, !step1Valid && styles.ctaDisabled]} onPress={() => step1Valid && setStep(2)} disabled={!step1Valid}>
+        {step.number === 1 && (
+          <Pressable style={[styles.cta, !named && styles.ctaDisabled]} onPress={() => setStep({ number: 2, type: step.type })} disabled={!named}>
             <GText variant="label" color={colors.white}>NEXT</GText>
           </Pressable>
         )}
-        {step === 2 && (
-          <Pressable style={[styles.cta, !boardType && styles.ctaDisabled]} onPress={() => boardType && setStep(3)} disabled={!boardType}>
+        {step.number === 2 && (
+          <Pressable style={[styles.cta, !step.type && styles.ctaDisabled]} onPress={() => step.type && setStep({ number: 3, type: step.type, status: 'ready' })} disabled={!step.type}>
             <GText variant="label" color={colors.white}>NEXT</GText>
           </Pressable>
         )}
-        {step === 3 && (
-          <Pressable style={[styles.cta, submitting && styles.ctaDisabled]} onPress={onSubmit} disabled={submitting}>
-            {submitting ? <ActivityIndicator color={colors.white} /> : <GText variant="label" color={colors.white}>ADD BOARD</GText>}
+        {step.number === 3 && (
+          <Pressable style={[styles.cta, sending && styles.ctaDisabled]} onPress={() => requireAuth(() => setStep({ ...step, status: 'sending' }))} disabled={sending}>
+            {sending ? <ActivityIndicator color={colors.white} /> : <GText variant="label" color={colors.white}>ADD BOARD</GText>}
           </Pressable>
         )}
       </View>

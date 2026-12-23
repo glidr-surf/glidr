@@ -16,7 +16,6 @@ function display(kind: Kind, v: number): string {
   return formatInches(v, kind === 'thickness' ? 16 : 8);
 }
 
-/** Captures a board dimension as a number (decimal inches for length/width/thickness, litres for volume). */
 export function DimensionPicker({ kind, value, onChange }: { kind: Kind; value: number | null; onChange: (v: number) => void }) {
   const [open, setOpen] = useState(false);
   const denom = kind === 'thickness' ? 16 : 8;

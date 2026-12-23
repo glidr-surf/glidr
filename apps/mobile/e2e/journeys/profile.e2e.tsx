@@ -18,11 +18,7 @@ describe('profile', () => {
     await waitFor(() => expect(screen.getByTestId('tab-profile')).toBeTruthy());
     await ue.press(screen.getByTestId('tab-profile'));
 
-    // ProfileScreen renders the authed header with the username uppercased
-    // (user.username.toUpperCase()). A logged-out user would see "WHO ARE YOU?".
     await waitFor(() => expect(screen.getByText(user.username.toUpperCase())).toBeTruthy());
-    // Real authed-only marker: the stat blocks ("BOARDS" / "MAGIC BOARDS") only
-    // render in the signed-in branch, proving we're not on the signed-out screen.
     expect(screen.getByText('MAGIC BOARDS')).toBeTruthy();
   });
 });

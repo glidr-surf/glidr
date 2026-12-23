@@ -11,8 +11,6 @@
   },
   "dependencies": {
     "@glidr/data": "workspace:*",
-    "@glidr/tokens": "workspace:*",
-    "@supabase/supabase-js": "^2.105.4",
     "react": "^19",
     "react-dom": "^19"
   },

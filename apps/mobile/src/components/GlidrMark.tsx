@@ -11,7 +11,6 @@ interface GlidrMarkProps {
   testID?: string;
 }
 
-/** The Glidr G mark: red tile + cream Bebas "G" tilted 7° + a low full-width swell. */
 export function GlidrMark({ size = 40, rounded = true, testID }: GlidrMarkProps) {
   return (
     <View

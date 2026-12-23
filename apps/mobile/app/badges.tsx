@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CaretLeft, Medal, Lightning, ThumbsDown, PencilSimple, Stack, Trophy, ArrowFatUp, Fire } from 'phosphor-react-native';
+import { CaretLeft, Medal, Lightning, PencilSimple, ArrowFatUp, Fire } from 'phosphor-react-native';
 import type { Icon } from 'phosphor-react-native';
 import { GText } from '../src/components/GText';
 import { Screen } from '../src/components/Screen';
@@ -17,10 +17,7 @@ import { useAuth } from '../src/context/AuthContext';
 const BADGE_ICONS: Record<BadgeId, Icon> = {
   'kooks-getting-started': Medal,
   'wannabe-corelord': Lightning,
-  'flogged-it': ThumbsDown,
   'wordsmith': PencilSimple,
-  'board-collector': Stack,
-  'quiver-completionist': Trophy,
   'serial-enabler': ArrowFatUp,
   'hot-take-merchant': Fire,
 };

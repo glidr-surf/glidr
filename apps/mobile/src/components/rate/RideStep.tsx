@@ -7,32 +7,21 @@ import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import type { StepProps } from './types';
 
-export function RideStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }: StepProps) {
-  const handleSkip = () => {
-    if (onSkip) {
-      onSkip();
-    } else {
-      onNext();
-    }
-  };
-
+export function RideStep({ answers, onUpdate, onNext, onBack, stepLabel }: StepProps) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      {/* Nav */}
       <StepNav onBack={onBack} label={stepLabel} />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
         <View style={styles.header}>
           <GText variant="displayL">HOW'D IT RIDE?</GText>
           <GText variant="bodyM" color={colors.textMid}>Rate it honestly. Your ego can take it.</GText>
         </View>
 
-        {/* Sliders */}
         <View style={styles.sliders}>
           <DiscreteSlider
             label="SPEED"
-            value={state.speed}
+            value={answers.speed}
             onChange={(v) => onUpdate({ speed: v })}
             lowEnd="ABSOLUTE BOG"
             highEnd="ABSOLUTELY FLYING"
@@ -40,7 +29,7 @@ export function RideStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }:
           />
           <DiscreteSlider
             label="MANOEUVRABILITY"
-            value={state.manoeuvrability}
+            value={answers.manoeuvrability}
             onChange={(v) => onUpdate({ manoeuvrability: v })}
             lowEnd="BARGE"
             highEnd="WHIPPY AS"
@@ -48,7 +37,7 @@ export function RideStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }:
           />
           <DiscreteSlider
             label="PADDLE POWER"
-            value={state.paddlePower}
+            value={answers.paddlePower}
             onChange={(v) => onUpdate({ paddlePower: v })}
             lowEnd="ARM BURNER"
             highEnd="WAVE MAGNET"
@@ -57,12 +46,11 @@ export function RideStep({ state, onUpdate, onNext, onSkip, onBack, stepLabel }:
         </View>
       </ScrollView>
 
-      {/* CTAs */}
       <View style={styles.actions}>
         <Pressable testID="rate-next" style={styles.cta} onPress={onNext}>
           <GText variant="displayS" color={colors.white}>NEXT</GText>
         </Pressable>
-        <Pressable onPress={handleSkip} style={styles.skip}>
+        <Pressable onPress={onNext} style={styles.skip}>
           <GText variant="label" color={colors.textLight}>SKIP</GText>
         </Pressable>
       </View>

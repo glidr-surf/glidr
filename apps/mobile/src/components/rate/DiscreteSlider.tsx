@@ -15,7 +15,6 @@ interface DiscreteSliderProps {
 export function DiscreteSlider({ label, value, onChange, lowEnd, highEnd, testIDPrefix }: DiscreteSliderProps) {
   return (
     <View style={styles.container}>
-      {/* Top row: label + value */}
       <View style={styles.topRow}>
         <GText variant="label">{label}</GText>
         <GText variant="label" style={styles.valueText}>
@@ -23,7 +22,6 @@ export function DiscreteSlider({ label, value, onChange, lowEnd, highEnd, testID
         </GText>
       </View>
 
-      {/* Segments */}
       <View style={styles.segments}>
         {Array.from({ length: 10 }, (_, i) => {
           const segValue = i + 1;
@@ -40,7 +38,6 @@ export function DiscreteSlider({ label, value, onChange, lowEnd, highEnd, testID
         })}
       </View>
 
-      {/* End labels */}
       <View style={styles.endLabels}>
         <GText variant="caption">{lowEnd}</GText>
         <GText variant="caption">{highEnd}</GText>

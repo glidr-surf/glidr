@@ -3,14 +3,13 @@ import { useRouter } from 'expo-router';
 import { X } from 'phosphor-react-native';
 import * as Haptics from 'expo-haptics';
 import { GText } from '../GText';
-import { StarRating } from '../StarRating';
+import { StarRating, type Rating } from '../StarRating';
 import { navBack } from '../../utils/navBack';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
-import type { StepProps } from './types';
 import type { Board } from '../../types';
 
-const QUIPS: Record<number, string> = {
+const QUIPS: Record<Rating, string> = {
   1: 'Binned it.',
   2: 'Meh.',
   3: 'Does the job.',
@@ -18,17 +17,18 @@ const QUIPS: Record<number, string> = {
   5: 'The magic board.',
 };
 
-interface RatingStepProps extends StepProps {
+interface RatingStepProps {
   board: Board;
+  rating: Rating | undefined;
+  onRate: (rating: Rating) => void;
+  onNext: (rating: Rating) => void;
 }
 
-export function RatingStep({ state, onUpdate, onNext, board }: RatingStepProps) {
+export function RatingStep({ board, rating, onRate, onNext }: RatingStepProps) {
   const router = useRouter();
-  const quip = state.rating > 0 ? QUIPS[state.rating] : '';
 
   return (
     <View style={styles.container}>
-      {/* Nav */}
       <View style={styles.nav}>
         <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); navBack(router); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close">
           <X size={20} color={colors.text} weight="bold" />
@@ -36,39 +36,34 @@ export function RatingStep({ state, onUpdate, onNext, board }: RatingStepProps) 
         <GText variant="caption">1 OF 3</GText>
       </View>
 
-      {/* Center content */}
       <View style={styles.center}>
         <GText variant="label" color={colors.textLight}>HOW'D IT GO?</GText>
         <GText variant="displayL" style={styles.boardName}>{board.name}</GText>
         <GText variant="caption" style={styles.shaperName}>{board.shaper.toUpperCase()}</GText>
 
-        {/* Scale ends */}
         <View style={styles.scaleRow}>
           <GText variant="caption">SOLD IT</GText>
           <GText variant="caption">THE MAGIC BOARD</GText>
         </View>
 
-        {/* Star rating */}
         <View style={styles.starsRow}>
-          <StarRating value={state.rating} onChange={(i) => onUpdate({ rating: i })} color={colors.red} testIDPrefix="rate-star" />
+          <StarRating value={rating} onChange={onRate} color={colors.red} testIDPrefix="rate-star" />
         </View>
 
-        {/* Quip */}
         <View style={styles.quipRow}>
-          {quip ? (
-            <GText variant="bodyM" color={colors.textMid} style={styles.quip}>{quip}</GText>
+          {rating ? (
+            <GText variant="bodyM" color={colors.textMid} style={styles.quip}>{QUIPS[rating]}</GText>
           ) : (
             <GText variant="bodyM" color={colors.textLight} style={styles.quip}> </GText>
           )}
         </View>
       </View>
 
-      {/* CTA */}
       <Pressable
         testID="rate-next"
-        style={[styles.cta, state.rating === 0 && styles.ctaDisabled]}
-        onPress={onNext}
-        disabled={state.rating === 0}
+        style={[styles.cta, !rating && styles.ctaDisabled]}
+        onPress={() => rating && onNext(rating)}
+        disabled={!rating}
       >
         <GText variant="displayS" color={colors.white}>NEXT</GText>
       </Pressable>

@@ -8,7 +8,6 @@ export interface PickedImage {
   contentType: 'image/jpeg';
 }
 
-/** Launches the library picker, resizes to max 1600px wide, compresses to JPEG, returns a Blob. */
 export async function pickImage(): Promise<PickedImage | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) return null;

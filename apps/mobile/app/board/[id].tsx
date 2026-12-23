@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, FlatList, Pressable, StyleSheet, Alert, Share } from 'react-native';
+import { View, FlatList, Linking, Pressable, StyleSheet, Alert, Share } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -16,6 +16,7 @@ import { OpinionCard } from '../../src/components/OpinionCard';
 import { BoldBlock } from '../../src/components/BoldBlock';
 import { Button } from '../../src/components/Button';
 import { Skeleton } from '../../src/components/Skeleton';
+import { formatInches, formatLength, formatVolume } from '../../src/utils/dims';
 import { pluralize } from '../../src/utils/pluralize';
 import { navBack } from '../../src/utils/navBack';
 import { aggregateSpecs } from '../../src/utils/opinionSpecs';
@@ -75,7 +76,6 @@ export default function BoardProfileScreen() {
   }, [id]);
 
   useEffect(() => { loadBoard(); loadOps(); }, [loadBoard, loadOps]);
-  // on return, refetch only if an opinion was posted for this board (e.g. from the rate flow)
   useFocusEffect(
     useCallback(() => {
       if (consumeDirty(boardKey(id ?? ''))) { loadBoard(); loadOps(); }
@@ -90,13 +90,11 @@ export default function BoardProfileScreen() {
 
   const handleVote = (opinionId: string, vote: 1 | -1) =>
     requireAuth(async () => {
-      const { data } = await supabase.auth.getSession();
-      const userId = data.session?.user.id;
+      const userId = (await supabase.session())?.user.id;
       if (!userId) return;
       tapHaptic();
       const prev = myVotes[opinionId] ?? 0;
-      if (prev === vote) return; // already voted this way
-      // optimistic, in place — no full reload
+      if (prev === vote) return;
       setOpinions((ops) =>
         ops.map((o) => {
           if (o.id !== opinionId) return o;
@@ -112,7 +110,7 @@ export default function BoardProfileScreen() {
       try {
         await voteOnOpinion(supabase, userId, opinionId, vote);
       } catch (e) {
-        loadOps(); // reconcile on failure
+        loadOps();
         Alert.alert('Vote failed', e instanceof Error ? e.message : 'Try again.');
       }
     });
@@ -162,7 +160,6 @@ export default function BoardProfileScreen() {
 
   const renderHeader = () => (
     <View>
-      {/* Hero — light riso framed card */}
       <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
         <View style={styles.nav}>
           <Pressable
@@ -212,14 +209,12 @@ export default function BoardProfileScreen() {
         </View>
       </View>
 
-      {/* Stats Row */}
       <View style={styles.statsRow}>
         <StatBlock value={board.opinionCount > 0 ? board.rating.toFixed(1) : '—'} label="RATING" />
         <StatBlock value={String(board.opinionCount)} label="OPINIONS" />
         <StatBlock value={`${board.buyAgainPercent}%`} label="BUY AGAIN" />
       </View>
 
-      {/* Verdict */}
       {board.verdict ? (
         <View style={styles.verdictWrap}>
           <BoldBlock tone="yellow" style={styles.verdict}>
@@ -235,7 +230,6 @@ export default function BoardProfileScreen() {
         </View>
       )}
 
-      {/* Tabs */}
       <View style={styles.tabs}>
         <Pressable onPress={() => setActiveTab('opinions')} style={[styles.tab, activeTab === 'opinions' && styles.tabActive]}>
           <GText variant="label" color={activeTab === 'opinions' ? colors.text : colors.textLight}>OPINIONS</GText>
@@ -264,6 +258,19 @@ export default function BoardProfileScreen() {
               {specs.bestIn && <SpecRow k="BEST IN" v={specs.bestIn} />}
               {specs.quiverRole && <SpecRow k="QUIVER ROLE" v={specs.quiverRole} />}
               {specs.dimsRidden && <SpecRow k="DIMS RIDDEN" v={specs.dimsRidden} />}
+            </View>
+          )}
+          {board.stockSizes && (
+            <View style={styles.specRows}>
+              <GText variant="label" style={styles.specsSubhead}>STOCK SIZES</GText>
+              {board.stockSizes.map(([l, w, t, v]) => (
+                <SpecRow key={`${l}-${w}`} k={formatLength(l)} v={[`${formatInches(w, 16)} × ${formatInches(t, 16)}`, v && formatVolume(v)].filter(Boolean).join(' · ')} />
+              ))}
+              {board.sourceUrl && (
+                <Pressable onPress={() => Linking.openURL(board.sourceUrl!)} hitSlop={12} accessibilityRole="link">
+                  <GText variant="label" color={colors.red}>SEE IT AT {board.shaper.toUpperCase()} →</GText>
+                </Pressable>
+              )}
             </View>
           )}
         </View>

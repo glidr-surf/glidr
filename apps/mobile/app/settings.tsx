@@ -52,7 +52,6 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <GText variant="displayL" style={styles.title}>SETTINGS</GText>
 
-        {/* Profile */}
         <View style={styles.section}>
           <GText variant="label" style={styles.sectionLabel}>PROFILE</GText>
           {isAuthenticated ? (
@@ -77,7 +76,6 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        {/* Units */}
         <View style={styles.section}>
           <GText variant="label" style={styles.sectionLabel}>UNITS</GText>
           <CardGroup>
@@ -98,7 +96,6 @@ export default function SettingsScreen() {
           </CardGroup>
         </View>
 
-        {/* Account — only when signed in */}
         {isAuthenticated && (
           <View style={styles.section}>
             <GText variant="label" style={styles.sectionLabel}>ACCOUNT</GText>
@@ -120,7 +117,6 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        {/* Version */}
         <View style={styles.footer}>
           <GText variant="caption">GLIDR V0.1.0 — STILL IN BETA. LIKE YOUR SURFING.</GText>
         </View>

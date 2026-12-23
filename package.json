@@ -2,15 +2,18 @@
   "name": "glidr",
   "private": true,
   "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "typecheck": "turbo typecheck",
-    "lint": "turbo lint",
-    "brand:gen": "pnpm --filter @glidr/brand gen && pnpm --filter @glidr/brand outline"
-  },
-  "devDependencies": {
-    "turbo": "^2",
-    "typescript": "^5.8"
+    "dev": "pnpm --filter @glidr/data build && pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @glidr/data build && pnpm check:types",
+    "verify": "pnpm --filter @glidr/data build && pnpm run --workspace-concurrency=8 \"/^check:/\"",
+    "ship": "scripts/ship.sh",
+    "check:types": "pnpm -r --parallel typecheck",
+    "check:sim:1": "pnpm --filter @glidr/data sim -t \"[0-2]$\"",
+    "check:sim:2": "pnpm --filter @glidr/data sim -t \"[3-5]$\"",
+    "check:sim:3": "pnpm --filter @glidr/data sim -t \"[6-9]$\"",
+    "check:journeys:1": "pnpm --filter @glidr/mobile journeys --shard=1/2",
+    "check:journeys:2": "pnpm --filter @glidr/mobile journeys --shard=2/2",
+    "brand:gen": "pnpm --filter @glidr/brand gen"
   },
   "pnpm": {
     "overrides": {

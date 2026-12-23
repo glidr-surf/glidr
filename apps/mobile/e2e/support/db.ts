@@ -1,11 +1,6 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Client } from '@glidr/data';
 
-const url = () => process.env.EXPO_PUBLIC_SUPABASE_URL!;
-const anon = () => process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
-const service = () => process.env.TEST_SUPABASE_SERVICE_ROLE_KEY!;
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 
-export const serviceClient = (): SupabaseClient =>
-  createClient(url(), service(), { auth: { persistSession: false } });
-
-export const anonClient = (): SupabaseClient =>
-  createClient(url(), anon(), { auth: { persistSession: false } });
+export const admin = new Client(url, process.env.TEST_SUPABASE_SERVICE_ROLE_KEY!);
+export const visitor = new Client(url, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!);

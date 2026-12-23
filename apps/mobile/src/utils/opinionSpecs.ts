@@ -21,7 +21,6 @@ export interface AggregatedSpecs {
   dimsRidden?: string;
 }
 
-/** Aggregate the extra detail captured across a board's opinions for the Specs tab. */
 export function aggregateSpecs(ops: Opinion[]): AggregatedSpecs {
   const bestIn = [mode(tagValues(ops, 'wave_size')), mode(tagValues(ops, 'wave_quality'))]
     .filter(Boolean)

@@ -6,9 +6,8 @@ import { fonts } from '../theme/typography';
 
 const CREAM = '#F2E6CE';
 
-/** Cold-start brand moment: the G drops down the wave, settles, the wordmark fades in, then the overlay fades out. */
 export function BrandIntro({ onDone }: { onDone: () => void }) {
-  const drop = useRef(new Animated.Value(-160)).current; // G translateY
+  const drop = useRef(new Animated.Value(-160)).current;
   const wordOpacity = useRef(new Animated.Value(0)).current;
   const overlay = useRef(new Animated.Value(1)).current;
 

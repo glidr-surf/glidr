@@ -1,7 +1,3 @@
--- Permanently delete the calling user: login, profile, opinions, votes and follows.
--- Boards, shapers and board photos they added stay in the catalogue, unattributed.
--- Avatar files are removed by the client through the Storage API first
--- (storage.objects cannot be deleted via SQL).
 create function delete_account()
 returns void
 language plpgsql

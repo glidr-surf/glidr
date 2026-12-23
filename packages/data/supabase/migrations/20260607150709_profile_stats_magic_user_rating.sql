@@ -1,5 +1,3 @@
--- Magic boards = boards the USER rated 5/5, not boards whose community average happens to be 5.
--- (The original profile_stats counted by board_stats.avg_rating = 5, which is wrong + almost never exactly 5.)
 create or replace view profile_stats as
 select
   p.id as user_id,

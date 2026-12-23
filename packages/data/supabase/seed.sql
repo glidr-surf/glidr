@@ -1,7 +1,3 @@
--- ============================================================
--- Reset (makes this seed re-runnable)
--- ============================================================
-
 truncate table
   opinion_votes,
   opinion_tags,
@@ -13,10 +9,6 @@ truncate table
   shapers,
   profiles
   restart identity cascade;
-
--- ============================================================
--- Profiles (test users)
--- ============================================================
 
 insert into profiles (id, username, height, weight, created_at) values
   ('00000000-0000-0000-0000-000000000001', 'SaltyDawg',     '5''10"', '165 lbs', '2026-03-15T00:00:00Z'),
@@ -30,10 +22,6 @@ insert into profiles (id, username, height, weight, created_at) values
   ('00000000-0000-0000-0000-000000000009', 'GromWrangler',  '5''7"',  '145 lbs', '2026-04-18T00:00:00Z'),
   ('00000000-0000-0000-0000-00000000000a', 'TrimQueen',     '5''6"',  '135 lbs', '2026-04-20T00:00:00Z'),
   ('00000000-0000-0000-0000-00000000000b', 'ParkingLotPro', '5''11"', '185 lbs', '2026-04-25T00:00:00Z');
-
--- ============================================================
--- Shapers
--- ============================================================
 
 insert into shapers (id, name, location, bio, status) values
   ('10000000-0000-0000-0000-000000000001', 'Haydenshapes', 'Sydney, Australia',
@@ -56,10 +44,6 @@ insert into shapers (id, name, location, bio, status) values
    'Dan Mann''s design house, the sustainable-tech brand that made the Sweet Potato a small-wave cult object.', 'approved'),
   ('10000000-0000-0000-0000-00000000000a', 'Skindog', 'Cornwall, England',
    'Ben ''Skindog'' Skinner''s logs, built by Thunderbolt. Cold-water noseriding pedigree from a man who wins everything in Europe.', 'approved');
-
--- ============================================================
--- Boards
--- ============================================================
 
 insert into boards (id, name, shaper_id, type, length, width, thickness, volume, status, verdict) values
   ('20000000-0000-0000-0000-000000000001', 'HYPTO KRYPTO', '10000000-0000-0000-0000-000000000001', 'SHORT', 70, 20.25, 2.625, 33.8, 'approved',
@@ -95,10 +79,6 @@ insert into boards (id, name, shaper_id, type, length, width, thickness, volume,
   ('20000000-0000-0000-0000-000000000010', 'CHERRY PICKER', '10000000-0000-0000-0000-00000000000a', 'LOG', 114, 23.5, 3, 79, 'approved',
    'A cold-water log with a flicked-up tail. Hang ten, then actually turn.');
 
--- ============================================================
--- Images (board photos) — extensions match the files committed in a later task
--- ============================================================
-
 insert into images (owner_type, owner_id, path, position) values
   ('board', '20000000-0000-0000-0000-000000000001', 'board/20000000-0000-0000-0000-000000000001/primary.jpg', 0),
   ('board', '20000000-0000-0000-0000-000000000002', 'board/20000000-0000-0000-0000-000000000002/primary.png', 0),
@@ -116,11 +96,6 @@ insert into images (owner_type, owner_id, path, position) values
   ('board', '20000000-0000-0000-0000-00000000000e', 'board/20000000-0000-0000-0000-00000000000e/primary.png', 0),
   ('board', '20000000-0000-0000-0000-00000000000f', 'board/20000000-0000-0000-0000-00000000000f/primary.png', 0),
   ('board', '20000000-0000-0000-0000-000000000010', 'board/20000000-0000-0000-0000-000000000010/primary.png', 0);
-
-
--- ============================================================
--- Opinions
--- ============================================================
 
 insert into opinions (id, board_id, user_id, text, created_at) values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001',
@@ -243,11 +218,6 @@ insert into opinions (id, board_id, user_id, text, created_at) values
   ('30000000-0000-0000-0000-000000000028', '20000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000005',
    'That flicked-up tail lifts the nose so you can park your toes there, and then — somehow — it still actually turns off the bottom. A cold-water log that doesn''t make you choose. Quietly magic.',
    '2026-06-05T08:55:00Z');
-
-
--- ============================================================
--- Opinion Scores
--- ============================================================
 
 insert into opinion_scores (opinion_id, criterion, value) values
   ('30000000-0000-0000-0000-000000000001', 'overall_rating', 5),
@@ -450,11 +420,6 @@ insert into opinion_scores (opinion_id, criterion, value) values
   ('30000000-0000-0000-0000-000000000028', 'speed', 6),
   ('30000000-0000-0000-0000-000000000028', 'manoeuvrability', 5),
   ('30000000-0000-0000-0000-000000000028', 'paddle_power', 10);
-
-
--- ============================================================
--- Opinion Tags
--- ============================================================
 
 insert into opinion_tags (opinion_id, tag_type, value) values
   ('30000000-0000-0000-0000-000000000001', 'vibe_tag', 'CORE LORD STICK'),
@@ -697,11 +662,6 @@ insert into opinion_tags (opinion_id, tag_type, value) values
   ('30000000-0000-0000-0000-000000000028', 'quiver_role', 'DAILY DRIVER'),
   ('30000000-0000-0000-0000-000000000028', 'fin_setup', 'SINGLE'),
   ('30000000-0000-0000-0000-000000000028', 'board_length', '9''6"');
-
-
--- ============================================================
--- Opinion Votes
--- ============================================================
 
 insert into opinion_votes (opinion_id, user_id, vote) values
   ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', 1),
