@@ -37,11 +37,11 @@ export default function ProfileScreen() {
     setLoading(true);
     setError(false);
     Promise.all([
-      getOpinions(supabase, { userId: user.id }),
-      getBoards(supabase),
+      getOpinions(supabase, { userId: user.id })
+        .then(async (ops) => [ops, await getBoards(supabase, { ids: ops.map((o) => o.boardId) })] as const),
       computeBadges(supabase, user.id),
     ])
-      .then(([ops, bs, bg]) => {
+      .then(([[ops, bs], bg]) => {
         if (!isActive()) return;
         setUserOpinions([...ops].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         setBoards(bs);

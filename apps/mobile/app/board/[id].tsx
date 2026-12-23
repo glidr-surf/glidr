@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, FlatList, Pressable, StyleSheet, Alert, Share } from 'react-native';
+import { View, FlatList, Linking, Pressable, StyleSheet, Alert, Share } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -16,6 +16,7 @@ import { OpinionCard } from '../../src/components/OpinionCard';
 import { BoldBlock } from '../../src/components/BoldBlock';
 import { Button } from '../../src/components/Button';
 import { Skeleton } from '../../src/components/Skeleton';
+import { formatInches, formatLength, formatVolume } from '../../src/utils/dims';
 import { pluralize } from '../../src/utils/pluralize';
 import { navBack } from '../../src/utils/navBack';
 import { aggregateSpecs } from '../../src/utils/opinionSpecs';
@@ -264,6 +265,19 @@ export default function BoardProfileScreen() {
               {specs.bestIn && <SpecRow k="BEST IN" v={specs.bestIn} />}
               {specs.quiverRole && <SpecRow k="QUIVER ROLE" v={specs.quiverRole} />}
               {specs.dimsRidden && <SpecRow k="DIMS RIDDEN" v={specs.dimsRidden} />}
+            </View>
+          )}
+          {board.stockSizes && (
+            <View style={styles.specRows}>
+              <GText variant="label" style={styles.specsSubhead}>STOCK SIZES</GText>
+              {board.stockSizes.map(([l, w, t, v]) => (
+                <SpecRow key={`${l}-${w}`} k={formatLength(l)} v={[`${formatInches(w, 16)} × ${formatInches(t, 16)}`, v && formatVolume(v)].filter(Boolean).join(' · ')} />
+              ))}
+              {board.sourceUrl && (
+                <Pressable onPress={() => Linking.openURL(board.sourceUrl!)} hitSlop={12} accessibilityRole="link">
+                  <GText variant="label" color={colors.red}>SEE IT AT {board.shaper.toUpperCase()} →</GText>
+                </Pressable>
+              )}
             </View>
           )}
         </View>

@@ -33,8 +33,9 @@ export default function UserProfileScreen() {
     if (!id) return;
     setLoading(true);
     setError(false);
-    Promise.all([getOpinions(supabase, { userId: id }), getBoards(supabase)])
-      .then(([ops, bs]) => {
+    getOpinions(supabase, { userId: id })
+      .then(async (ops) => {
+        const bs = await getBoards(supabase, { ids: ops.map((o) => o.boardId) });
         setUserOpinions([...ops].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         setBoards(bs);
       })

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getBoards, getBoard } from '../src/queries/boards';
-import { anonClient } from './helpers';
+import { anonClient, serviceClient } from './helpers';
 
 const FLAT_TRACKER = '20000000-0000-0000-0000-00000000000a';
 
@@ -22,6 +22,44 @@ describe('getBoards', () => {
     const types = new Set((await getBoards(anonClient())).map((b) => b.type));
     expect(types.has('EGG' as never)).toBe(false);
     expect(types).toEqual(new Set(['SHORT', 'FISH', 'MID', 'LOG', 'ALT']));
+  });
+});
+
+describe('getBoards search', () => {
+  const names = async (search: string) => (await getBoards(anonClient(), { search })).map((b) => b.name);
+
+  it('ignores punctuation, case, spacing and word order', async () => {
+    expect(await names("rnf '96")).toEqual(["RNF '96"]);
+    expect(await names('rnf 96')).toEqual(["RNF '96"]);
+    expect(await names('cimid')).toEqual(['CI MID']);
+    expect(await names('christenson flat')).toEqual(['FLAT TRACKER']);
+  });
+
+  it('finds nothing for nonsense, and treats wildcards as text', async () => {
+    expect(await names('zzzz')).toEqual([]);
+    expect((await names('%')).length).toBe(16);
+  });
+
+  it('returns only the boards asked for by id', async () => {
+    expect((await getBoards(anonClient(), { ids: [FLAT_TRACKER] })).map((b) => b.id)).toEqual([FLAT_TRACKER]);
+    expect(await getBoards(anonClient(), { ids: [] })).toEqual([]);
+  });
+
+  it('still finds a rated board with more boards than one request can return', async () => {
+    const admin = serviceClient();
+    const { data: shaper } = await admin.from('shapers').insert({ name: 'Bulk Co', status: 'approved' }).select('id').single();
+    const rows = Array.from({ length: 1200 }, (_, i) => ({ name: `Bulk ${i}`, shaper_id: shaper!.id, type: 'SHORT', status: 'approved' }));
+    try {
+      const { error } = await admin.from('boards').insert(rows);
+      expect(error).toBeNull();
+      const top = await getBoards(anonClient());
+      expect(top.length).toBe(60);
+      expect(top.some((b) => b.id === FLAT_TRACKER)).toBe(true);
+      expect(await names('bulk 1199')).toEqual(['Bulk 1199']);
+    } finally {
+      await admin.from('boards').delete().eq('shaper_id', shaper!.id);
+      await admin.from('shapers').delete().eq('id', shaper!.id);
+    }
   });
 });
 

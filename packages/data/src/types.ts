@@ -151,6 +151,9 @@ export interface DbOpinionVoteCounts {
 
 // --- Domain types (what consumers see, camelCase, flat) ---
 
+/** Length, width and thickness in decimal inches, volume in litres when the maker gives it. */
+export type StockSize = [length: number, width: number, thickness: number, volume: number | null];
+
 export interface Board {
   id: string;
   name: string;
@@ -162,6 +165,10 @@ export interface Board {
   width?: number;
   thickness?: number;
   volume?: number;
+  /** Every size the maker lists, shortest first. */
+  stockSizes?: StockSize[];
+  /** The maker's own page for this model. */
+  sourceUrl?: string;
   rating: number;
   opinionCount: number;
   buyAgainPercent: number;

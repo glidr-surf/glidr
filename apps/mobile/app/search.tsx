@@ -7,14 +7,16 @@ import { GText } from '../src/components/GText';
 import { Chips } from '../src/components/Chips';
 import { BoardTypeTag } from '../src/components/BoardTypeTag';
 import { Stars } from '../src/components/Stars';
-import { filterSearch } from '../src/utils/searchFilter';
+import { filterShapers } from '../src/utils/searchFilter';
 import { colors } from '../src/theme/colors';
 import { spacing } from '../src/theme/spacing';
 import { fonts } from '../src/theme/typography';
 import { BOARD_TYPES } from '../src/theme/boardTypes';
-import { getBoards, getShapers } from '@glidr/data';
-import type { Board, Shaper } from '@glidr/data';
+import { getShapers } from '@glidr/data';
+import type { BoardType, Shaper } from '@glidr/data';
 import { supabase } from '../src/lib/supabase';
+import { useBoardSearch } from '../src/lib/useBoardSearch';
+import { useAuth } from '../src/context/AuthContext';
 
 const FILTER_OPTIONS = ['ALL', ...BOARD_TYPES];
 
@@ -22,16 +24,15 @@ export default function SearchScreen() {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
-  const [boards, setBoards] = useState<Board[]>([]);
   const [shapers, setShapers] = useState<Shaper[]>([]);
+  const { requireAuth } = useAuth();
+  const { boards, loading, error } = useBoardSearch(query, typeFilter === 'ALL' ? undefined : (typeFilter as BoardType));
 
   useEffect(() => {
-    getBoards(supabase).then(setBoards);
-    getShapers(supabase).then(setShapers);
+    getShapers(supabase).then(setShapers).catch(() => {});
   }, []);
 
-  const typed = typeFilter === 'ALL' ? boards : boards.filter((b) => b.type === typeFilter);
-  const results = useMemo(() => filterSearch(typed, shapers, query), [typed, shapers, query]);
+  const matchedShapers = useMemo(() => filterShapers(shapers, query), [shapers, query]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -57,14 +58,14 @@ export default function SearchScreen() {
         <Chips options={FILTER_OPTIONS} selected={typeFilter} onSelect={setTypeFilter} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.results}>
-        {results.shapers.map((s) => (
+      <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
+        {matchedShapers.map((s) => (
           <Pressable key={s.id} style={styles.row} onPress={() => router.push(`/shaper/${s.id}`)}>
             <GText variant="bodyM">{s.name}</GText>
             {s.location && <GText variant="caption">{s.location}</GText>}
           </Pressable>
         ))}
-        {results.boards.map((b) => (
+        {boards.map((b) => (
           <Pressable key={b.id} style={styles.row} onPress={() => router.push(`/board/${b.id}`)}>
             <BoardTypeTag type={b.type} size="sm" />
             <View style={styles.rowText}>
@@ -74,8 +75,13 @@ export default function SearchScreen() {
             <Stars rating={b.rating} size={14} />
           </Pressable>
         ))}
-        {query.length > 0 && results.boards.length === 0 && results.shapers.length === 0 && (
-          <View style={styles.empty}><GText variant="bodyM" color={colors.textMid}>Nothing found.</GText></View>
+        {!loading && boards.length === 0 && matchedShapers.length === 0 && (
+          <View style={styles.empty}><GText variant="bodyM" color={colors.textMid}>{error ? "Couldn't search just now." : 'Nothing found.'}</GText></View>
+        )}
+        {!loading && !error && (
+          <Pressable style={styles.empty} onPress={() => requireAuth(() => router.push('/add-board'))} accessibilityRole="button">
+            <GText variant="label" color={colors.red}>CAN'T FIND IT? ADD IT →</GText>
+          </Pressable>
         )}
       </ScrollView>
     </SafeAreaView>

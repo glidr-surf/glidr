@@ -7,6 +7,7 @@ export type {
   FinSetup,
   SubmissionStatus,
   Board,
+  StockSize,
   Opinion,
   User,
   Shaper,
@@ -18,7 +19,7 @@ export type {
   CreateProfileInput,
 } from './types';
 export { createClient, type SupabaseClient } from './client';
-export { getBoards, getBoard, submitBoard } from './queries/boards';
+export { getBoards, getBoard, submitBoard, type BoardFilter } from './queries/boards';
 export { imagePublicUrl, fetchPrimaryImagePaths, fetchAllImagePaths, uploadImage } from './queries/images';
 export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions';
 export { getShapers, getShaper, submitShaper } from './queries/shapers';

@@ -28,7 +28,7 @@ export default function ShaperScreen() {
   const [sort, setSort] = useState('HIGHEST RATED');
   const [bioExpanded, setBioExpanded] = useState(false);
   const [shaper, setShaper] = useState<Shaper | null>(null);
-  const [allBoards, setAllBoards] = useState<Board[]>([]);
+  const [shaperBoards, setShaperBoards] = useState<Board[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -36,8 +36,8 @@ export default function ShaperScreen() {
     if (!id) return;
     setLoading(true);
     setError(false);
-    Promise.all([getShaper(supabase, id), getBoards(supabase)])
-      .then(([s, bs]) => { if (s) setShaper(s); else setError(true); setAllBoards(bs); })
+    Promise.all([getShaper(supabase, id), getBoards(supabase, { shaperId: id, limit: 300 })])
+      .then(([s, bs]) => { if (s) setShaper(s); else setError(true); setShaperBoards(bs); })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [id]);
@@ -45,12 +45,10 @@ export default function ShaperScreen() {
   useEffect(() => { load(); }, [load]);
 
   const boards = useMemo(() => {
-    if (!shaper) return [];
-    const shaperBoards = allBoards.filter((b) => b.shaperId === shaper.id);
     if (sort === 'HIGHEST RATED') return [...shaperBoards].sort((a, b) => b.rating - a.rating);
     if (sort === 'MOST OPINIONED') return [...shaperBoards].sort((a, b) => b.opinionCount - a.opinionCount);
     return shaperBoards;
-  }, [shaper, allBoards, sort]);
+  }, [shaperBoards, sort]);
 
   if (error) {
     return (

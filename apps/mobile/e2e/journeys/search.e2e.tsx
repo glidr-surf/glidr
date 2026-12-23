@@ -11,8 +11,10 @@ describe('search', () => {
 
     await user.type(screen.getByTestId('search-input'), 'FLAT');
 
-    // Matching board appears; a real seeded board that doesn't match is excluded.
-    await waitFor(() => expect(screen.getByText('FLAT TRACKER')).toBeTruthy());
-    expect(screen.queryByText('SPROUT')).toBeNull();
+    // Popular boards show before you type; the ones that don't match then drop out.
+    await waitFor(() => {
+      expect(screen.getByText('FLAT TRACKER')).toBeTruthy();
+      expect(screen.queryByText('SPROUT')).toBeNull();
+    });
   });
 });
