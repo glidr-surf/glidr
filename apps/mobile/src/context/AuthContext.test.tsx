@@ -47,6 +47,26 @@ it('restores an existing session and loads the profile', async () => {
   expect(result.current.isAuthenticated).toBe(true);
 });
 
+it.each([
+  ['runs the action for a signed-in user', { user: { id: 'u1' } }, 1, false],
+  ['asks a signed-out user to sign in', null, 0, true],
+])('a tap before the session is restored %s', async (_name, session, runs, modal) => {
+  let restore!: (v: unknown) => void;
+  mockGetSession.mockReturnValue(new Promise((resolve) => { restore = resolve; }));
+  mockGetProfile.mockResolvedValue({ id: 'u1', username: 'SaltyDawg' });
+  const action = jest.fn();
+
+  const { result } = renderHook(() => useAuth(), { wrapper });
+  act(() => result.current.requireAuth(action));
+  expect(action).not.toHaveBeenCalled();
+  expect(result.current.isAuthModalVisible).toBe(false);
+
+  await act(async () => { restore({ data: { session } }); });
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  expect(action).toHaveBeenCalledTimes(runs);
+  expect(result.current.isAuthModalVisible).toBe(modal);
+});
+
 it('verifyCode signals needsUsername when no profile exists', async () => {
   mockVerifyOtp.mockResolvedValue({ data: { session: { user: { id: 'new' } } }, error: null });
   mockGetProfile.mockResolvedValue(null);

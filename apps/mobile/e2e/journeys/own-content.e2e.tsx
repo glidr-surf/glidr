@@ -66,6 +66,8 @@ describe('your own opinion and account', () => {
     await post();
     const { user: ue } = renderApp(`/board/${FLAT_TRACKER}`);
     await waitFor(() => expect(screen.getByText('Original words.')).toBeTruthy());
+    // The board can load before the signed-in user does; DELETE shows once both are in.
+    await waitFor(() => expect(screen.getByText('DELETE')).toBeTruthy());
     await ue.press(screen.getByText('DELETE'));
     await confirmAlert();
     await waitFor(() => expect(screen.queryByText('Original words.')).toBeNull());

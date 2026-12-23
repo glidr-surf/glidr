@@ -24,23 +24,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthModalVisible, setIsAuthModalVisible] = useState(false);
   const pendingAction = useRef<(() => void) | null>(null);
+  // Settles once the saved session has been restored, with the user or null.
+  const restored = useRef<Promise<User | null>>(Promise.resolve(null));
+  // Whoever is signed in now, so a slow profile load can't bring back someone who has left.
+  const sessionUserId = useRef<string | null>(null);
 
   const loadProfile = async (userId: string): Promise<User | null> => {
+    sessionUserId.current = userId;
     const profile = await getProfile(supabase, userId);
-    setUser(profile);
+    if (sessionUserId.current === userId) setUser(profile);
     return profile;
   };
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (active && data.session) await loadProfile(data.session.user.id);
-      if (active) setIsLoading(false);
-    });
+    restored.current = supabase.auth.getSession()
+      .then(({ data }) => (active && data.session ? loadProfile(data.session.user.id) : null))
+      .catch(() => null)
+      .finally(() => { if (active) setIsLoading(false); });
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (session) await loadProfile(session.user.id);
-      else setUser(null);
+    // supabase-js holds its auth lock while this runs, and every query needs that lock: awaiting one
+    // here froze all requests as soon as the session refreshed. Load the profile after it returns.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') return; // getSession above restores it
+      if (!session) {
+        sessionUserId.current = null;
+        setUser(null);
+        return;
+      }
+      setTimeout(() => { if (active) loadProfile(session.user.id).catch(() => {}); }, 0);
     });
 
     return () => {
@@ -74,16 +86,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    sessionUserId.current = null;
     setUser(null);
   };
 
   const requireAuth = (action: () => void) => {
-    if (user !== null) {
-      action();
-    } else {
-      pendingAction.current = action;
-      setIsAuthModalVisible(true);
-    }
+    const gate = (current: User | null) => {
+      if (current !== null) {
+        action();
+      } else {
+        pendingAction.current = action;
+        setIsAuthModalVisible(true);
+      }
+    };
+    // A tap can land before the saved session is back: don't ask a signed-in user to sign in.
+    if (user === null && isLoading) restored.current.then(gate);
+    else gate(user);
   };
 
   return (
