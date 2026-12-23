@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { sameNameAnyCase } from '../client';
 import type { Shaper, VibeTag, SubmitShaperInput } from '../types';
 import { imagePublicUrl, fetchPrimaryImagePaths, type PrimaryImage } from './images';
 
@@ -72,6 +73,11 @@ export async function submitShaper(
     .select('id')
     .single();
 
+  if (error?.code === '23505') {
+    const existing = await client.from('shapers').select('id').filter('name', 'imatch', sameNameAnyCase(input.name)).single();
+    if (existing.error) throw existing.error;
+    return existing.data.id;
+  }
   if (error) throw error;
   return data.id;
 }

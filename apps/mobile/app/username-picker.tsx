@@ -60,7 +60,7 @@ export default function UsernamePickerScreen() {
       if (!userId) throw new Error('No session');
       await createProfile(supabase, { id: userId, username, height: height || undefined, weight: weight || undefined });
       if (photo) {
-        await uploadImage(supabase, { ownerType: 'profile', ownerId: userId, file: photo.blob, ext: photo.ext, contentType: photo.contentType, replace: true });
+        await uploadImage(supabase, { ownerType: 'profile', ownerId: userId, file: photo.blob, ext: photo.ext, contentType: photo.contentType });
       }
       await refreshUser();
       router.back();

@@ -7,7 +7,10 @@ export async function follow(
 ): Promise<void> {
   const { error } = await client
     .from('follows')
-    .insert({ follower_id: followerId, following_id: followingId });
+    .upsert(
+      { follower_id: followerId, following_id: followingId },
+      { onConflict: 'follower_id,following_id', ignoreDuplicates: true },
+    );
 
   if (error) throw error;
 }

@@ -6,6 +6,10 @@ import {
 
 export type { SupabaseClient } from '@supabase/supabase-js';
 
+export function sameNameAnyCase(name: string): string {
+  return `^${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}$`;
+}
+
 export function createClient(
   supabaseUrl: string,
   supabaseAnonKey: string,
