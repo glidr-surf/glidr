@@ -17,6 +17,9 @@ pending() {
   supabase db push "${SUPABASE[@]}" --remote="$1" --dry-run 2>/dev/null | grep '"dryRun"' | jq -r '.migrations[]'
 }
 
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
 [[ -z "$(git status --porcelain)" ]] || stop "commit your changes first"
 
 step "Rebasing on main"
@@ -38,19 +41,22 @@ STAGING_URL="https://$STAGING.supabase.co" STAGING_KEY="$(jq -er .build.preview.
   pnpm --filter @glidr/data rehearse
 
 step "Pushing to main"
-previous="$(git rev-parse origin/main)"
 git push --quiet origin HEAD:main || stop "someone else shipped first. Run pnpm ship again"
 
 step "Updating production"
 supabase db push "${SUPABASE[@]}" --remote="$PRODUCTION" --yes >/dev/null
-if ! git diff --quiet "$previous" HEAD -- packages/data/supabase/functions; then
-  supabase functions deploy waitlist-signup --project-ref "$PRODUCTION" "${SUPABASE[@]}"
+live="$work/live"
+mkdir -p "$live/supabase"
+cp packages/data/supabase/config.toml "$live/supabase"
+supabase functions download waitlist-signup --remote="$PRODUCTION" --workdir "$live" >/dev/null 2>&1 || true
+if ! diff -rq "$live/supabase/functions/waitlist-signup" packages/data/supabase/functions/waitlist-signup >/dev/null 2>&1; then
+  supabase functions deploy waitlist-signup --remote="$PRODUCTION" "${SUPABASE[@]}" --yes >/dev/null
 fi
 
 step "Publishing glidr.surf"
 pnpm --filter @glidr/web build
-site="$(mktemp -d)"
-trap 'rm -rf "$site"' EXIT
+site="$work/site"
+mkdir "$site"
 cp -R apps/web/dist/. "$site"
 touch "$site/.nojekyll"
 git -C "$site" init --quiet --initial-branch site
