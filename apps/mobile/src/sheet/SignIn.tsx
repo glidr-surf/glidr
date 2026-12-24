@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import type { User } from '@glidr/data';
+import { useAuth } from '../context/AuthContext';
+import { colors, fonts } from '../theme';
+import { Button, TextButton } from '../ui/Button';
+import { Small, T } from '../ui/T';
+import { Field, Frame } from './Frame';
+
+const CODE_LENGTH = 6;
+
+type Login =
+  | { step: 'email'; status: 'ready' | 'sending'; problem?: string }
+  | { step: 'code'; status: 'ready' | 'checking'; code: string; problem?: string }
+  | { step: 'finishing'; user: User; isNew: boolean; status: 'working' | 'failed' };
+
+export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: User, isNew: boolean) => void | Promise<void> }) {
+  const { sendCode, verifyCode } = useAuth();
+  const [email, setEmail] = useState('');
+  const [login, setLogin] = useState<Login>({ step: 'email', status: 'ready' });
+  const address = email.trim();
+
+  const send = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(address)) return setLogin({ step: 'email', status: 'ready', problem: 'That email looks off.' });
+    setLogin({ step: 'email', status: 'sending' });
+    await sendCode(address).then(
+      () => setLogin({ step: 'code', status: 'ready', code: '' }),
+      () => setLogin({ step: 'email', status: 'ready', problem: "Couldn't send the code. Try again in a minute." }),
+    );
+  };
+
+  const finish = async (user: User, isNew: boolean) => {
+    setLogin({ step: 'finishing', user, isNew, status: 'working' });
+    try {
+      await then(user, isNew);
+    } catch {
+      setLogin({ step: 'finishing', user, isNew, status: 'failed' });
+    }
+  };
+
+  const enterCode = async (typed: string) => {
+    const code = typed.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    if (code.length < CODE_LENGTH) return setLogin({ step: 'code', status: 'ready', code });
+    setLogin({ step: 'code', status: 'checking', code });
+    try {
+      const auth = await verifyCode(address, code);
+      if (auth.status === 'member') await finish(auth.user, auth.isNew);
+      else setLogin({ step: 'code', status: 'ready', code: '', problem: "Can't reach Glidr. Check your connection." });
+    } catch {
+      setLogin({ step: 'code', status: 'ready', code: '', problem: "That code didn't work. Have another look." });
+    }
+  };
+
+  if (login.step === 'finishing') {
+    return (
+      <Frame title="You're in" foot={login.status === 'failed' && <Button label="Try again" onPress={() => finish(login.user, login.isNew)} />}>
+        <T>{login.status === 'failed' ? "Signed you in, but the last bit didn't go through." : 'One sec.'}</T>
+      </Frame>
+    );
+  }
+
+  if (login.step === 'code') {
+    return (
+      <Frame title="Check your email">
+        <T style={{ marginBottom: 16 }}>Six digits, sent to {address}.</T>
+        <Field
+          testID="code"
+          aria-label="Six digit code"
+          value={login.code}
+          onChangeText={enterCode}
+          editable={login.status === 'ready'}
+          problem={login.problem}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          maxLength={CODE_LENGTH}
+          autoFocus
+          style={{ height: 72, fontFamily: fonts.display, fontSize: 44, letterSpacing: 14, textAlign: 'center' }}
+        />
+        <TextButton onPress={send}>Send it again</TextButton>
+      </Frame>
+    );
+  }
+
+  return (
+    <Frame
+      title={why === 'post' ? 'Last thing' : 'Welcome in'}
+      foot={<Button testID="send-code" label={login.status === 'sending' ? 'Sending' : 'Send code'} disabled={login.status === 'sending'} onPress={send} />}
+    >
+      <T style={{ marginBottom: 16 }}>
+        {why === 'post' ? 'Where do we send the code to post it?' : "Pop your email in and we'll send a code."} No passwords, no faff.
+      </T>
+      <Field
+        testID="email"
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        onSubmitEditing={send}
+        problem={login.problem}
+        placeholder="you@example.com"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoFocus
+      />
+      {why === 'return' && <Small style={{ marginTop: 12 }} color={colors.mid}>New here? Same thing. We'll sort you a name.</Small>}
+    </Frame>
+  );
+}

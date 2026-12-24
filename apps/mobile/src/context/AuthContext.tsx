@@ -1,38 +1,43 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
-import { router } from 'expo-router';
-import { getProfile, type User } from '@glidr/data';
+import { createProfile, getProfile, RequestError, type User } from '@glidr/data';
 import { supabase } from '../lib/supabase';
+import { callsign } from '../lib/words';
 
-type Auth =
-  | { status: 'restoring' }
-  | { status: 'guest' }
-  | { status: 'unnamed' }
-  | { status: 'unreachable' }
-  | { status: 'member'; user: User };
+const NAME_TAKEN = '23505';
+const NAME_ATTEMPTS = 5;
+
+export type Auth = { status: 'restoring' | 'guest' | 'unreachable' } | { status: 'member'; user: User; isNew: boolean };
 
 interface AuthContextValue {
+  auth: Auth;
   user: User | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  isAuthModalVisible: boolean;
-  showAuthModal: () => void;
-  hideAuthModal: () => void;
+  enter: () => Promise<Auth>;
   sendCode: (email: string) => Promise<void>;
-  verifyCode: (email: string, code: string) => Promise<{ needsUsername: boolean }>;
-  refreshUser: () => Promise<void>;
+  verifyCode: (email: string, code: string) => Promise<Auth>;
   signOut: () => Promise<void>;
-  requireAuth: (action: () => void) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function join(id: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await createProfile(supabase, { id, username: callsign() });
+    } catch (error) {
+      if (!(error instanceof RequestError && error.code === NAME_TAKEN) || attempt === NAME_ATTEMPTS) throw error;
+    }
+  }
+}
 
 async function identify(): Promise<Auth> {
   try {
     const session = await supabase.session();
     if (!session) return { status: 'guest' };
-    const user = await getProfile(supabase, session.user.id);
-    return user ? { status: 'member', user } : { status: 'unnamed' };
+    const { id } = session.user;
+    const user = await getProfile(supabase, id);
+    if (user) return { status: 'member', user, isNew: false };
+    await join(id);
+    return { status: 'member', user: (await getProfile(supabase, id))!, isNew: true };
   } catch {
     return { status: 'unreachable' };
   }
@@ -40,7 +45,6 @@ async function identify(): Promise<Auth> {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<Auth>({ status: 'restoring' });
-  const [isAuthModalVisible, setIsAuthModalVisible] = useState(false);
   const latest = useRef(0);
 
   const enter = useCallback(async (): Promise<Auth> => {
@@ -62,41 +66,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { stopListening(); };
   }, [enter]);
 
-  const showAuthModal = () => setIsAuthModalVisible(true);
-
-  const requireAuth = (action: () => void) => {
-    const proceed = (current: Auth) => {
-      if (current.status === 'member') action();
-      else if (current.status === 'unnamed') router.push('/username-picker');
-      else if (current.status === 'guest') showAuthModal();
-      else Alert.alert("Can't reach Glidr", 'Check your connection and try again.');
-    };
-    if (auth.status === 'restoring' || auth.status === 'unreachable') void enter().then(proceed);
-    else proceed(auth);
+  const value: AuthContextValue = {
+    auth,
+    user: auth.status === 'member' ? auth.user : null,
+    enter,
+    sendCode: (email) => supabase.sendCode(email),
+    verifyCode: async (email, code) => {
+      await supabase.verifyCode(email, code);
+      return enter();
+    },
+    signOut: () => supabase.signOut(),
   };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user: auth.status === 'member' ? auth.user : null,
-        isAuthenticated: auth.status === 'member',
-        isLoading: auth.status === 'restoring',
-        isAuthModalVisible,
-        showAuthModal,
-        hideAuthModal: () => setIsAuthModalVisible(false),
-        sendCode: (email) => supabase.sendCode(email),
-        verifyCode: async (email, code) => {
-          await supabase.verifyCode(email, code);
-          return { needsUsername: (await enter()).status === 'unnamed' };
-        },
-        refreshUser: async () => { await enter(); },
-        signOut: () => supabase.signOut(),
-        requireAuth,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

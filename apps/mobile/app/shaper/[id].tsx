@@ -1,164 +1,54 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { View, FlatList, Pressable, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CaretLeft, ShareNetwork } from 'phosphor-react-native';
-import { Screen } from '../../src/components/Screen';
-import { GText } from '../../src/components/GText';
-import { StatBlock } from '../../src/components/StatBlock';
-import { BoardTile } from '../../src/components/BoardTile';
-import { Chips } from '../../src/components/Chips';
-import { Skeleton } from '../../src/components/Skeleton';
-import { navBack } from '../../src/utils/navBack';
-import { colors } from '../../src/theme/colors';
-import { spacing } from '../../src/theme/spacing';
-import { getShaper, getBoards } from '@glidr/data';
-import type { Shaper, Board } from '@glidr/data';
+import { View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { getBoards, getShaper } from '@glidr/data';
+import { drawnLength } from '../../src/lib/dims';
+import { useLoad } from '../../src/lib/load';
+import { share } from '../../src/lib/share';
 import { supabase } from '../../src/lib/supabase';
+import { useTitle } from '../../src/lib/useTitle';
+import { plural } from '../../src/lib/words';
+import { useSheet } from '../../src/sheet/SheetContext';
+import { IconButton } from '../../src/ui/Button';
+import { Foot, Top, Trouble } from '../../src/ui/Page';
+import { Rack } from '../../src/ui/Rack';
+import { Display, Small, T } from '../../src/ui/T';
+import { useLayout } from '../../src/ui/useLayout';
 
-const SORT_OPTIONS = ['HIGHEST RATED', 'MOST OPINIONED', 'NEWEST'];
-const tapHaptic = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+const MOST_BOARDS = 300;
 
-export default function ShaperScreen() {
+export default function ShaperPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const [sort, setSort] = useState('HIGHEST RATED');
-  const [bioExpanded, setBioExpanded] = useState(false);
-  const [shaper, setShaper] = useState<Shaper | null>(null);
-  const [shaperBoards, setShaperBoards] = useState<Board[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  const load = useCallback(() => {
-    if (!id) return;
-    setLoading(true);
-    setError(false);
-    Promise.all([getShaper(supabase, id), getBoards(supabase, { shaperId: id, limit: 300 })])
-      .then(([s, bs]) => { if (s) setShaper(s); else setError(true); setShaperBoards(bs); })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+  const { say } = useSheet();
+  const { wide } = useLayout();
+  const loaded = useLoad(async () => {
+    const [shaper, boards] = await Promise.all([getShaper(supabase, id), getBoards(supabase, { shaperId: id, limit: MOST_BOARDS })]);
+    return shaper && { shaper, boards: boards.sort((a, b) => drawnLength(a) - drawnLength(b)) };
   }, [id]);
+  useTitle(loaded.status === 'ready' ? loaded.data?.shaper.name : undefined);
 
-  useEffect(() => { load(); }, [load]);
+  if (loaded.status !== 'ready') return <Trouble state={loaded} />;
+  if (!loaded.data) return <Trouble state={null} missing />;
 
-  const boards = useMemo(() => {
-    if (sort === 'HIGHEST RATED') return [...shaperBoards].sort((a, b) => b.rating - a.rating);
-    if (sort === 'MOST OPINIONED') return [...shaperBoards].sort((a, b) => b.opinionCount - a.opinionCount);
-    return shaperBoards;
-  }, [shaperBoards, sort]);
-
-  if (error) {
-    return (
-      <Screen edges={['top']}>
-        <View style={styles.state}>
-          <GText variant="bodyL" color={colors.textMid}>Couldn't load this shaper.</GText>
-          <Pressable onPress={load} hitSlop={8} style={styles.retry}><GText variant="label" color={colors.red}>TRY AGAIN</GText></Pressable>
-        </View>
-      </Screen>
-    );
-  }
-
-  if (!shaper) {
-    return (
-      <Screen edges={[]}>
-        <View style={[styles.hero, { paddingTop: insets.top + spacing.lg }]}>
-          <Skeleton height={28} width="50%" />
-          <Skeleton height={40} width="70%" style={{ marginTop: spacing.md }} />
-        </View>
-        <View style={styles.loadingBody}><Skeleton height={64} /><Skeleton height={120} /></View>
-      </Screen>
-    );
-  }
-
-  const gridHeader = (
-    <View>
-      <View style={[styles.hero, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.nav}>
-          <Pressable onPress={() => { tapHaptic(); navBack(router); }} style={({ pressed }) => [styles.navButton, pressed && styles.pressed]} hitSlop={8} accessibilityRole="button" accessibilityLabel="Go back">
-            <CaretLeft size={20} color={colors.white} weight="bold" />
-          </Pressable>
-          <Pressable onPress={tapHaptic} style={({ pressed }) => [styles.navButton, pressed && styles.pressed]} hitSlop={8} accessibilityRole="button" accessibilityLabel="Share this shaper">
-            <ShareNetwork size={20} color={colors.white} weight="regular" />
-          </Pressable>
-        </View>
-
-        {shaper.logoUrl ? (
-          <Image source={{ uri: shaper.logoUrl }} style={styles.avatar} contentFit="cover" transition={200} />
-        ) : (
-          <View style={styles.avatar}>
-            <GText variant="displayXl" color={colors.white}>{shaper.name.charAt(0).toUpperCase()}</GText>
-          </View>
-        )}
-
-        <GText variant="displayXl" color={colors.white}>{shaper.name.toUpperCase()}</GText>
-        {shaper.location && (
-          <GText variant="label" color={colors.white} style={styles.locationText}>{shaper.location.toUpperCase()}</GText>
-        )}
-        {shaper.bio && (
-          <Pressable onPress={() => setBioExpanded(!bioExpanded)}>
-            <GText variant="bodyM" color={colors.white} numberOfLines={bioExpanded ? undefined : 2} style={styles.bioText}>{shaper.bio}</GText>
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.statsRow}>
-        <StatBlock value={String(shaper.boardCount)} label="BOARDS" />
-        <StatBlock value={shaper.avgRating.toFixed(1)} label="AVG RATING" />
-        <StatBlock value={String(shaper.opinionCount)} label="OPINIONS" />
-      </View>
-
-      {shaper.topVibeTag && (
-        <View style={styles.vibeTagRow}>
-          <View style={styles.vibeTag}><GText variant="caption" color={colors.white}>{shaper.topVibeTag}</GText></View>
-        </View>
-      )}
-
-      <View style={styles.sortSection}>
-        <Chips options={SORT_OPTIONS} selected={sort} onSelect={setSort} />
-      </View>
-    </View>
-  );
+  const { shaper, boards } = loaded.data;
+  const numbers = [
+    plural(boards.length, 'board'),
+    ...(shaper.opinionCount ? [plural(shaper.opinionCount, 'opinion'), `${shaper.avgRating.toFixed(1)} average`] : []),
+  ].join(' · ');
+  const tell = async () => { if ((await share(`/shaper/${id}`, shaper.name)) === 'copied') say('Link copied'); };
 
   return (
-    <Screen edges={[]}>
-      <FlatList
-        data={boards}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <BoardTile board={item} />}
-        numColumns={3}
-        columnWrapperStyle={styles.gridRow}
-        contentContainerStyle={styles.gridContent}
-        ListHeaderComponent={gridHeader}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <GText variant="bodyM" color={colors.textMid}>No boards listed yet. Know one? Add it.</GText>
-          </View>
-        }
-      />
-    </Screen>
+    <Rack
+      boards={boards}
+      foot={<Foot />}
+      head={(
+        <View style={{ paddingBottom: 40 }}>
+          <Top end={<IconButton name="share" label="Share this shaper" onPress={tell} />} />
+          <Display size={wide ? 104 : 58} role="heading" style={{ marginTop: 16 }}>{shaper.name}</Display>
+          {shaper.location && <T style={{ marginTop: 10 }}>{shaper.location}</T>}
+          {shaper.bio && <T style={{ marginTop: 12, maxWidth: 580 }}>{shaper.bio}</T>}
+          <Small style={{ marginTop: 12 }}>{numbers}</Small>
+        </View>
+      )}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
-  retry: { paddingVertical: spacing.sm },
-  loadingBody: { padding: spacing.lg, gap: spacing.md },
-  pressed: { opacity: 0.6 },
-  hero: { backgroundColor: colors.cardDark, padding: spacing.xl, gap: spacing.sm },
-  nav: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
-  navButton: { padding: spacing.xs },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  locationText: { opacity: 0.7 },
-  bioText: { opacity: 0.8, marginTop: spacing.xs },
-  statsRow: { flexDirection: 'row' },
-  vibeTagRow: { padding: spacing.xl, paddingBottom: 0 },
-  vibeTag: { backgroundColor: colors.red, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 2, alignSelf: 'flex-start' },
-  sortSection: { paddingVertical: spacing.md },
-  gridContent: { gap: 2, paddingBottom: spacing.xl },
-  gridRow: { gap: 2 },
-  empty: { padding: spacing.xl, alignItems: 'center' },
-});

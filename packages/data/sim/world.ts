@@ -53,16 +53,6 @@ export class World {
     this.readsToDrop = 1;
   }
 
-  async strayProfileFiles(): Promise<string[]> {
-    const response = await this.admin.request('/rest/v1/objects?select=name,owner&name=like.profile/*', {
-      method: 'GET', headers: { 'accept-profile': 'storage' },
-    });
-    const files: { name: string; owner: string }[] = await response.json();
-    const profiles = await this.anon.select<{ id: string }>('profiles', { select: 'id' });
-    const surfers = new Set(profiles.map(({ id }) => id));
-    return files.filter(({ name, owner }) => !surfers.has(owner) || !name.startsWith(`profile/${owner}/`)).map(({ name }) => name);
-  }
-
   async withFault<T>(fault: { kind: Fault; writesUntil: number } | null, run: () => Promise<T>): Promise<T> {
     this.fault = fault;
     try {

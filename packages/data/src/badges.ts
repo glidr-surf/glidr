@@ -1,5 +1,3 @@
-import type { Client } from './client.ts';
-import { getOpinions } from './queries/opinions.ts';
 import type { Badge, BadgeId, Opinion } from './types.ts';
 
 const WORDSMITH_WORDS = 100;
@@ -37,18 +35,9 @@ const BADGES: { id: BadgeId; name: string; description: string; howToEarn: strin
     target: 50,
     progress: (opinions) => opinions.reduce((total, { upvotes }) => total + upvotes, 0),
   },
-  {
-    id: 'hot-take-merchant',
-    name: 'Hot Take Merchant',
-    description: 'Had 3 opinions reach the top of a board page.',
-    howToEarn: 'Get 3 opinions voted to the top of their board page.',
-    target: 3,
-    progress: () => 0,
-  },
 ];
 
-export async function computeBadges(client: Client, userId: string): Promise<Badge[]> {
-  const opinions = await getOpinions(client, { userId });
+export function badgesFor(opinions: Opinion[]): Badge[] {
   return BADGES.map(({ progress, target, ...badge }) => {
     const count = progress(opinions);
     return count >= target ? { ...badge, earned: true } : { ...badge, earned: false, progress: count, target };

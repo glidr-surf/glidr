@@ -1,398 +1,253 @@
-import { useState, useEffect, useCallback } from 'react';
-import { View, FlatList, Linking, Pressable, StyleSheet, Alert, Share } from 'react-native';
-import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
+import { getBoard, getFollowing, getOpinions, getVotes, type Board, type Opinion } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
-import { CaretLeft, ShareNetwork } from 'phosphor-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Screen } from '../../src/components/Screen';
-import { GText } from '../../src/components/GText';
-import { BoardTypeTag } from '../../src/components/BoardTypeTag';
-import { StatBlock } from '../../src/components/StatBlock';
-import { Chips } from '../../src/components/Chips';
-import { OpinionCard } from '../../src/components/OpinionCard';
-import { BoldBlock } from '../../src/components/BoldBlock';
-import { Button } from '../../src/components/Button';
-import { Skeleton } from '../../src/components/Skeleton';
-import { formatInches, formatLength, formatVolume } from '../../src/utils/dims';
-import { pluralize } from '../../src/utils/pluralize';
-import { navBack } from '../../src/utils/navBack';
-import { aggregateSpecs } from '../../src/utils/opinionSpecs';
-import { colors } from '../../src/theme/colors';
-import { spacing } from '../../src/theme/spacing';
-import { boardTypeColors } from '../../src/theme/boardTypes';
-import { consumeDirty, boardKey } from '../../src/lib/refreshBus';
-import { confirmDeleteOpinion } from '../../src/lib/confirmDeleteOpinion';
-import { getBoard, getOpinions, voteOnOpinion } from '@glidr/data';
-import type { Board, Opinion } from '@glidr/data';
+import { canCutOut } from '../../src/lib/cutout';
+import { describe, drawnLength, feet, fraction, range } from '../../src/lib/dims';
+import { average, buyAgain, common, forReader, scoresOf, wavesRidden } from '../../src/lib/insights';
+import { useLoad } from '../../src/lib/load';
+import { share } from '../../src/lib/share';
 import { supabase } from '../../src/lib/supabase';
+import { useTitle } from '../../src/lib/useTitle';
+import { plural, RIDE, sentence } from '../../src/lib/words';
+import { useSheet } from '../../src/sheet/SheetContext';
+import { colors, PAD, textOn, TOUCH } from '../../src/theme';
+import { Button, IconButton, TextButton } from '../../src/ui/Button';
+import { Scale, Waves } from '../../src/ui/Charts';
+import { OpinionCard, type Votes } from '../../src/ui/OpinionCard';
+import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
+import { Pic } from '../../src/ui/Pic';
+import { Stars, TapStars } from '../../src/ui/Stars';
+import { Display, Heading, Small, T } from '../../src/ui/T';
+import { useLayout } from '../../src/ui/useLayout';
 
-const SORT_OPTIONS = ['RECENT', 'HELPFUL', 'CONTROVERSIAL'];
+const REPORT = 'mailto:dominik.harz@gmail.com?subject=';
+const SIZES_SHOWN = 5;
+const POSTER = 480;
+const BEBAS_WIDTH = 0.42;
 
-const tapHaptic = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+interface Loaded { board: Board; opinions: Opinion[]; votes: Votes; follows: string[] }
 
-function SpecRow({ k, v }: { k: string; v: string }) {
+export default function BoardPage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const { wide, clearBar } = useLayout();
+  const [isPastPoster, setIsPastPoster] = useState(false);
+  const loaded = useLoad<Loaded | null>(async () => {
+    const [board, opinions, follows] = await Promise.all([
+      getBoard(supabase, id),
+      getOpinions(supabase, { boardId: id }),
+      user ? getFollowing(supabase, user.id) : [],
+    ]);
+    if (!board) return null;
+    return { board, opinions, follows, votes: user ? await getVotes(supabase, user.id, opinions.map((opinion) => opinion.id)) : {} };
+  }, [id, user?.id]);
+  useTitle(loaded.status === 'ready' ? loaded.data?.board.name : undefined);
+
+  if (loaded.status !== 'ready') return <Trouble state={loaded} />;
+  if (!loaded.data) return <Trouble state={null} missing />;
+
+  const facts = <Facts {...loaded.data} />;
+  if (wide) {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.top}><Top /></View>
+        <View style={styles.split}>
+          <Poster board={loaded.data.board} />
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.column}>{facts}</ScrollView>
+        </View>
+      </View>
+    );
+  }
   return (
-    <View style={styles.specRow}>
-      <GText variant="label" color={colors.textMid}>{k}</GText>
-      <GText variant="bodyM">{v}</GText>
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: clearBar }}
+        scrollEventThrottle={32}
+        onScroll={({ nativeEvent }) => setIsPastPoster(nativeEvent.contentOffset.y > POSTER)}
+      >
+        <Poster board={loaded.data.board} />
+        <View style={{ padding: PAD, paddingTop: 28 }}>{facts}<Foot /></View>
+      </ScrollView>
+      {isPastPoster && <><StatusBar style="dark" /><UnderClock /></>}
     </View>
   );
 }
 
-export default function BoardProfileScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+function Poster({ board }: { board: Board }) {
+  const { open, say } = useSheet();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'opinions' | 'specs'>('opinions');
-  const [sort, setSort] = useState('RECENT');
-  const [board, setBoard] = useState<Board | null>(null);
-  const [boardError, setBoardError] = useState(false);
-  const [opinions, setOpinions] = useState<Opinion[]>([]);
-  const [loadingOps, setLoadingOps] = useState(true);
-  const [opsError, setOpsError] = useState(false);
-  const [myVotes, setMyVotes] = useState<Record<string, 1 | -1>>({});
-
-  const { requireAuth, user } = useAuth();
-  const insets = useSafeAreaInsets();
-
-  const loadBoard = useCallback(() => {
-    if (!id) return;
-    setBoardError(false);
-    getBoard(supabase, id)
-      .then((b) => (b ? setBoard(b) : setBoardError(true)))
-      .catch(() => setBoardError(true));
-  }, [id]);
-
-  const loadOps = useCallback(() => {
-    if (!id) return;
-    setLoadingOps(true);
-    setOpsError(false);
-    getOpinions(supabase, { boardId: id })
-      .then(setOpinions)
-      .catch(() => setOpsError(true))
-      .finally(() => setLoadingOps(false));
-  }, [id]);
-
-  useEffect(() => { loadBoard(); loadOps(); }, [loadBoard, loadOps]);
-  useFocusEffect(
-    useCallback(() => {
-      if (consumeDirty(boardKey(id ?? ''))) { loadBoard(); loadOps(); }
-    }, [id, loadBoard, loadOps]),
-  );
-
-  const onShare = () => {
-    tapHaptic();
-    if (!board) return;
-    Share.share({ message: `${board.name} by ${board.shaper} on Glidr — https://glidr.surf/board/${board.id}` }).catch(() => {});
-  };
-
-  const handleVote = (opinionId: string, vote: 1 | -1) =>
-    requireAuth(async () => {
-      const userId = (await supabase.session())?.user.id;
-      if (!userId) return;
-      tapHaptic();
-      const prev = myVotes[opinionId] ?? 0;
-      if (prev === vote) return;
-      setOpinions((ops) =>
-        ops.map((o) => {
-          if (o.id !== opinionId) return o;
-          let { upvotes, downvotes } = o;
-          if (prev === 1) upvotes -= 1;
-          if (prev === -1) downvotes -= 1;
-          if (vote === 1) upvotes += 1;
-          else downvotes += 1;
-          return { ...o, upvotes, downvotes };
-        }),
-      );
-      setMyVotes((m) => ({ ...m, [opinionId]: vote }));
-      try {
-        await voteOnOpinion(supabase, userId, opinionId, vote);
-      } catch (e) {
-        loadOps();
-        Alert.alert('Vote failed', e instanceof Error ? e.message : 'Try again.');
-      }
-    });
-
-  const sortedOpinions = [...opinions].sort((a, b) => {
-    if (sort === 'HELPFUL') return (b.upvotes - b.downvotes) - (a.upvotes - a.downvotes);
-    if (sort === 'CONTROVERSIAL') return (b.downvotes / Math.max(b.upvotes, 1)) - (a.downvotes / Math.max(a.upvotes, 1));
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-
-  const withSpeed = opinions.filter((o) => o.scores['speed'] != null);
-  const withManoeuvre = opinions.filter((o) => o.scores['manoeuvrability'] != null);
-  const withPaddle = opinions.filter((o) => o.scores['paddle_power'] != null);
-  const avgSpeed = withSpeed.length > 0 ? withSpeed.reduce((s, o) => s + (o.scores['speed'] ?? 0), 0) / withSpeed.length : 0;
-  const avgManoeuvrability = withManoeuvre.length > 0 ? withManoeuvre.reduce((s, o) => s + (o.scores['manoeuvrability'] ?? 0), 0) / withManoeuvre.length : 0;
-  const avgPaddlePower = withPaddle.length > 0 ? withPaddle.reduce((s, o) => s + (o.scores['paddle_power'] ?? 0), 0) / withPaddle.length : 0;
-  const specs = aggregateSpecs(opinions);
-
-  if (boardError) {
-    return (
-      <Screen edges={['top']}>
-        <View style={styles.state}>
-          <GText variant="bodyL" color={colors.textMid}>Couldn't load this board.</GText>
-          <Pressable onPress={loadBoard} hitSlop={8} style={styles.retry}>
-            <GText variant="label" color={colors.red}>TRY AGAIN</GText>
-          </Pressable>
-        </View>
-      </Screen>
-    );
-  }
-
-  if (!board) {
-    return (
-      <Screen edges={[]}>
-        <View style={[styles.hero, { paddingTop: insets.top + spacing.lg }]}>
-          <Skeleton height={28} width="60%" />
-          <Skeleton height={48} width="80%" style={{ marginTop: spacing.md }} />
-        </View>
-        <View style={styles.loadingBody}>
-          <Skeleton height={64} />
-          <Skeleton height={110} />
-          <Skeleton height={90} />
-        </View>
-      </Screen>
-    );
-  }
-
-  const renderHeader = () => (
-    <View>
-      <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
-        <View style={styles.nav}>
-          <Pressable
-            onPress={() => { tapHaptic(); navBack(router); }}
-            style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <CaretLeft size={22} color={colors.text} weight="bold" />
-          </Pressable>
-          <Pressable
-            onPress={onShare}
-            style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Share this board"
-          >
-            <ShareNetwork size={22} color={colors.text} weight="bold" />
-          </Pressable>
-        </View>
-
-        <View style={styles.frameWrap}>
-          <View style={styles.frameShadow} />
-          <View style={styles.frame}>
-            {board.imageUrl ? (
-              <Image source={{ uri: board.imageUrl }} style={styles.frameImg} contentFit="contain" transition={200} />
-            ) : (
-              <View style={[styles.frameFallback, { backgroundColor: boardTypeColors[board.type] ?? colors.blue }]}>
-                <GText variant="displayXl" color={colors.white}>{board.name.charAt(0).toUpperCase()}</GText>
-              </View>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.heroMeta}>
-          <BoardTypeTag type={board.type} size="md" />
-          <GText variant="displayXl">{board.name}</GText>
-          <Pressable onPress={() => router.push(`/shaper/${board.shaperId}`)} accessibilityRole="link">
-            <GText variant="label" color={colors.red}>{board.shaper.toUpperCase()}</GText>
-          </Pressable>
-          {board.topVibeTag && (
-            <View style={styles.heroVibeTag}>
-              <GText variant="caption" color={colors.textMid}>{board.topVibeTag}</GText>
-            </View>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.statsRow}>
-        <StatBlock value={board.opinionCount > 0 ? board.rating.toFixed(1) : '—'} label="RATING" />
-        <StatBlock value={String(board.opinionCount)} label="OPINIONS" />
-        <StatBlock value={`${board.buyAgainPercent}%`} label="BUY AGAIN" />
-      </View>
-
-      {board.verdict ? (
-        <View style={styles.verdictWrap}>
-          <BoldBlock tone="yellow" style={styles.verdict}>
-            <GText variant="displayS" color={colors.text}>"{board.verdict}"</GText>
-            <GText variant="caption" color={colors.text} style={styles.verdictMeta}>
-              GENERATED FROM {pluralize(board.opinionCount, 'OPINION').toUpperCase()}
-            </GText>
-          </BoldBlock>
-        </View>
-      ) : (
-        <View style={styles.verdictEmpty}>
-          <GText variant="bodyM" color={colors.text}>Not enough opinions yet. Be the change.</GText>
-        </View>
-      )}
-
-      <View style={styles.tabs}>
-        <Pressable onPress={() => setActiveTab('opinions')} style={[styles.tab, activeTab === 'opinions' && styles.tabActive]}>
-          <GText variant="label" color={activeTab === 'opinions' ? colors.text : colors.textLight}>OPINIONS</GText>
-        </Pressable>
-        <Pressable onPress={() => setActiveTab('specs')} style={[styles.tab, activeTab === 'specs' && styles.tabActive]}>
-          <GText variant="label" color={activeTab === 'specs' ? colors.text : colors.textLight}>SPECS</GText>
-        </Pressable>
-      </View>
-
-      {activeTab === 'opinions' && (
-        <View style={styles.sortSection}>
-          <Chips options={SORT_OPTIONS} selected={sort} onSelect={setSort} />
-        </View>
-      )}
-
-      {activeTab === 'specs' && (
-        <View style={styles.specsSection}>
-          <GText variant="label">HOW IT RIDES</GText>
-          <PerformanceBar label="SPEED" value={avgSpeed} lowEnd="ABSOLUTE BOG" highEnd="ABSOLUTELY FLYING" />
-          <PerformanceBar label="MANOEUVRABILITY" value={avgManoeuvrability} lowEnd="BARGE" highEnd="WHIPPY AS" />
-          <PerformanceBar label="PADDLE POWER" value={avgPaddlePower} lowEnd="ARM BURNER" highEnd="WAVE MAGNET" />
-          {(specs.typicalFins || specs.bestIn || specs.quiverRole || specs.dimsRidden) && (
-            <View style={styles.specRows}>
-              <GText variant="label" style={styles.specsSubhead}>FROM THE OPINIONS</GText>
-              {specs.typicalFins && <SpecRow k="TYPICAL FINS" v={specs.typicalFins} />}
-              {specs.bestIn && <SpecRow k="BEST IN" v={specs.bestIn} />}
-              {specs.quiverRole && <SpecRow k="QUIVER ROLE" v={specs.quiverRole} />}
-              {specs.dimsRidden && <SpecRow k="DIMS RIDDEN" v={specs.dimsRidden} />}
-            </View>
-          )}
-          {board.stockSizes && (
-            <View style={styles.specRows}>
-              <GText variant="label" style={styles.specsSubhead}>STOCK SIZES</GText>
-              {board.stockSizes.map(([l, w, t, v]) => (
-                <SpecRow key={`${l}-${w}`} k={formatLength(l)} v={[`${formatInches(w, 16)} × ${formatInches(t, 16)}`, v && formatVolume(v)].filter(Boolean).join(' · ')} />
-              ))}
-              {board.sourceUrl && (
-                <Pressable onPress={() => Linking.openURL(board.sourceUrl!)} hitSlop={12} accessibilityRole="link">
-                  <GText variant="label" color={colors.red}>SEE IT AT {board.shaper.toUpperCase()} →</GText>
-                </Pressable>
-              )}
-            </View>
-          )}
-        </View>
-      )}
-    </View>
-  );
-
-  const cta = (
-    <View style={[styles.stickyCta, { paddingBottom: insets.bottom + 12 }]}>
-      <Button label="RATE THIS BOARD" onPress={() => { tapHaptic(); requireAuth(() => router.push(`/rate-flow?boardId=${board.id}` as any)); }} />
-    </View>
-  );
-
-  const isOpinions = activeTab === 'opinions';
+  const { wide, width, height, top } = useLayout();
+  const { photo } = board;
+  const ink = photo?.ink ?? 'red';
+  const color = textOn(ink);
+  const words = board.name.split(' ');
+  const longest = Math.max(...words.map((word) => word.length));
+  const length = drawnLength(board);
+  const tall = wide ? Math.min(height * 0.78, 520 + (length - 66) * 4) : Math.min(420, 300 + (length - 66) * 2.5);
+  const room = wide ? width / 2 - 340 : width - 178;
+  const size = Math.max(30, Math.min(wide ? 150 : 84, Math.floor(room / (longest * BEBAS_WIDTH))));
+  const lengths = range(board, 0, feet);
+  const litres = range(board, 3, String);
+  const stock = (board.stockSizes?.length ?? 0) > 1
+    ? [lengths, litres && `${litres} litres`]
+    : [describe(board) && 'stock size', describe(board)];
+  const tell = async () => { if ((await share(`/board/${board.id}`, board.name)) === 'copied') say('Link copied'); };
 
   return (
-    <Screen edges={[]}>
-      <StatusBar style="dark" />
-      <FlatList
-        data={isOpinions && !loadingOps ? sortedOpinions : []}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.opinionItem}>
-            <OpinionCard
-              opinion={item}
-              isOwn={item.userId === user?.id}
-              onUpvote={() => handleVote(item.id, 1)}
-              onDownvote={() => handleVote(item.id, -1)}
-              onEdit={item.userId === user?.id ? () => router.push({ pathname: '/rate-flow', params: { boardId: item.boardId } }) : undefined}
-              onDelete={item.userId === user?.id ? () => confirmDeleteOpinion(item, () => { loadBoard(); loadOps(); }) : undefined}
-            />
+    <View style={[styles.poster, { backgroundColor: colors[ink], paddingTop: wide ? 32 : top + 64 }, wide ? styles.posterWide : { minHeight: POSTER + top }]}>
+      <StatusBar style={ink === 'yellow' ? 'dark' : 'light'} />
+      <View style={styles.words}>
+        <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T size={14} weight="medium" underline color={color}>{board.shaper}</T></Link>
+        <Display size={size} color={color} role="heading">{words.join('\n')}</Display>
+        <T size={14} weight="medium" color={color} style={{ marginTop: 14 }}>
+          {[sentence(board.type), stock[0]].filter(Boolean).join(', ')}{stock[1] ? `\n${stock[1]}` : ''}
+        </T>
+        {board.sourceUrl ? (
+          <TextButton size={14} color={color} onPress={() => void Linking.openURL(board.sourceUrl!)}>{photo && !photo.by ? `Photo: ${board.shaper}` : `See it at ${board.shaper}`}</TextButton>
+        ) : photo && !photo.by && <T size={14} color={color} style={{ marginTop: 12 }}>Photo: {board.shaper}</T>}
+        {photo?.by && (
+          <View style={styles.credit}>
+            <T size={14} color={color}>Photo by {photo.by.username}</T>
+            <TextButton size={14} color={color} onPress={() => void Linking.openURL(`${REPORT}${encodeURIComponent(`Photo of ${board.name}, ${board.id}`)}`)}>Report</TextButton>
           </View>
         )}
-        ListHeaderComponent={renderHeader}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          !isOpinions ? null : loadingOps ? (
-            <View style={styles.opsLoading}>
-              <Skeleton height={90} />
-              <Skeleton height={90} />
-            </View>
-          ) : opsError ? (
-            <View style={styles.empty}>
-              <GText variant="bodyM" color={colors.textMid}>Couldn't load opinions.</GText>
-              <Pressable onPress={loadOps} hitSlop={8} style={styles.retry}>
-                <GText variant="label" color={colors.red}>TRY AGAIN</GText>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={styles.empty}>
-              <GText variant="bodyM" color={colors.textMid}>No opinions yet. Someone paddle out and report back.</GText>
-            </View>
-          )
-        }
-      />
-      {cta}
-    </Screen>
-  );
-}
-
-function PerformanceBar({ label, value, lowEnd, highEnd }: { label: string; value: number; lowEnd: string; highEnd: string }) {
-  const percentage = (value / 10) * 100;
-  return (
-    <View style={perfStyles.container}>
-      <View style={perfStyles.labelRow}>
-        <GText variant="caption">{label}</GText>
-        <GText variant="bodyM">{value.toFixed(1)}/10</GText>
+        {!photo && canCutOut && <TextButton size={14} color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
       </View>
-      <View style={perfStyles.track}>
-        <View style={[perfStyles.fill, { width: `${percentage}%` }]} />
+      <View style={styles.stage}>
+        <Pic board={board} photo={photo?.url} height={tall} lift="poster" />
+        {board.length && (
+          <View style={[styles.ruler, { height: tall, borderLeftColor: color }]}>
+            <View style={[styles.tick, { top: 0, backgroundColor: color }]} />
+            <T size={14} weight="medium" color={color}>{feet(board.length)}</T>
+            <View style={[styles.tick, { bottom: 0, backgroundColor: color }]} />
+          </View>
+        )}
       </View>
-      <View style={perfStyles.endLabels}>
-        <GText variant="caption">{lowEnd}</GText>
-        <GText variant="caption">{highEnd}</GText>
+      <View style={[styles.actions, { top: wide ? 16 : top + 8, left: wide ? 32 : PAD }]}>
+        {!wide && router.canGoBack() && <IconButton name="back" label="Back" color={color} onPress={() => router.back()} style={{ marginLeft: -14 }} />}
+        <Button testID="compare" small look="line" color={color} label="Compare" onPress={() => open({ step: 'compare', board, side: 1 })} />
+        <IconButton name="share" label="Share this board" color={color} onPress={tell} />
       </View>
     </View>
   );
 }
 
-const perfStyles = StyleSheet.create({
-  container: { gap: 4, marginBottom: spacing.lg },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  track: { height: 6, backgroundColor: colors.borderSoft, borderRadius: 3 },
-  fill: { height: 6, backgroundColor: colors.red, borderRadius: 3 },
-  endLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-});
+function Facts({ board, opinions, votes, follows }: Loaded) {
+  const { user } = useAuth();
+  const { open } = useSheet();
+  const [allSizes, setAllSizes] = useState(false);
+  const mine = opinions.find(({ userId }) => userId === user?.id);
+  const again = buyAgain(opinions);
+  const rides = RIDE.filter(({ key }) => scoresOf(opinions, key).length > 0);
+  const waves = wavesRidden(opinions);
+  const sizes = board.stockSizes ?? [];
+  const lengths = [...new Set(opinions.flatMap(({ tags }) => tags.board_length ?? []))].sort();
+  const details = [
+    ['Ridden at', lengths.length > 1 ? `${lengths[0]} to ${lengths.at(-1)}` : lengths[0]],
+    ['Fins', common(opinions, 'fin_setup', 2)],
+    ['Mostly a', common(opinions, 'quiver_role', 2)],
+    ['Conditions', common(opinions, 'wave_quality', 2)],
+    ['They call it a', common(opinions, 'vibe_tag', 1)],
+  ].filter(([, value]) => value);
+  const verdict = again.yes === again.asked ? (again.yes === 2 ? 'Both' : `All ${again.yes}`) : again.yes === 0 ? 'None' : `${again.yes} of ${again.asked}`;
+
+  return (
+    <>
+      {opinions.length > 0 ? (
+        <View style={styles.score}>
+          <Display size={96} testID="rating">{board.rating.toFixed(1)}</Display>
+          <View>
+            <Stars rating={board.rating} size={22} />
+            <T>{opinions.length === 1 ? 'One opinion so far' : plural(opinions.length, 'opinion')}</T>
+            {again.asked > 1 && <T>{verdict} would buy it again</T>}
+          </View>
+        </View>
+      ) : (
+        <View style={{ paddingBottom: 28 }}>
+          <Heading size={22}>Nobody's owned up to riding this yet.</Heading>
+          <T color={colors.mid}>First one in sets the tone.</T>
+        </View>
+      )}
+
+      <Section>
+        {mine ? (
+          <View style={styles.mine}>
+            <Heading style={{ flex: 1 }}>You gave it {plural(mine.scores.overall_rating, 'star')}</Heading>
+            <Button small look="quiet" label="Edit" onPress={() => open({ step: 'rate', boardId: board.id })} />
+          </View>
+        ) : (
+          <>
+            <Heading>Ridden it? Tap a star.</Heading>
+            <TapStars onRate={(rating) => open({ step: 'rate', boardId: board.id, rating })} />
+          </>
+        )}
+      </Section>
+
+      {rides.length > 0 && (
+        <Section title="How it rides">
+          {rides.map(({ key, name, low, high }) => (
+            <Scale key={key} name={name} low={low} high={high} dots={scoresOf(opinions, key).map((value) => ({ value, color: colors.red }))} />
+          ))}
+          <Small>Each dot is one surfer.</Small>
+        </Section>
+      )}
+
+      {waves.some(Boolean) && <Section title="What they rode it in"><Waves shares={[waves]} tints={[colors.blue]} /></Section>}
+
+      {details.length > 0 && (
+        <Section title="The details">
+          {details.map(([label, value]) => (
+            <View key={label} style={styles.detail}><T color={colors.mid} style={{ width: 130 }}>{label}</T><T style={{ flex: 1 }}>{value}</T></View>
+          ))}
+        </Section>
+      )}
+
+      {sizes.length > 0 && (
+        <Section title="Stock sizes">
+          {(allSizes ? sizes : sizes.slice(0, SIZES_SHOWN)).map(([long, wide, thick, volume], index) => (
+            <View key={index} style={[styles.size, index === 0 && { borderTopWidth: 0 }]}>
+              <T weight="bold" style={{ width: 82 }}>{feet(long)}</T>
+              <T style={{ flex: 1 }}>{fraction(wide)} × {fraction(thick)}</T>
+              {volume && <T color={colors.mid}>{volume} L</T>}
+            </View>
+          ))}
+          {sizes.length > SIZES_SHOWN && !allSizes && <TextButton onPress={() => setAllSizes(true)}>All {sizes.length} sizes</TextButton>}
+        </Section>
+      )}
+
+      {opinions.length > 0 && (
+        <Section
+          title="Opinions"
+          end={user && !user.weight && <TextButton size={14} onPress={() => open({ step: 'size' })}>Put surfers my size first</TextButton>}
+        >
+          {forReader(opinions, user && { id: user.id, size: user, follows }).map((opinion) => (
+            <OpinionCard key={opinion.id} opinion={opinion} board={board} vote={votes[opinion.id]} />
+          ))}
+        </Section>
+      )}
+    </>
+  );
+}
 
 const styles = StyleSheet.create({
-  listContent: { paddingBottom: 80 },
-  pressed: { opacity: 0.6 },
-  state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
-  retry: { paddingVertical: spacing.sm },
-  loadingBody: { padding: spacing.lg, gap: spacing.md },
-  opsLoading: { padding: spacing.lg, gap: spacing.md },
-  hero: {
-    backgroundColor: colors.bg,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.lg,
-  },
-  nav: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
-  navButton: { padding: spacing.xs },
-  frameWrap: { position: 'relative', marginRight: 6, marginBottom: 6 },
-  frameShadow: { position: 'absolute', top: 6, left: 6, right: -6, bottom: -6, backgroundColor: colors.text, borderRadius: 4 },
-  frame: { height: 240, backgroundColor: colors.surface, borderWidth: 2.5, borderColor: colors.text, borderRadius: 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  frameImg: { width: '100%', height: '100%' },
-  frameFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
-  heroMeta: { marginTop: spacing.lg, gap: spacing.xs, alignItems: 'flex-start' },
-  heroVibeTag: { backgroundColor: colors.surfaceCard, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 2, alignSelf: 'flex-start', marginTop: spacing.xs },
-  statsRow: { flexDirection: 'row', borderBottomWidth: 2, borderBottomColor: colors.text },
-  verdictWrap: { margin: spacing.lg },
-  verdict: { padding: spacing.lg, gap: spacing.sm },
-  verdictEmpty: { margin: spacing.lg, padding: spacing.lg, backgroundColor: colors.surfaceCard, borderWidth: 1.5, borderColor: colors.borderSoft, borderRadius: 4 },
-  verdictMeta: { marginTop: spacing.xs, opacity: 0.6 },
-  tabs: { flexDirection: 'row', borderBottomWidth: 2, borderBottomColor: colors.border },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.md },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: colors.red },
-  sortSection: { paddingVertical: spacing.md },
-  specsSection: { padding: spacing.xl, gap: spacing.sm },
-  specRows: { marginTop: spacing.lg, gap: 0 },
-  specsSubhead: { marginBottom: spacing.sm },
-  specRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },
-  opinionItem: { paddingHorizontal: spacing.lg, marginBottom: spacing.md },
-  empty: { padding: spacing.xl, alignItems: 'center', gap: spacing.md },
-  stickyCta: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.paper },
+  top: { width: '100%', maxWidth: 1200, alignSelf: 'center', paddingHorizontal: PAD },
+  split: { flex: 1, flexDirection: 'row' },
+  column: { padding: 56, paddingTop: 40, paddingBottom: 120, maxWidth: 680, width: '100%' },
+  poster: { flexDirection: 'row', paddingHorizontal: PAD, paddingBottom: 24, overflow: 'hidden' },
+  posterWide: { flex: 1, paddingHorizontal: 32, paddingBottom: 32 },
+  words: { flex: 1, justifyContent: 'flex-end', zIndex: 1 },
+  maker: { minHeight: TOUCH, paddingTop: 16 },
+  credit: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  stage: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ruler: { justifyContent: 'center', paddingLeft: 10, borderLeftWidth: 1.5 },
+  tick: { position: 'absolute', left: -5, width: 9, height: 1.5 },
+  actions: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, zIndex: 2 },
+  score: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingBottom: 24 },
+  mine: { flexDirection: 'row', alignItems: 'center' },
+  detail: { flexDirection: 'row', paddingVertical: 3 },
+  size: { flexDirection: 'row', alignItems: 'center', minHeight: 40, borderTopWidth: 1, borderTopColor: colors.line },
 });

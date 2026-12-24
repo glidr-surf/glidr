@@ -34,13 +34,20 @@ export type FinSetup = 'SINGLE' | 'TWIN' | 'TRI' | 'QUAD' | '2+1' | 'FINLESS';
 
 export type StockSize = [length: number, width: number, thickness: number, volume: number | null];
 
+export type Ink = 'red' | 'blue' | 'yellow';
+
+export interface Photo {
+  url: string;
+  ink: Ink;
+}
+
 export interface Board {
   id: string;
   name: string;
   shaper: string;
   shaperId: string;
   type: BoardType;
-  imageUrl?: string;
+  photo?: Photo & { by?: { id: string; username: string } };
   length?: number;
   width?: number;
   thickness?: number;
@@ -67,7 +74,7 @@ export interface Opinion {
   upvotes: number;
   downvotes: number;
   createdAt: string;
-  images?: string[];
+  photo?: Photo;
 }
 
 export interface User {
@@ -76,7 +83,6 @@ export interface User {
   height?: string;
   weight?: string;
   createdAt: string;
-  avatarUrl?: string;
   opinionCount: number;
   magicBoardCount: number;
   followersCount: number;
@@ -88,7 +94,6 @@ export interface Shaper {
   name: string;
   location?: string;
   bio?: string;
-  logoUrl?: string;
   boardCount: number;
   avgRating: number;
   opinionCount: number;
@@ -99,8 +104,7 @@ export type BadgeId =
   | 'kooks-getting-started'
   | 'wannabe-corelord'
   | 'wordsmith'
-  | 'serial-enabler'
-  | 'hot-take-merchant';
+  | 'serial-enabler';
 
 export interface Badge {
   id: BadgeId;

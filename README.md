@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/public/social-card.png" alt="Glidr — community-owned surfboard ratings" width="640">
+  <img src="apps/mobile/public/social-card.png" alt="Glidr — community-owned surfboard ratings" width="640">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@ pnpm install
 pnpm dev
 ```
 
-The website is at http://localhost:5173 and the app opens in Expo Go. Both use a local backend with placeholder boards. Sign in with any email and the code `123456`.
+Press `w` for the website, or open the app in Expo Go on your phone. Both use a local backend with placeholder boards. Sign in with any email and the code `123456`.
 
 ## Change it
 
@@ -35,6 +35,8 @@ It checks the types, simulates surfers on bad connections and walks through the 
 [AGENTS.md](./AGENTS.md) has the layout, the house rules and the traps, for humans too.
 
 Found a security problem? Email dominik.harz@gmail.com rather than opening an issue.
+
+Photos are cut out in the browser with [U²-Net](https://github.com/xuebinqin/U-2-Net) (Apache 2.0) and on iPhone with Apple's Vision.
 
 ## License
 

@@ -1,9 +1,14 @@
 import { RequestError, sameNameAnyCase, type Client } from '../client.ts';
-import type { Board, BoardType, StockSize, SubmitBoardInput, VibeTag } from '../types.ts';
+import type { Board, BoardType, Ink, StockSize, SubmitBoardInput, VibeTag } from '../types.ts';
 
 const COLUMNS =
   'id,name,shaper_id,shaper,type,length,width,thickness,volume,stock_sizes,source_url,verdict,' +
-  'avg_rating,opinion_count,buy_again_percent,top_vibe_tag,image_id,image_path';
+  'avg_rating,opinion_count,buy_again_percent,top_vibe_tag,image_id,image_path,image_ink,image_by,image_by_name';
+const ORDER = {
+  talked: 'opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id',
+  rated: 'avg_rating.desc.nullslast,opinion_count.desc,name,id',
+  length: 'length.asc.nullslast,name,id',
+};
 const LIST_LIMIT = 60;
 
 interface BoardRow {
@@ -25,14 +30,21 @@ interface BoardRow {
   top_vibe_tag: VibeTag | null;
   image_id: string | null;
   image_path: string | null;
+  image_ink: Ink | null;
+  image_by: string | null;
+  image_by_name: string | null;
 }
+
+export type BoardSort = keyof typeof ORDER;
 
 export interface BoardFilter {
   type?: BoardType;
   shaperId?: string;
   ids?: string[];
   search?: string;
+  sort?: BoardSort;
   limit?: number;
+  offset?: number;
 }
 
 function searchWords(text: string): string[] {
@@ -55,8 +67,9 @@ export async function getBoards(client: Client, filter: BoardFilter = {}): Promi
     shaper_id: filter.shaperId && `eq.${filter.shaperId}`,
     id: filter.ids && `in.(${filter.ids.join(',')})`,
     and: words.length ? `(${words.map((word) => `search.like.*${word}*`).join(',')})` : undefined,
-    order: 'opinion_count.desc,avg_rating.desc.nullslast,image_id.asc.nullslast,name',
+    order: ORDER[filter.sort ?? 'talked'],
     limit: filter.limit ?? filter.ids?.length ?? LIST_LIMIT,
+    offset: filter.offset,
   });
 
   return rows.map((row) => ({
@@ -65,7 +78,11 @@ export async function getBoards(client: Client, filter: BoardFilter = {}): Promi
     shaper: row.shaper,
     shaperId: row.shaper_id,
     type: row.type,
-    imageUrl: row.image_path ? `${client.fileUrl(row.image_path)}?v=${row.image_id}` : undefined,
+    photo: row.image_path && row.image_ink ? {
+      url: `${client.fileUrl(row.image_path)}?v=${row.image_id}`,
+      ink: row.image_ink,
+      by: row.image_by && row.image_by_name ? { id: row.image_by, username: row.image_by_name } : undefined,
+    } : undefined,
     length: row.length ?? undefined,
     width: row.width ?? undefined,
     thickness: row.thickness ?? undefined,

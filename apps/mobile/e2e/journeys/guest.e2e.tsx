@@ -1,0 +1,71 @@
+import { screen, waitFor } from '@testing-library/react-native';
+import { submitOpinion } from '@glidr/data';
+import { supabase } from '../../src/lib/supabase';
+import { cleanupUser, createTestUser, newEmail, signInOnScreen, signInSingleton } from '../support/auth';
+import { admin } from '../support/db';
+import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION, SALTY_DAWG } from '../support/fixtures';
+import { savedOpinion, savedVote } from '../support/readback';
+import { renderApp } from '../support/renderApp';
+
+beforeEach(() => supabase.signOut());
+
+describe('a guest', () => {
+  it('rates first and signs in last', async () => {
+    const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    await user.press(await screen.findByTestId('star-4'));
+    await user.type(await screen.findByTestId('opinion-text'), 'Glides like it should.');
+    await user.press(screen.getByTestId('post'));
+    await signInOnScreen(user, newEmail());
+
+    expect(await screen.findByText('Noted.')).toBeTruthy();
+    const { id: userId } = (await supabase.session())!.user;
+    expect(await savedOpinion(FLAT_TRACKER, userId)).toMatchObject({ text: 'Glides like it should.', scores: { overall_rating: 4 } });
+
+    const name = `Renamed_${Date.now()}`;
+    await user.clear(screen.getByTestId('my-name'));
+    await user.type(screen.getByTestId('my-name'), name);
+    await user.press(screen.getByTestId('done'));
+    await waitFor(async () => {
+      expect(await admin.select('profiles', { select: 'username', id: `eq.${userId}` })).toEqual([{ username: name }]);
+    });
+    await cleanupUser({ userId });
+  });
+
+  it('keeps what they said before when they turn out to have an account', async () => {
+    const member = await createTestUser();
+    await signInSingleton(member);
+    await submitOpinion(supabase, { boardId: FLAT_TRACKER, text: 'Original words.', scores: { overall_rating: 2, speed: 7 }, tags: { fin_setup: ['TWIN'] } });
+    await supabase.signOut();
+
+    const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    await user.press(await screen.findByTestId('star-5'));
+    await user.press(await screen.findByTestId('post'));
+    await signInOnScreen(user, member.email);
+
+    expect(await screen.findByText('Noted.')).toBeTruthy();
+    expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({
+      text: 'Original words.', scores: { overall_rating: 5, speed: 7 }, tags: { fin_setup: ['TWIN'] },
+    });
+    await cleanupUser(member);
+  });
+
+  it('has the vote they tapped counted after signing in', async () => {
+    const member = await createTestUser();
+    const { user } = renderApp(`/board/${HYPTO_KRYPTO}`);
+    await user.press(await screen.findByTestId(`up-${HYPTO_OPINION}`));
+    await signInOnScreen(user, member.email);
+    await waitFor(async () => expect(await savedVote(HYPTO_OPINION, member.userId)).toBe(1));
+    await cleanupUser(member);
+  });
+
+  it('follows the surfer they tapped after signing in', async () => {
+    const member = await createTestUser();
+    const { user } = renderApp(`/surfer/${SALTY_DAWG}`);
+    await user.press(await screen.findByTestId('follow'));
+    await signInOnScreen(user, member.email);
+    expect(await screen.findByText('Following')).toBeTruthy();
+    await user.press(screen.getByTestId('follow'));
+    expect(await screen.findByText('Follow')).toBeTruthy();
+    await cleanupUser(member);
+  });
+});

@@ -1,27 +1,26 @@
 import type { Client } from '../client.ts';
+import type { Ink, Photo } from '../types.ts';
 
-export type ImageOwnerType = 'board' | 'opinion' | 'profile' | 'shaper';
+const folder = (opinionId: string) => `opinion/${opinionId}`;
 
-export async function imageUrls(client: Client, ownerType: ImageOwnerType, ownerIds: string[]): Promise<Map<string, string[]>> {
-  const urls = new Map<string, string[]>();
-  if (ownerIds.length === 0) return urls;
-  const rows = await client.select<{ id: string; owner_id: string; path: string }>('images', {
-    select: 'id,owner_id,path',
-    owner_type: `eq.${ownerType}`,
-    owner_id: `in.(${ownerIds.join(',')})`,
-    order: 'position',
+export async function opinionPhotos(client: Client, opinionIds: string[]): Promise<Map<string, Photo>> {
+  if (opinionIds.length === 0) return new Map();
+  const rows = await client.select<{ id: string; owner_id: string; path: string; ink: Ink }>('images', {
+    select: 'id,owner_id,path,ink',
+    owner_type: 'eq.opinion',
+    owner_id: `in.(${opinionIds.join(',')})`,
+    ink: 'not.is.null',
   });
-  for (const { id, owner_id, path } of rows) {
-    urls.set(owner_id, [...(urls.get(owner_id) ?? []), `${client.fileUrl(path)}?v=${id}`]);
-  }
-  return urls;
+  return new Map(rows.map(({ id, owner_id, path, ink }) => [owner_id, { url: `${client.fileUrl(path)}?v=${id}`, ink }]));
 }
 
-export async function uploadImage(
-  client: Client,
-  image: { ownerType: ImageOwnerType; ownerId: string; file: Blob | ArrayBuffer; ext: string; contentType: string },
-): Promise<void> {
-  const path = `${image.ownerType}/${image.ownerId}/${Date.now()}.${image.ext}`;
-  await client.uploadFile(path, image.file, image.contentType);
-  await client.rpc('save_image', { p_owner_type: image.ownerType, p_owner_id: image.ownerId, p_path: path });
+export async function savePhoto(client: Client, opinionId: string, photo: { file: Blob | ArrayBuffer; ink: Ink }): Promise<void> {
+  const path = `${folder(opinionId)}/${Date.now()}.png`;
+  await client.uploadFile(path, photo.file, 'image/png');
+  await client.rpc('save_image', { p_owner_type: 'opinion', p_owner_id: opinionId, p_path: path, p_ink: photo.ink });
+}
+
+export async function removePhoto(client: Client, opinionId: string): Promise<void> {
+  await client.delete('images', { owner_type: 'eq.opinion', owner_id: `eq.${opinionId}` });
+  await client.deleteFiles(await client.listFiles(folder(opinionId)));
 }

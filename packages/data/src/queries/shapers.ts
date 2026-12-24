@@ -2,7 +2,7 @@ import { RequestError, sameNameAnyCase, type Client } from '../client.ts';
 import type { Shaper, SubmitShaperInput, VibeTag } from '../types.ts';
 
 async function findShapers(client: Client, shaperId?: string): Promise<Shaper[]> {
-  const [shapers, stats, logos] = await Promise.all([
+  const [shapers, stats] = await Promise.all([
     client.select<{ id: string; name: string; location: string | null; bio: string | null }>('shapers', {
       select: 'id,name,location,bio',
       status: 'eq.approved',
@@ -12,21 +12,14 @@ async function findShapers(client: Client, shaperId?: string): Promise<Shaper[]>
       select: 'shaper_id,board_count,avg_rating,opinion_count,top_vibe_tag',
       shaper_id: shaperId && `eq.${shaperId}`,
     }),
-    client.select<{ id: string; owner_id: string; path: string }>('images', {
-      select: 'id,owner_id,path',
-      owner_type: 'eq.shaper',
-      owner_id: shaperId && `eq.${shaperId}`,
-    }),
   ]);
   const statsOf = new Map(stats.map((row) => [row.shaper_id, row]));
-  const logoOf = new Map(logos.map((logo) => [logo.owner_id, `${client.fileUrl(logo.path)}?v=${logo.id}`]));
 
   return shapers.map(({ id, name, location, bio }) => ({
     id,
     name,
     location: location ?? undefined,
     bio: bio ?? undefined,
-    logoUrl: logoOf.get(id),
     boardCount: statsOf.get(id)?.board_count ?? 0,
     avgRating: statsOf.get(id)?.avg_rating ?? 0,
     opinionCount: statsOf.get(id)?.opinion_count ?? 0,

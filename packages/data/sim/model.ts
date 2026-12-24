@@ -1,11 +1,10 @@
-import type { Board, BoardType, LandingStats, Opinion, Shaper, User } from '../src/index.ts';
+import type { Board, BoardType, Opinion, Shaper, User } from '../src/index.ts';
 
 export interface SurferView {
-  boards: (Pick<Board, 'name' | 'shaper' | 'type' | 'rating' | 'opinionCount' | 'buyAgainPercent'> & { photo?: string })[];
+  boards: (Pick<Board, 'name' | 'shaper' | 'type' | 'rating' | 'opinionCount' | 'buyAgainPercent'> & { photo?: string; photoBy?: string })[];
   shapers: Pick<Shaper, 'name' | 'boardCount' | 'opinionCount' | 'avgRating'>[];
-  opinions: (Pick<Opinion, 'username' | 'text' | 'scores' | 'tags' | 'upvotes' | 'downvotes'> & { board: string; height?: string })[];
-  profiles: ((Omit<User, 'id' | 'weight' | 'createdAt' | 'avatarUrl'> & { avatar?: string }) | null)[];
-  landing: LandingStats;
+  opinions: (Pick<Opinion, 'username' | 'text' | 'scores' | 'tags' | 'upvotes' | 'downvotes'> & { board: string; height?: string; photo?: string })[];
+  profiles: ((Omit<User, 'id' | 'weight' | 'createdAt'> & { following: string[]; votes: string[] }) | null)[];
 }
 
 export interface OpinionModel {
@@ -16,9 +15,9 @@ export interface OpinionModel {
 }
 
 export interface Model {
-  surfers: Record<string, { username: string; height?: string; avatar?: string }>;
+  surfers: Record<string, { username: string; height?: string }>;
   shapers: Record<string, { name: string }>;
-  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string | null; file: string }[] }>;
+  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
 }
@@ -27,14 +26,19 @@ export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}
 
 export function forgetSurfer(model: Model, slot: string): void {
   delete model.surfers[slot];
-  for (const board of Object.values(model.boards)) {
-    for (const photo of board.photos) if (photo.by === slot) photo.by = null;
-  }
+  forgetPhotos(model, slot);
   for (const byAuthor of Object.values(model.opinions)) {
     delete byAuthor[slot];
     for (const opinion of Object.values(byAuthor)) delete opinion.votes[slot];
   }
   for (const pair of Object.keys(model.follows)) if (pair.split('>').includes(slot)) delete model.follows[pair];
+}
+
+export function forgetPhotos(model: Model, slot: string, board?: string): Model {
+  for (const [key, { photos }] of Object.entries(model.boards)) {
+    if (!board || board === key) model.boards[key].photos = photos.filter(({ by }) => by !== slot);
+  }
+  return model;
 }
 
 export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView {
@@ -54,6 +58,7 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
         shaper: model.shapers[board.shaper].name,
         type: board.type,
         photo: board.photos[0]?.file,
+        photoBy: board.photos[0] && model.surfers[board.photos[0].by].username,
         rating: tenths(ratingsOf(key)) / 10,
         opinionCount: opinions.length,
         buyAgainPercent: opinions.length ? Math.round((100 * again) / opinions.length) : 0,
@@ -76,6 +81,7 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
       text,
       scores,
       tags,
+      photo: model.boards[board].photos.find(({ by }) => by === author)?.file,
       upvotes: Object.values(votes).filter((v) => v === 1).length,
       downvotes: Object.values(votes).filter((v) => v === -1).length,
     })).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
@@ -86,17 +92,13 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
       return {
         username: surfer.username,
         height: surfer.height,
-        avatar: surfer.avatar,
         opinionCount: mine.length,
         magicBoardCount: mine.filter((o) => o.scores.overall_rating === 5).length,
         followersCount: Object.keys(model.follows).filter((pair) => pair.endsWith(`>${slot}`)).length,
         followingCount: Object.keys(model.follows).filter((pair) => pair.startsWith(`${slot}>`)).length,
+        following: slots.filter((other) => model.follows[`${slot}>${other}`]),
+        votes: all.filter(({ votes }) => votes[slot]).map(({ board, author, votes }) => `${votes[slot]} ${board} ${author}`).sort(),
       };
     }),
-    landing: {
-      totalOpinions: all.length,
-      totalShapers: Object.keys(model.shapers).length,
-      magicBoards: new Set(all.filter((o) => o.scores.overall_rating === 5).map((o) => o.board)).size,
-    },
   };
 }

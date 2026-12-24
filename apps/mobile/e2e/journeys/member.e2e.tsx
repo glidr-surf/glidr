@@ -1,0 +1,132 @@
+import { screen, waitFor } from '@testing-library/react-native';
+import { getBoard, submitOpinion } from '@glidr/data';
+import { supabase } from '../../src/lib/supabase';
+import { cleanupUser, createTestUser, signInSingleton, userExists, type TestUser } from '../support/auth';
+import { admin, visitor } from '../support/db';
+import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION } from '../support/fixtures';
+import { savedOpinion, savedVote } from '../support/readback';
+import { renderApp } from '../support/renderApp';
+
+let member: TestUser;
+beforeEach(async () => {
+  member = await createTestUser();
+  await signInSingleton(member);
+});
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await cleanupUser(member);
+});
+
+const post = () =>
+  submitOpinion(supabase, {
+    boardId: FLAT_TRACKER,
+    text: 'Original words.',
+    scores: { overall_rating: 2, buy_again: 0, speed: 7 },
+    tags: { vibe_tag: ['HIPSTER SLED'], board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], fin_setup: ['TWIN'] },
+  });
+
+describe('a member', () => {
+  it('fills in every detail', async () => {
+    const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    await user.press(await screen.findByTestId('star-4'));
+    await user.press(await screen.findByTestId('buy-yes'));
+    await user.press(screen.getByTestId('pick-HIPSTER SLED'));
+    await user.press(screen.getByTestId('more-ride'));
+    await user.press(screen.getByTestId('Speed-7'));
+    await user.press(screen.getByTestId('more-waves'));
+    await user.press(screen.getByTestId('pick-HEAD HIGH'));
+    await user.press(screen.getByTestId('pick-FUN ONES'));
+    await user.press(screen.getByTestId('more-fins'));
+    await user.press(screen.getByTestId('pick-TWIN'));
+    await user.press(screen.getByTestId('pick-DAILY DRIVER'));
+    await user.press(screen.getByTestId('more-size'));
+    await user.type(screen.getByTestId('dims'), `6'4 1/2 x 20 1/4 x 2 5/8, 33.8 L`);
+    await user.press(screen.getByTestId('post'));
+
+    expect(await screen.findByText('Noted.')).toBeTruthy();
+    expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({
+      scores: { overall_rating: 4, buy_again: 1, speed: 7 },
+      tags: {
+        vibe_tag: ['HIPSTER SLED'], wave_size: ['HEAD HIGH'], wave_quality: ['FUN ONES'], fin_setup: ['TWIN'], quiver_role: ['DAILY DRIVER'],
+        board_length: [`6'4½"`], board_width: [`20 1/4"`], board_thickness: [`2 5/8"`], board_volume: ['33.8L'],
+      },
+    });
+  });
+
+  it('changes one thing without losing the rest', async () => {
+    const id = await post();
+    const before = await savedOpinion(FLAT_TRACKER, member.userId);
+    const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    await user.press(await screen.findByTestId('edit-opinion'));
+    expect(await screen.findByText('Meh.')).toBeTruthy();
+    await user.press(screen.getAllByTestId('star-5').at(-1)!);
+    await user.press(screen.getByTestId('post'));
+    await waitFor(async () => {
+      expect(await savedOpinion(FLAT_TRACKER, member.userId)).toEqual({ ...before, id, scores: { ...before!.scores, overall_rating: 5 } });
+    });
+  });
+
+  it('adds a missing board and colours it in with their photo', async () => {
+    const name = `E2E ${Date.now()}`;
+    const { user } = renderApp('/');
+    await user.press(await screen.findByTestId('bar-rate'));
+    await user.type(await screen.findByTestId('find-board'), name);
+    await user.press(await screen.findByTestId('add-board'));
+    await user.type(await screen.findByTestId('new-shaper'), 'Christenson');
+    await user.press(screen.getByTestId('pick-GUN'));
+    await user.press(screen.getByTestId('add-it'));
+
+    await user.press(await screen.findByTestId('star-5'));
+    await user.press(screen.getByTestId('add-photo'));
+    await user.press(await screen.findByTestId('use-photo'));
+    await user.press(screen.getByTestId('post'));
+    expect(await screen.findByText('Noted.')).toBeTruthy();
+
+    const [{ id }] = await admin.select<{ id: string }>('boards', { select: 'id', name: `eq.${name}` });
+    const board = await getBoard(visitor, id);
+    expect(board).toMatchObject({ shaper: 'Christenson', type: 'GUN', rating: 5, photo: { ink: 'yellow', by: { username: member.username } } });
+    expect((await fetch(board!.photo!.url)).status).toBe(200);
+    await admin.delete('opinions', { board_id: `eq.${id}` });
+    await admin.delete('boards', { id: `eq.${id}` });
+  });
+
+  it('votes, changes their mind, and takes it back', async () => {
+    const { user } = renderApp(`/board/${HYPTO_KRYPTO}`);
+    await user.press(await screen.findByTestId(`up-${HYPTO_OPINION}`));
+    await waitFor(async () => expect(await savedVote(HYPTO_OPINION, member.userId)).toBe(1));
+    await user.press(screen.getByTestId(`down-${HYPTO_OPINION}`));
+    await waitFor(async () => expect(await savedVote(HYPTO_OPINION, member.userId)).toBe(-1));
+    await user.press(screen.getByTestId(`down-${HYPTO_OPINION}`));
+    await waitFor(async () => expect(await savedVote(HYPTO_OPINION, member.userId)).toBeUndefined());
+  });
+
+  it('keeps working after the session refreshes', async () => {
+    const { user } = renderApp(`/board/${HYPTO_KRYPTO}`);
+    await screen.findByTestId(`up-${HYPTO_OPINION}`);
+    const realNow = Date.now;
+    jest.spyOn(Date, 'now').mockImplementation(() => realNow() + 2 * 3_600_000);
+    await user.press(screen.getByTestId(`up-${HYPTO_OPINION}`));
+    await waitFor(async () => expect(await savedVote(HYPTO_OPINION, member.userId)).toBe(1));
+  });
+
+  it('deletes an opinion from their rack', async () => {
+    await post();
+    const { user } = renderApp('/');
+    await user.press(await screen.findByTestId('bar-you'));
+    expect(await screen.findByText('Original words.')).toBeTruthy();
+    await user.press(screen.getByTestId('delete-opinion'));
+    await user.press(screen.getByTestId('confirm-delete-opinion'));
+    await waitFor(() => expect(screen.queryByText('Original words.')).toBeNull());
+    expect(await savedOpinion(FLAT_TRACKER, member.userId)).toBeUndefined();
+  });
+
+  it('deletes their account', async () => {
+    const { user } = renderApp('/you');
+    await user.press(await screen.findByTestId('settings'));
+    await user.press(await screen.findByTestId('delete-account'));
+    await user.press(screen.getByTestId('confirm-delete'));
+    expect(await screen.findByText('Your rack\nis empty')).toBeTruthy();
+    expect(await supabase.session()).toBeNull();
+    expect(await userExists(member.userId)).toBe(false);
+  });
+});

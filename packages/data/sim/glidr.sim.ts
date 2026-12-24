@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
-  createProfile, deleteAccount, deleteOpinion, follow, getBoards, getLandingStats, getOpinions, getProfile,
-  getShapers, submitBoard, submitOpinion, submitShaper, unfollow, updateProfile, uploadImage, voteOnOpinion,
+  createProfile, deleteAccount, deleteOpinion, follow, getBoards, getFollowing, getOpinions, getProfile, getShapers,
+  getVotes, removePhoto, savePhoto, submitBoard, submitOpinion, submitShaper, unfollow, updateProfile, voteOnOpinion,
   type BoardType, type Client,
 } from '../src/index.ts';
-import { EMPTY, forgetSurfer, whatSurfersShouldSee, type Model, type SurferView } from './model.ts';
+import { EMPTY, forgetPhotos, forgetSurfer, whatSurfersShouldSee, type Model, type SurferView } from './model.ts';
 import { pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
 
@@ -41,23 +41,29 @@ it.each(SEEDS)('seed %i', async (seed) => {
   async function whatSurfersSee(): Promise<SurferView> {
     const boards = await getBoards(world.anon);
     const nameOf = new Map(boards.map((b) => [b.id, b.name]));
+    const opinions = await getOpinions(world.anon, {});
+    const slotOf = (id: string) => SLOTS.find((slot) => people[slot]?.id === id)!;
     const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : 1);
     return {
-      boards: (await Promise.all(boards.map(async ({ name, shaper, type, imageUrl, rating, opinionCount, buyAgainPercent }) =>
-        ({ name, shaper, type, photo: await photoIn(imageUrl), rating, opinionCount, buyAgainPercent })))).sort(byName),
+      boards: (await Promise.all(boards.map(async ({ name, shaper, type, photo, rating, opinionCount, buyAgainPercent }) =>
+        ({ name, shaper, type, photo: await photoIn(photo?.url), photoBy: photo?.by?.username, rating, opinionCount, buyAgainPercent })))).sort(byName),
       shapers: (await getShapers(world.anon)).map(({ name, boardCount, opinionCount, avgRating }) =>
         ({ name, boardCount, opinionCount, avgRating })).sort(byName),
-      opinions: (await getOpinions(world.anon, {})).map((o) => ({
-        board: nameOf.get(o.boardId)!, username: o.username, height: o.userHeight, text: o.text,
+      opinions: (await Promise.all(opinions.map(async (o) => ({
+        board: nameOf.get(o.boardId)!, username: o.username, height: o.userHeight, text: o.text, photo: await photoIn(o.photo?.url),
         scores: o.scores, tags: o.tags, upvotes: o.upvotes, downvotes: o.downvotes,
-      })).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
+      })))).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
       profiles: await Promise.all(SLOTS.map(async (slot) => {
         const profile = people[slot] && (await getProfile(world.anon, people[slot].id));
         if (!profile) return null;
-        const { username, height, avatarUrl, opinionCount, magicBoardCount, followersCount, followingCount } = profile;
-        return { username, height, avatar: await photoIn(avatarUrl), opinionCount, magicBoardCount, followersCount, followingCount };
+        const { id, username, height, opinionCount, magicBoardCount, followersCount, followingCount } = profile;
+        const votes = await getVotes(world.anon, id, opinions.map((o) => o.id));
+        return {
+          username, height, opinionCount, magicBoardCount, followersCount, followingCount,
+          following: (await getFollowing(world.anon, id)).map(slotOf).sort(),
+          votes: opinions.filter((o) => votes[o.id]).map((o) => `${votes[o.id]} ${nameOf.get(o.boardId)!.toLowerCase()} ${slotOf(o.userId)}`).sort(),
+        };
       })),
-      landing: await getLandingStats(world.anon),
     };
   }
 
@@ -81,12 +87,10 @@ it.each(SEEDS)('seed %i', async (seed) => {
     const boards = Object.keys(model.boards);
     const opinions = Object.entries(model.opinions).flatMap(([board, by]) => Object.keys(by).map((author) => ({ board, author })));
     const file = `photo-${history.length}`;
-    const upload = (ownerType: 'profile' | 'board', ownerId: string) => () =>
-      uploadImage(me.client, {
-        ownerType, ownerId, file: new TextEncoder().encode(file).buffer as ArrayBuffer, ext: 'jpg', contentType: 'image/jpeg',
-      });
     const opinionId = async (o: { board: string; author: string }) =>
       (await getOpinions(world.anon, { boardId: boardIds[o.board], userId: people[o.author]!.id }))[0].id;
+    const upload = (o: { board: string; author: string }) => async () =>
+      savePhoto(me.client, await opinionId(o), { file: new TextEncoder().encode(file).buffer as ArrayBuffer, ink: pick(['red', 'blue', 'yellow']) });
 
     const steps: (() => Step)[] = [
       () => {
@@ -107,11 +111,6 @@ it.each(SEEDS)('seed %i', async (seed) => {
           apply: (m) => nameTaken(m, slot, username) ? null : (Object.assign(m.surfers[slot], { height, username }), m),
         };
       },
-      () => ({
-        name: `${slot} sets avatar ${file}`,
-        run: upload('profile', me.id),
-        apply: (m) => (m.surfers[slot].avatar = file, m),
-      }),
     ];
 
     if (Object.keys(model.shapers).length) steps.push(() => {
@@ -145,28 +144,41 @@ it.each(SEEDS)('seed %i', async (seed) => {
           },
         };
       };
-      steps.push(rate, rate, rate, () => {
-        const board = pick(boards);
-        return {
-          name: `${slot} adds photo ${file} to ${board}`,
-          run: upload('board', boardIds[board]),
-          apply: (m) => {
-            m.boards[board].photos = [...m.boards[board].photos.filter((p) => p.by !== slot), { by: slot, file }];
-            return m;
-          },
-        };
-      });
+      steps.push(rate, rate, rate);
     }
 
     if (opinions.length) steps.push(
       () => {
         const target = pick(opinions);
-        const vote = pick([1, -1] as const);
+        const vote = pick([1, -1, 0] as const);
         return {
           name: `${slot} votes ${vote} on ${target.author}'s ${target.board}`,
           run: async () => voteOnOpinion(me.client, me.id, await opinionId(target), vote),
-          apply: (m) => (m.opinions[target.board][target.author].votes[slot] = vote, m),
+          apply: (m) => {
+            const { votes } = m.opinions[target.board][target.author];
+            if (vote === 0) delete votes[slot];
+            else votes[slot] = vote;
+            return m;
+          },
         };
+      },
+      () => {
+        const target = pick(opinions);
+        const { board } = target;
+        const mine = target.author === slot;
+        return pick<Step>([
+          {
+            name: `${slot} adds photo ${file} to ${target.author}'s ${board}`,
+            run: upload(target),
+            apply: (m) => mine ? (forgetPhotos(m, slot, board).boards[board].photos.push({ by: slot, file }), m) : null,
+          },
+          {
+            name: `${slot} removes the photo from ${target.author}'s ${board}`,
+            run: async () => removePhoto(me.client, await opinionId(target)),
+            apply: (m) => mine ? forgetPhotos(m, slot, board) : null,
+            refusedSilently: !mine,
+          },
+        ]);
       },
       () => {
         const target = pick(opinions);
@@ -175,7 +187,8 @@ it.each(SEEDS)('seed %i', async (seed) => {
         return {
           name: `${slot} deletes ${target.author}'s opinion on ${target.board}`,
           run: async () => deleteOpinion(me.client, (id ??= await opinionId(target))),
-          apply: (m) => mine ? (delete m.opinions[target.board][slot], m) : null,
+          apply: (m) => mine ? (delete forgetPhotos(m, slot, target.board).opinions[target.board][slot], m) : null,
+          stateIfInterrupted: (m) => forgetPhotos(m, slot, target.board),
           refusedSilently: !mine,
         };
       },
@@ -194,7 +207,6 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const victim = pick(others);
         const target = people[victim]!.id;
         return pick<Step>([
-          { name: `${slot} forges ${victim}'s avatar`, run: upload('profile', target), apply: () => null },
           { name: `${slot} edits ${victim}'s profile`, run: () => updateProfile(me.client, target, { height: 'tiny' }), apply: () => null, refusedSilently: true },
           { name: `${slot} follows as ${victim}`, run: () => follow(me.client, target, me.id), apply: () => null },
         ]);
@@ -205,7 +217,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
       name: `${slot} deletes their account`,
       run: async () => { await deleteAccount(me.client, me.id); delete people[slot]; },
       apply: (m) => (forgetSurfer(m, slot), m),
-      stateIfInterrupted: (m) => (surfer.avatar && (m.surfers[slot].avatar = 'BROKEN'), m),
+      stateIfInterrupted: (m) => forgetPhotos(m, slot),
     };
     return pick(steps)();
   }
@@ -242,7 +254,6 @@ it.each(SEEDS)('seed %i', async (seed) => {
       const found = await getBoards(world.anon, { search, type });
       expect(found.map((board) => board.name), `Searching "${search}" misses it:${story()}`).toContain(name);
     }
-    expect(await world.strayProfileFiles(), `Files in someone else's folder:${story()}`).toEqual([]);
   }
 });
 

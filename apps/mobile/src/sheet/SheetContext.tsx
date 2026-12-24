@@ -1,0 +1,31 @@
+import { createContext, useContext } from 'react';
+import type { Board, User } from '@glidr/data';
+import type { Draft } from '../lib/draft';
+import type { Rating } from '../ui/Stars';
+
+export type Next = (user: User, isNew: boolean) => void | Promise<void>;
+
+export type Sheet =
+  | { step: 'find' }
+  | { step: 'compare'; board: Board; side: 0 | 1 }
+  | { step: 'add'; name: string }
+  | { step: 'rate'; boardId: string; rating?: Rating; failed?: boolean }
+  | { step: 'done'; boardId: string; isNew: boolean }
+  | { step: 'sign-in'; why: 'post' | 'return'; then: Next }
+  | { step: 'settings' | 'size' };
+
+interface SheetContextValue {
+  open: (sheet: Sheet) => void;
+  close: () => void;
+  say: (message: string) => void;
+  asMember: (action: Next) => Promise<void>;
+  drafts: Map<string, Draft>;
+}
+
+export const SheetContext = createContext<SheetContextValue | null>(null);
+
+export function useSheet(): SheetContextValue {
+  const context = useContext(SheetContext);
+  if (!context) throw new Error('useSheet must be used within SheetProvider');
+  return context;
+}

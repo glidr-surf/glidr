@@ -1,0 +1,273 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { getBoard, type Board } from '@glidr/data';
+import { useAuth } from '../context/AuthContext';
+import { canCutOut } from '../lib/cutout';
+import { asDims, describe, feet, parseDims } from '../lib/dims';
+import { BLANK, draftFrom, mergeDrafts, myOpinion, postDraft, type Draft } from '../lib/draft';
+import { pickPhoto } from '../lib/pickPhoto';
+import { supabase } from '../lib/supabase';
+import { FINS, QUIPS, RIDE, ROLES, sentence, VIBE_TAGS, VIBES, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
+import { colors, fonts, TOUCH } from '../theme';
+import { Button, TextButton } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import { Pic } from '../ui/Pic';
+import { Pick, Picks } from '../ui/Picks';
+import { TapStars, type Rating } from '../ui/Stars';
+import { Display, Heading, Small, T } from '../ui/T';
+import { Ask, Field, Frame } from './Frame';
+import { PhotoStep } from './PhotoStep';
+import { useSheet } from './SheetContext';
+
+type Detail = 'ride' | 'waves' | 'fins' | 'size';
+type Form =
+  | { status: 'loading' }
+  | { status: 'missing' }
+  | { status: 'open' | 'posting' | 'failed'; board: Board; draft: Draft; isEdit: boolean };
+
+const MAX_TEXT = 500;
+
+function toggle<Value>(list: Value[], value: Value): Value[] {
+  return list.includes(value) ? list.filter((one) => one !== value) : [...list, value];
+}
+
+export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Rating; failed?: boolean }) {
+  const { auth, user, enter } = useAuth();
+  const { open, close, say, drafts } = useSheet();
+  const [form, setForm] = useState<Form>({ status: 'loading' });
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const draftKey = `${user?.id ?? 'guest'}/${boardId}`;
+
+  const load = async () => {
+    setForm({ status: 'loading' });
+    try {
+      const now = auth.status === 'guest' || auth.status === 'member' ? auth : await enter();
+      if (now.status === 'unreachable') throw new Error('unreachable');
+      const [board, existing] = await Promise.all([
+        getBoard(supabase, boardId),
+        now.status === 'member' ? myOpinion(boardId, now.user.id) : undefined,
+      ]);
+      if (!board) throw new Error('missing');
+      const saved = drafts.get(draftKey) ?? (existing ? draftFrom(existing) : BLANK);
+      setForm({ status: failed ? 'failed' : 'open', board, isEdit: !!existing, draft: rating ? { ...saved, rating } : saved });
+    } catch {
+      setForm({ status: 'missing' });
+    }
+  };
+  useEffect(() => { void load(); }, []);
+
+  if (form.status === 'loading') return <Frame title="One sec">{null}</Frame>;
+  if (form.status === 'missing') return <Frame title="Couldn't load that board" foot={<Button label="Try again" onPress={load} />}><T>Check your connection.</T></Frame>;
+
+  const { board, draft, isEdit } = form;
+  const change = (update: Partial<Draft>) => {
+    const next = { ...draft, ...update };
+    drafts.set(draftKey, next);
+    setForm({ ...form, status: 'open', draft: next });
+  };
+
+  const post = async () => {
+    if (!user) {
+      return open({
+        step: 'sign-in',
+        why: 'post',
+        then: async (member, isNew) => {
+          const memberKey = `${member.id}/${boardId}`;
+          const existing = await myOpinion(boardId, member.id);
+          const merged = existing ? mergeDrafts(draftFrom(existing), draft) : draft;
+          drafts.set(memberKey, merged);
+          drafts.delete(draftKey);
+          try {
+            await postDraft(boardId, merged);
+          } catch {
+            return open({ step: 'rate', boardId, failed: true });
+          }
+          drafts.delete(memberKey);
+          open({ step: 'done', boardId, isNew });
+        },
+      });
+    }
+    setForm({ ...form, status: 'posting' });
+    try {
+      await postDraft(boardId, draft);
+    } catch {
+      return setForm({ ...form, status: 'failed' });
+    }
+    drafts.delete(draftKey);
+    if (!isEdit) return open({ step: 'done', boardId, isNew: false });
+    close();
+    say('Changed your mind. Noted.');
+  };
+
+  if (picked) {
+    return (
+      <PhotoStep
+        board={board}
+        picked={picked}
+        onBack={() => setPicked(null)}
+        onUse={({ uri, ink }) => { setPicked(null); change({ photo: { kind: 'new', uri, ink } }); }}
+      />
+    );
+  }
+
+  const photo = draft.photo.kind === 'saved' ? draft.photo.photo.url : draft.photo.kind === 'new' ? draft.photo.uri : undefined;
+  const dims = describe(parseDims(draft.dims));
+  const section = (key: Detail, label: string, summary: string, body: ReactNode) => (
+    <View style={styles.section}>
+      <Pressable testID={`more-${key}`} role="button" aria-expanded={detail === key} onPress={() => setDetail(detail === key ? null : key)} style={styles.more}>
+        <T>{label}</T>
+        <T color={colors.mid} numberOfLines={1} style={styles.summary}>{summary || (detail === key ? '' : 'Add')}</T>
+      </Pressable>
+      {detail === key && <View style={{ paddingBottom: 20 }}>{body}</View>}
+    </View>
+  );
+
+  return (
+    <Frame
+      head={(
+        <>
+          <Pic board={board} photo={photo ?? board.photo?.url} height={52} />
+          <View style={{ flex: 1 }}>
+            <Display size={26} numberOfLines={1}>{board.name}</Display>
+            <Small>{board.shaper}</Small>
+          </View>
+          {!isEdit && <TextButton size={14} onPress={() => open({ step: 'find' })}>Change</TextButton>}
+        </>
+      )}
+      foot={(
+        <>
+          {form.status === 'failed' && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>That didn't go through. Have another go.</Small>}
+          <Button
+            testID="post"
+            label={form.status === 'posting' ? 'Posting' : isEdit ? 'Save changes' : 'Post it'}
+            disabled={!draft.rating || form.status === 'posting'}
+            onPress={post}
+          />
+        </>
+      )}
+    >
+      <Ask first>
+        <TapStars rating={draft.rating} size={46} box={60} onRate={(stars) => change({ rating: stars })} />
+        <T color={colors.mid} aria-live="polite">{QUIPS[draft.rating ?? 0]}</T>
+      </Ask>
+
+      <Ask title="Would you buy it again?">
+        <View style={styles.pair}>
+          <Pick grow testID="buy-yes" label="Take my money" on={draft.buyAgain === true} onPress={() => change({ buyAgain: draft.buyAgain === true ? undefined : true })} />
+          <Pick grow testID="buy-no" label="Flogged it" on={draft.buyAgain === false} onPress={() => change({ buyAgain: draft.buyAgain === false ? undefined : false })} />
+        </View>
+      </Ask>
+
+      <Ask title="Go on then">
+        <TextInput
+          testID="opinion-text"
+          aria-label="Your opinion"
+          multiline
+          maxLength={MAX_TEXT}
+          value={draft.text}
+          onChangeText={(text) => change({ text })}
+          placeholder="Blame the board. Blame the tide. Blame the bloke who snaked you."
+          placeholderTextColor={colors.mid}
+          style={styles.text}
+        />
+        {photo ? (
+          <View style={styles.photo}>
+            <Pic board={board} photo={photo} height={96} />
+            <T style={{ flex: 1 }}>Your photo</T>
+            <TextButton onPress={() => change({ photo: { kind: 'removed' } })}>Remove</TextButton>
+          </View>
+        ) : canCutOut && (
+          <Pressable testID="add-photo" role="button" onPress={async () => setPicked(await pickPhoto())} style={styles.addPhoto}>
+            <Icon name="camera" size={20} />
+            <T weight="medium">Add a photo</T>
+          </Pressable>
+        )}
+      </Ask>
+
+      <Ask title="What is it, really?">
+        <Picks options={VIBE_TAGS} picked={draft.vibe ? [draft.vibe] : []} onPick={(vibe) => change({ vibe: draft.vibe === vibe ? undefined : vibe })} />
+        {draft.vibe && <Small style={{ marginTop: 12 }}>{VIBES[draft.vibe]}</Small>}
+      </Ask>
+
+      <Ask>
+        <Heading style={{ marginBottom: 10 }}>For the nerds</Heading>
+        {section('ride', 'How it rides', RIDE.filter(({ key }) => draft.ride[key]).map(({ key, name }) => `${name} ${draft.ride[key]}`).join(', '),
+          RIDE.map(({ key, name, low, high }) => (
+            <View key={key} style={{ marginTop: 10 }}>
+              <T>{name}</T>
+              <OneToTen
+                name={name}
+                value={draft.ride[key]}
+                onPick={(value) => {
+                  const { [key]: before, ...rest } = draft.ride;
+                  change({ ride: before === value ? rest : { ...rest, [key]: value } });
+                }}
+              />
+              <View style={styles.ends}><Small>{low}</Small><Small>{high}</Small></View>
+            </View>
+          )))}
+        {section('waves', 'Waves', [...draft.waveSizes, ...draft.waveQualities].map(sentence).join(', '), (
+          <>
+            <Small>Size</Small>
+            <Picks options={WAVE_SIZES} picked={draft.waveSizes} onPick={(size) => change({ waveSizes: toggle(draft.waveSizes, size) })} />
+            <Small style={{ marginTop: 16 }}>Quality</Small>
+            <Picks options={WAVE_QUALITIES} picked={draft.waveQualities} onPick={(quality) => change({ waveQualities: toggle(draft.waveQualities, quality) })} />
+          </>
+        ))}
+        {section('fins', 'Fins and job', [...draft.fins, ...draft.roles].map(sentence).join(', '), (
+          <>
+            <Small>Fins</Small>
+            <Picks options={FINS} picked={draft.fins} onPick={(fin) => change({ fins: toggle(draft.fins, fin) })} />
+            <Small style={{ marginTop: 16 }}>Its job in your quiver</Small>
+            <Picks options={ROLES} picked={draft.roles} onPick={(role) => change({ roles: toggle(draft.roles, role) })} />
+          </>
+        ))}
+        {section('size', 'Your size of it', dims, (
+          <>
+            {board.stockSizes && (
+              <Picks
+                options={board.stockSizes.map((size) => describe(asDims(size)))}
+                picked={[dims]}
+                onPick={(size) => change({ dims: size.replaceAll('×', 'x').replace(' · ', ', ') })}
+                label={(size) => size.split(' × ')[0]}
+              />
+            )}
+            <Small style={{ marginTop: 16, marginBottom: 6 }}>{board.stockSizes ? 'Custom? Copy it off the stringer' : 'Copy it off the stringer'}</Small>
+            <Field testID="dims" aria-label="Your size" value={draft.dims} onChangeText={(text) => change({ dims: text })} placeholder={`${feet(70)} x 20 1/4 x 2 5/8, 33.8 L`} />
+            {dims !== '' && <Small style={{ marginTop: 8 }}>Got it: {dims}</Small>}
+          </>
+        ))}
+      </Ask>
+    </Frame>
+  );
+}
+
+function OneToTen({ name, value, onPick }: { name: string; value?: number; onPick: (value: number) => void }) {
+  return (
+    <View style={styles.scale}>
+      <View style={styles.line} />
+      {Array.from({ length: 10 }, (_, index) => index + 1).map((step) => (
+        <Pressable key={step} testID={`${name}-${step}`} role="button" aria-label={`${name} ${step} of 10`} onPress={() => onPick(step)} style={styles.step}>
+          <View style={[styles.dot, value === step && styles.dotOn]} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pair: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  text: { marginTop: 12, minHeight: 84, borderRadius: 12, backgroundColor: colors.well, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, fontFamily: fonts.regular, fontSize: 17, color: colors.ink, textAlignVertical: 'top' },
+  photo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
+  addPhoto: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', marginTop: 12, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line },
+  section: { borderTopWidth: 1, borderTopColor: colors.line },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  summary: { flex: 1, textAlign: 'right' },
+  ends: { flexDirection: 'row', justifyContent: 'space-between' },
+  scale: { flexDirection: 'row', marginVertical: 4 },
+  line: { position: 'absolute', left: 0, right: 0, top: TOUCH / 2 - 1, height: 1.5, backgroundColor: colors.ink },
+  step: { flex: 1, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink },
+  dotOn: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.red },
+});

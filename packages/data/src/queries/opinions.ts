@@ -1,6 +1,6 @@
 import type { Client } from '../client.ts';
 import type { Opinion, SubmitOpinionInput } from '../types.ts';
-import { imageUrls } from './images.ts';
+import { opinionPhotos, removePhoto } from './images.ts';
 
 interface OpinionRow {
   id: string;
@@ -27,7 +27,7 @@ export async function getOpinions(
     order: 'created_at.desc',
     limit: options.limit,
   });
-  const images = await imageUrls(client, 'opinion', rows.map(({ id }) => id));
+  const photos = await opinionPhotos(client, rows.map(({ id }) => id));
 
   return rows.map((row) => {
     const tags: Record<string, string[]> = {};
@@ -46,7 +46,7 @@ export async function getOpinions(
       upvotes: votes?.upvotes ?? 0,
       downvotes: votes?.downvotes ?? 0,
       createdAt: row.created_at,
-      images: images.get(row.id) ?? [],
+      photo: photos.get(row.id),
     };
   });
 }
@@ -60,10 +60,20 @@ export function submitOpinion(client: Client, input: SubmitOpinionInput): Promis
   });
 }
 
-export function voteOnOpinion(client: Client, userId: string, opinionId: string, vote: 1 | -1): Promise<void> {
+export function voteOnOpinion(client: Client, userId: string, opinionId: string, vote: 1 | -1 | 0): Promise<void> {
+  if (vote === 0) return client.delete('opinion_votes', { opinion_id: `eq.${opinionId}`, user_id: `eq.${userId}` });
   return client.upsert('opinion_votes', { opinion_id: opinionId, user_id: userId, vote }, { onConflict: 'opinion_id,user_id' });
 }
 
-export function deleteOpinion(client: Client, opinionId: string): Promise<void> {
-  return client.delete('opinions', { id: `eq.${opinionId}` });
+export async function getVotes(client: Client, userId: string, opinionIds: string[]): Promise<Record<string, 1 | -1>> {
+  if (opinionIds.length === 0) return {};
+  const rows = await client.select<{ opinion_id: string; vote: 1 | -1 }>('opinion_votes', {
+    select: 'opinion_id,vote', user_id: `eq.${userId}`, opinion_id: `in.(${opinionIds.join(',')})`,
+  });
+  return Object.fromEntries(rows.map(({ opinion_id, vote }) => [opinion_id, vote]));
+}
+
+export async function deleteOpinion(client: Client, opinionId: string): Promise<void> {
+  await removePhoto(client, opinionId);
+  await client.delete('opinions', { id: `eq.${opinionId}` });
 }

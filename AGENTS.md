@@ -2,9 +2,8 @@
 
 Community-owned surfboard opinions. Shapers say every board "paddles like a log and turns like a shortie"; Glidr is where surfers say what boards actually ride like.
 
-- `apps/web`: Vite, React 19, Tailwind v4 landing page.
-- `apps/mobile`: Expo and React Native app.
-- `packages/data`: types, queries, our own Supabase client, migrations, the waitlist function and the simulation. Every read and write goes through here.
+- `apps/mobile`: the Expo app. The same screens are the iPhone app and glidr.surf.
+- `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
 
 ## Work
@@ -46,20 +45,20 @@ App releases: from `apps/mobile`, `eas build --platform ios --profile preview` m
 - `seed.sql` truncates every table. Production holds real opinions: never seed it.
 - Older app builds still write to `user_identities` when someone signs up. Keep the table until those builds have expired.
 - Import the catalogue (`pnpm --filter @glidr/data catalogue`) into production only once testers have a build newer than 1.0.0 (5), which breaks on that many boards.
-- When deleting an account, remove avatar files before the login. Afterwards nobody has permission to.
-- The rate flow edits your existing opinion. If that lookup fails, never open a blank form: posting it would wipe the old one.
+- When deleting an account, remove photo files before the login. Afterwards nobody has permission to.
+- Rating a board again edits your existing opinion. If that lookup fails, never open a blank form: posting it would wipe the old one. A guest's draft is merged into what they said before.
+- Expo caches the backend address in builds. `ship.sh` builds with `--clear` for that reason.
 - In a journey, wait on what the screen shows. Polling the database starves the event loop and stalls uploads.
 
 ## Design
 
-Risograph zine, calibrated. Bold bordered blocks (2.5px ink border, hard offset shadow, filled accent) for highlights and actions, at most two per screen. Calm cards (`surfaceCard`, thin `borderSoft` border, 4px radius, no shadow) for anything you read.
+Two things carry it: board photos cut out and stood on a rack, and one loud poster per page in red, blue or yellow. Everything else is calm paper with thin lines.
 
-- Build from `BoldBlock`, `Card` and `Button`. Android cannot draw hard offset shadows, so `BoldBlock` puts an ink `View` behind the content.
-- Fonts: Bebas Neue for display, DM Sans for body, DM Mono for mono. Nothing readable below 15px; tiny uppercase is for labels only.
-- Board photos in full colour, `object-position: top` to show the nose. No photo: an accent block with the board's initial and type.
-- Never hardcode bar heights, insets or tap targets. Use `useSafeAreaInsets()`, keep targets at least 48dp, and check a simulator screenshot before shipping.
-- Web: one viewport with no scroll from `lg:` up, scrollable below.
-
-## Voice
-
-Dry, warm, self-aware. British pub humour meets surf culture, with real lingo: kook, corelord, grom, froth. Understate it; never preachy, never product-speak. They are opinions, not ratings. A "magic board" is one rated 5/5.
+- `src/theme.ts` holds colours and fonts. Bebas Neue for names and numbers, DM Sans for everything you read. Nothing below 14px except the bar and chart labels.
+- `useLayout()` says whether there is room for the laptop layout and how much space the bar needs. Never hardcode insets.
+- Every tap target is at least 44pt. No emoji: icons come from Phosphor and live in `src/ui/Icon.tsx`.
+- Rating, comparing, signing in and settings are steps of one sheet (`src/sheet`). Ask for the sign-in last, then carry on with what the surfer tapped: use `asMember`.
+- A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
+- `src/lib/cutout` lifts the board out of a photo: Apple's Vision on iPhone (`modules/board-cutout`), U²-Net in the browser (`cutout.web.ts`). Keep their shape checks the same.
+- After a write call `refreshScreens()`, and every open screen reloads.
+- Check both a phone and a laptop width before shipping.

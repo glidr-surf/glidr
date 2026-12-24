@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import {
-  Client, createProfile, deleteAccount, deleteOpinion, getBoards, getLandingStats, getOpinions, getProfile, getShaper,
-  isUsernameAvailable, submitBoard, submitOpinion, submitShaper, updateProfile, uploadImage, voteOnOpinion,
+  Client, createProfile, deleteAccount, deleteOpinion, getBoard, getBoards, getOpinions, getProfile, getShaper,
+  isUsernameAvailable, savePhoto, submitBoard, submitOpinion, submitShaper, updateProfile, voteOnOpinion,
 } from '../src/index.ts';
 
 const { STAGING_URL, STAGING_KEY, STAGING_SERVICE_KEY } = process.env as Record<string, string>;
@@ -21,8 +21,9 @@ async function signIn(): Promise<{ id: string; client: Client }> {
 it('a surfer signs up, posts, meets a forger, and leaves without a trace', async () => {
   const [surfer, forger] = [await signIn(), await signIn()];
   const username = `Surfer_${surfer.id.slice(0, 8)}`;
-  const setAvatar = (by: typeof surfer, ownerId: string) =>
-    uploadImage(by.client, { ownerType: 'profile', ownerId, file: new Blob(['x'], { type: 'image/jpeg' }), ext: 'jpg', contentType: 'image/jpeg' });
+  const addPhoto = (by: typeof surfer, opinionId: string) =>
+    savePhoto(by.client, opinionId, { file: new Blob(['x'], { type: 'image/png' }), ink: 'blue' });
+  let photoFolder = '';
 
   try {
     await createProfile(surfer.client, { id: surfer.id, username });
@@ -32,13 +33,7 @@ it('a surfer signs up, posts, meets a forger, and leaves without a trace', async
     await createProfile(forger.client, { id: forger.id, username: `${username}_b` });
     await updateProfile(surfer.client, surfer.id, { height: `6'2"` });
 
-    await expect(setAvatar(forger, surfer.id)).rejects.toMatchObject({ status: 400 });
-    expect(await admin.listFiles(`profile/${surfer.id}`)).toEqual([]);
-    await setAvatar(surfer, surfer.id);
-    await setAvatar(surfer, surfer.id);
-    const profile = await getProfile(forger.client, surfer.id);
-    expect(profile).toMatchObject({ username, height: `6'2"` });
-    expect((await fetch(profile!.avatarUrl!)).status).toBe(200);
+    expect(await getProfile(forger.client, surfer.id)).toMatchObject({ username, height: `6'2"` });
 
     const [board] = await getBoards(surfer.client, { limit: 1 });
     expect((await getBoards(surfer.client, { search: `${board.shaper} ${board.name}` })).map(({ id }) => id)).toContain(board.id);
@@ -51,14 +46,20 @@ it('a surfer signs up, posts, meets a forger, and leaves without a trace', async
     await voteOnOpinion(forger.client, forger.id, opinionId, 1);
     const [opinion] = await getOpinions(new Client(STAGING_URL, STAGING_KEY), { boardId: board.id, userId: surfer.id });
     expect(opinion).toMatchObject({ id: opinionId, text: '100% "magic"', scores: { overall_rating: 5, buy_again: 1 }, tags: { fin_setup: ['2+1'] }, upvotes: 1 });
+    photoFolder = `opinion/${opinionId}`;
+    await expect(addPhoto(forger, opinionId)).rejects.toBeTruthy();
+    await addPhoto(surfer, opinionId);
+    await addPhoto(surfer, opinionId);
     await deleteOpinion(forger.client, opinionId);
-    expect(await getOpinions(surfer.client, { userId: surfer.id })).toHaveLength(1);
-    expect((await getLandingStats(surfer.client)).totalOpinions).toBeGreaterThan(0);
+    const [{ photo }] = await getOpinions(surfer.client, { userId: surfer.id });
+    expect(photo?.ink).toBe('blue');
+    expect((await fetch(photo!.url)).status).toBe(200);
+    expect((await getBoard(surfer.client, board.id))?.photo).toBeTruthy();
   } finally {
     for (const { client, id } of [surfer, forger]) await deleteAccount(client, id);
   }
 
   expect(await getProfile(admin, surfer.id)).toBeNull();
-  expect(await admin.listFiles(`profile/${surfer.id}`)).toEqual([]);
+  expect(await admin.listFiles(photoFolder)).not.toContainEqual(expect.stringContaining('.png'));
   await expect(admin.request(`/auth/v1/admin/users/${surfer.id}`, { method: 'GET' })).rejects.toMatchObject({ status: 404 });
 });

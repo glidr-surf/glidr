@@ -6,7 +6,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-jest.mock('../../src/components/BrandIntro', () => ({ BrandIntro: () => null }));
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
@@ -20,9 +19,10 @@ jest.mock('expo-haptics', () => ({
 }));
 
 jest.mock('expo-image-picker', () => ({
-  launchImageLibraryAsync: jest.fn().mockResolvedValue({
-    canceled: false, assets: [{ uri: 'file:///fixture.jpg', width: 100, height: 100 }],
-  }),
-  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
-  MediaTypeOptions: { Images: 'Images' },
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///board.jpg' }] })),
+}));
+
+jest.mock('../../src/lib/cutout', () => ({
+  canCutOut: true,
+  cutOut: jest.fn(async () => ({ ok: true, uri: 'data:image/png;base64,iVBORw0KGgo=', ink: 'yellow' })),
 }));

@@ -45,28 +45,21 @@ git push --quiet origin HEAD:main || stop "someone else shipped first. Run pnpm 
 
 step "Updating production"
 supabase db push "${SUPABASE[@]}" --remote="$PRODUCTION" --yes >/dev/null
-live="$work/live"
-mkdir -p "$live/supabase"
-cp packages/data/supabase/config.toml "$live/supabase"
-supabase functions download waitlist-signup --remote="$PRODUCTION" --workdir "$live" >/dev/null 2>&1 || true
-if ! diff -rq "$live/supabase/functions/waitlist-signup" packages/data/supabase/functions/waitlist-signup >/dev/null 2>&1; then
-  supabase functions deploy waitlist-signup --remote="$PRODUCTION" "${SUPABASE[@]}" --yes >/dev/null
-fi
 
 step "Publishing glidr.surf"
-pnpm --filter @glidr/web build
 site="$work/site"
-mkdir "$site"
-cp -R apps/web/dist/. "$site"
+pnpm --filter @glidr/mobile build --clear --output-dir "$site" >/dev/null
+bundle="$(cd "$site" && ls _expo/static/js/web/entry-*.js)"
+grep -q "$PRODUCTION.supabase.co" "$site/$bundle" || stop "the website was built against the wrong backend"
+node scripts/pages.mts "$site" "https://$PRODUCTION.supabase.co" "$(jq -er .build.production.env.EXPO_PUBLIC_SUPABASE_ANON_KEY apps/mobile/eas.json)"
 touch "$site/.nojekyll"
 git -C "$site" init --quiet --initial-branch site
-git -C "$site" add --all
+git -C "$site" add --all --force
 git -C "$site" commit --quiet --message "Publish $(git rev-parse --short HEAD)"
 git -C "$site" push --quiet --force "$(git remote get-url origin)" site
 
-asset="$(grep -oE '/assets/index-[^"]+\.js' apps/web/dist/index.html)"
 for _ in $(seq 60); do
-  curl -fsS "https://glidr.surf/?$(date +%s)" | grep -q "$asset" && { echo "Live: https://glidr.surf"; exit 0; }
+  curl -fsS "https://glidr.surf/?$(date +%s)" | grep -q "$bundle" && { echo "Live: https://glidr.surf"; exit 0; }
   sleep 5
 done
 stop "main and production are updated, but glidr.surf still serves the old site"

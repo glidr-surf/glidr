@@ -1,0 +1,35 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { Client, getBoards, getShapers, type Board } from '../packages/data/dist/index.js';
+
+const PAGE = 1000;
+const [site, url, key] = process.argv.slice(2);
+const client = new Client(url, key);
+const shell = readFileSync(path.join(site, 'index.html'), 'utf8');
+
+const escape = (text: string) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+
+function write(route: string, title: string, description: string) {
+  const file = path.join(site, `${route}.html`);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, shell
+    .replace(/<title>[^<]*/, `<title>${escape(title)} | Glidr`)
+    .replace(/(og:title" content=")[^"]*/, `$1${escape(title)}`)
+    .replace(/((?:name="|og:)description" content=")[^"]*/g, `$1${escape(description)}`));
+}
+
+function describe({ name, shaper, rating, opinionCount }: Board): string {
+  if (opinionCount === 0) return `Ridden the ${name} by ${shaper}? Be the first to say what it actually rides like.`;
+  const from = opinionCount === 1 ? 'one surfer' : `${opinionCount} surfers`;
+  return `${rating.toFixed(1)} out of 5 from ${from}. What the ${name} by ${shaper} actually rides like.`;
+}
+
+const boards: Board[] = [];
+for (let offset = 0; offset === boards.length; offset += PAGE) boards.push(...await getBoards(client, { sort: 'length', offset, limit: PAGE }));
+const shapers = await getShapers(client);
+
+for (const board of boards) write(`board/${board.id}`, `${board.name} by ${board.shaper}`, describe(board));
+for (const { id, name, boardCount } of shapers) write(`shaper/${id}`, name, `${boardCount} boards by ${name}, and what surfers say they actually ride like.`);
+write('shapers', 'Shapers', `${shapers.length} shapers and what their boards actually ride like.`);
+writeFileSync(path.join(site, '404.html'), shell);
+console.log(`${boards.length} boards, ${shapers.length} shapers`);

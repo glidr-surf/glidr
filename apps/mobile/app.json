@@ -7,7 +7,8 @@
     "scheme": "glidr",
     "platforms": [
       "ios",
-      "android"
+      "android",
+      "web"
     ],
     "icon": "./assets/icon.png",
     "splash": {
@@ -51,6 +52,10 @@
         "projectId": "8b8d3596-36f3-4c97-8013-26919140e55e"
       }
     },
-    "owner": "nud3l"
+    "owner": "nud3l",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
   }
 }

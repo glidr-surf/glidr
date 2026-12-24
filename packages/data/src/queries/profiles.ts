@@ -1,9 +1,8 @@
 import { sameNameAnyCase, type Client } from '../client.ts';
 import type { CreateProfileInput, User } from '../types.ts';
-import { imageUrls } from './images.ts';
 
 export async function getProfile(client: Client, userId: string): Promise<User | null> {
-  const [[profile], [stats], avatars] = await Promise.all([
+  const [[profile], [stats]] = await Promise.all([
     client.select<{ id: string; username: string; height: string | null; weight: string | null; created_at: string }>('profiles', {
       select: 'id,username,height,weight,created_at',
       id: `eq.${userId}`,
@@ -12,7 +11,6 @@ export async function getProfile(client: Client, userId: string): Promise<User |
       select: 'opinion_count,magic_board_count,followers_count,following_count',
       user_id: `eq.${userId}`,
     }),
-    imageUrls(client, 'profile', [userId]),
   ]);
   if (!profile) return null;
 
@@ -22,7 +20,6 @@ export async function getProfile(client: Client, userId: string): Promise<User |
     height: profile.height ?? undefined,
     weight: profile.weight ?? undefined,
     createdAt: profile.created_at,
-    avatarUrl: avatars.get(userId)?.[0],
     opinionCount: stats?.opinion_count ?? 0,
     magicBoardCount: stats?.magic_board_count ?? 0,
     followersCount: stats?.followers_count ?? 0,
