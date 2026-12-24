@@ -117,6 +117,14 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					A00000000000000000000005 = {
+						ProvisioningStyle = Automatic;
+					};
+					B00000000000000000000005 = {
+						TestTargetID = A00000000000000000000005;
+					};
+				};
 			};
 			buildConfigurationList = A00000000000000000000010 /* Build configuration list for PBXProject "Glidr" */;
 			developmentRegion = en;

@@ -1,11 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Client, getBoards, getShapers, type Board } from '../packages/data/dist/index.js';
 
 const PAGE = 1000;
 const [site, url, key] = process.argv.slice(2);
 const client = new Client(url, key);
-const shell = readFileSync(path.join(site, 'index.html'), 'utf8');
+const fonts = globSync('assets/**/*.ttf', { cwd: site });
+const shell = readFileSync(path.join(site, 'index.html'), 'utf8')
+  .replace('</head>', `${fonts.map((font) => `  <link rel="preload" as="font" type="font/ttf" crossorigin href="/${font}">\n`).join('')}  <link rel="preconnect" crossorigin href="${url}">\n</head>`);
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
@@ -31,5 +33,5 @@ const shapers = await getShapers(client);
 for (const board of boards) write(`board/${board.id}`, `${board.name} by ${board.shaper}`, describe(board));
 for (const { id, name, boardCount } of shapers) write(`shaper/${id}`, name, `${boardCount} boards by ${name}, and what surfers say they actually ride like.`);
 write('shapers', 'Shapers', `${shapers.length} shapers and what their boards actually ride like.`);
-writeFileSync(path.join(site, '404.html'), shell);
+for (const page of ['index.html', '404.html']) writeFileSync(path.join(site, page), shell);
 console.log(`${boards.length} boards, ${shapers.length} shapers`);
