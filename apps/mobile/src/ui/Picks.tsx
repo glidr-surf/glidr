@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, TOUCH } from '../theme';
+import { colors, TOUCH, radius, stroke } from '../theme';
 import { sentence } from '../lib/words';
 import { T } from './T';
 
 export function Pick({ label, on, onPress, grow, testID }: { label: string; on: boolean; onPress: () => void; grow?: boolean; testID?: string }) {
   return (
     <Pressable testID={testID} role="button" aria-pressed={on} onPress={onPress} style={[styles.pick, on && styles.on, grow && styles.grow]}>
-      <T size={16} weight="medium" color={on ? colors.paper : colors.ink}>{label}</T>
+      <T size="body" weight="medium" color={on ? colors.paper : colors.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -25,7 +25,7 @@ export function Picks<Value extends string>({ options, picked, onPick, label = s
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  pick: { minHeight: TOUCH, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  pick: { minHeight: TOUCH, paddingHorizontal: 16, borderRadius: radius.round, borderWidth: stroke.ink, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: colors.ink, borderColor: colors.ink },
   grow: { flex: 1, minHeight: 48 },
 });

@@ -15,7 +15,7 @@ struct Watch: View {
               .aspectRatio(16 / 9, contentMode: .fit)
               .frame(minHeight: 200)
               .background(Color.ink)
-              .clipShape(.rect(cornerRadius: 8))
+              .clipShape(.rect(cornerRadius: .wellRadius))
               .accessibilityIdentifier("player-\(video.id)")
           } else {
             Button { playing = video.id } label: { film(video) }
@@ -32,9 +32,9 @@ struct Watch: View {
     HStack(spacing: 16) {
       AsyncImage(url: video.thumbnail) { $0.resizable().scaledToFill() } placeholder: { Color.well }
         .frame(width: 160, height: 90)
-        .clipShape(.rect(cornerRadius: 8))
+        .clipShape(.rect(cornerRadius: .wellRadius))
         .overlay(alignment: .bottomLeading) {
-          Image(systemName: "play.fill").font(.system(size: 15)).foregroundStyle(Color.paper)
+          Icon(.playFull, size: .s).foregroundStyle(Color.paper)
             .frame(width: 40, height: 40).background(Color.ink, in: .circle).padding(8)
         }
       VStack(alignment: .leading, spacing: 2) {

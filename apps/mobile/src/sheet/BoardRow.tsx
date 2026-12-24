@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Board } from '@glidr/data';
-import { colors } from '../theme';
+import { colors, stroke } from '../theme';
 import { Pic } from '../ui/Pic';
 import { Small, T } from '../ui/T';
 
@@ -19,6 +19,6 @@ export function BoardRow({ board, onPress, end }: { board: Board; onPress?: () =
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, borderTopWidth: 1, borderTopColor: colors.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, borderTopWidth: stroke.rule, borderTopColor: colors.line },
   pic: { width: 28, alignItems: 'center' },
 });

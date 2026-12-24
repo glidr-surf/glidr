@@ -5,10 +5,10 @@ struct MeForm: View {
   let nameLabel: String
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: 12) {
       Field(nameLabel, text: $surfer.username).textInputAutocapitalization(.never).accessibilityIdentifier("my-name")
       if let problem = surfer.problem { Text(problem).font(.small).foregroundStyle(Color.surfRed) }
-      HStack(spacing: 10) {
+      HStack(spacing: 12) {
         Field("Height", text: $surfer.height, prompt: "5'10\" or 178 cm").accessibilityIdentifier("my-height")
         Field("Weight", text: $surfer.weight, prompt: "165 lbs or 75 kg").accessibilityIdentifier("my-weight")
       }

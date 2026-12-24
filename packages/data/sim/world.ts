@@ -8,6 +8,7 @@ export type Fault = 'request lost' | 'reply lost';
 
 export class World {
   readonly anon: Client;
+  readonly catalogue: Client;
   private readonly admin: Client;
   private readonly platform: Platform;
   private readsToDrop = 0;
@@ -17,6 +18,7 @@ export class World {
     this.platform = platform;
     const direct: typeof fetch = (input, init) => platform.handle(new Request(input, init));
     this.anon = new Client(ORIGIN, ANON_KEY, { fetch: this.network });
+    this.catalogue = new Client(ORIGIN, SERVICE_KEY, { fetch: this.network });
     this.admin = new Client(ORIGIN, SERVICE_KEY, { fetch: direct });
   }
 

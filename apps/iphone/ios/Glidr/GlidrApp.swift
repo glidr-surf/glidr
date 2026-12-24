@@ -25,13 +25,9 @@ struct RootView: View {
   var body: some View {
     @Bindable var app = app
     TabView(selection: $tab) {
-      SwiftUI.Tab("Boards", systemImage: "surfboard.fill", value: .boards) {
-        Pages(path: $boards) { BoardsScreen() }
-      }
-      SwiftUI.Tab("Rate", systemImage: "star.fill", value: .rate) { Color.paper.ignoresSafeArea() }
-      SwiftUI.Tab("Your rack", systemImage: "person.fill", value: .you) {
-        Pages(path: $mine) { YouScreen() }
-      }
+      SwiftUI.Tab(value: .boards) { Pages(path: $boards) { BoardsScreen() } } label: { Label("Boards", image: tab == .boards ? .boardFull : .board) }
+      SwiftUI.Tab(value: .rate) { Color.paper.ignoresSafeArea() } label: { Label("Rate", image: .star) }
+      SwiftUI.Tab(value: .you) { Pages(path: $mine) { YouScreen() } } label: { Label("Your rack", image: tab == .you ? .userFull : .user) }
     }
     .onChange(of: tab) { before, now in
       guard now == .rate else { return }

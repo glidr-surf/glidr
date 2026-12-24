@@ -11,8 +11,11 @@ struct BoardsScreen: View {
   @State private var status = Status.loading
   @State private var shapers: [Shaper] = []
   @State private var pair: [Board] = []
+  @State private var home: HomePage?
+  @State private var seed = UUID().uuidString
 
   private var typed: String { query.text.trimmingCharacters(in: .whitespaces) }
+  private var showsFeed: Bool { typed.isEmpty && query.type == nil }
   private var makers: [Shaper] { typed.isEmpty ? [] : shapers.filter { $0.name.localizedStandardContains(typed) } }
   private var versus: [String]? {
     typed.wholeMatch(of: /(.+?)\s+(?:vs?\.?|or)\s+(.+)/.ignoresCase()).map { [String($0.1), String($0.2)] }
@@ -22,13 +25,15 @@ struct BoardsScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         if app.member == .guest && typed.isEmpty {
-          Headline("It's the board,\nsilly.", size: 58)
+          Headline("It's the board,\nsilly.")
           Text("What boards actually ride like, from the people riding them.").font(.copy).padding(.top, 8).padding(.bottom, 12)
         }
         kinds
+        if showsFeed, let home { HomeFeed(home: home) { seed = UUID().uuidString } }
+        if versus == nil { order }
         if pair.count == 2 {
           row(.compare(pair[0].id, pair[1].id)) {
-            HStack(spacing: 6) { ForEach(pair) { BoardPicture($0, height: 60) } }.padding(.vertical, 12)
+            HStack(spacing: 8) { ForEach(pair) { BoardPicture($0, height: 60) } }.padding(.vertical, 12)
             Text("Compare \(pair[0].name) and \(pair[1].name)").font(.copyBold)
             Spacer()
           }
@@ -43,7 +48,7 @@ struct BoardsScreen: View {
             Text(plural(maker.stats?.boardCount ?? 0, "board")).font(.copy).foregroundStyle(Color.mid)
           }
         }
-        Rack(slots: versus == nil ? boards.map { .init(board: $0) } : [], onEnd: more).padding(.top, 28)
+        Rack(slots: versus == nil ? boards.map { .init(board: $0) } : [], onEnd: more).padding(.top, 16)
         footer
       }
       .padding(.horizontal, 20)
@@ -52,28 +57,38 @@ struct BoardsScreen: View {
     .background(Color.paper.ignoresSafeArea())
     .searchable(text: $query.text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Board or shaper")
     .autocorrectionDisabled()
-    .onChange(of: query) { position.scrollTo(edge: .top) }
+    .onChange(of: [query.text, query.type?.rawValue]) { position.scrollTo(edge: .top) }
     .onChange(of: typed.isEmpty) { if !typed.isEmpty { query.type = nil } }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .principal) { Text("GLIDR").font(.display(30)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader) }
-      ToolbarItem(placement: .topBarTrailing) {
-        Menu {
-          Picker("Order", selection: $query.order) { ForEach(BoardOrder.allCases, id: \.self) { Text($0.label) } }
-        } label: { Label("Order", systemImage: "arrow.up.arrow.down") }
-      }
+      ToolbarItem(placement: .principal) { Image(.logo).resizable().scaledToFit().frame(height: 26).foregroundStyle(Color.ink).accessibilityLabel("Glidr").accessibilityAddTraits(.isHeader) }
     }
-    .refreshable { await search() }
+    .refreshable { seed = UUID().uuidString; await search() }
     .task(id: Query(text: typed, type: query.type, order: query.order, changes: app.changes)) {
       if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
       if !Task.isCancelled { await search() }
     }
+    .task(id: "\(seed) \(app.changes)") { if let page = try? await Glidr.home(seed: seed) { withAnimation { home = page } } }
     .task { shapers = (try? await Glidr.shapers()) ?? [] }
+  }
+
+  private var order: some View {
+    HStack {
+      if showsFeed { Heading("Every board") }
+      Spacer()
+      Menu {
+        Picker("Order", selection: $query.order) { ForEach(BoardOrder.allCases, id: \.self) { Text($0.label) } }
+      } label: {
+        Text(query.order.label).underline().font(.small).foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(.rect)
+      }
+      .accessibilityIdentifier("order")
+    }
+    .padding(.top, 12)
   }
 
   private var kinds: some View {
     ScrollView(.horizontal) {
-      HStack(spacing: 22) {
+      HStack(spacing: 20) {
         kind("All", nil)
         ForEach(BoardKind.allCases, id: \.self) { kind($0.rawValue.asSentence, $0) }
         Color.line.frame(width: 1, height: 24)

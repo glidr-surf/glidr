@@ -29,7 +29,7 @@ struct BoardPicture: View {
           .stroke(Color.ink, style: .init(lineWidth: max(1, height / 120), lineJoin: .round))
           .overlay { Stringer(notch: kind.shape.notch).stroke(Color.ink, lineWidth: max(0.8, height / 200)) }
           .aspectRatio(BoardShape.ratio(kind, length, width), contentMode: .fit)
-          .padding(1)
+          .padding(2)
       }
     }
     .frame(height: height)
@@ -103,16 +103,17 @@ private struct Stringer: Shape {
 
 struct RemoteImage: View {
   let url: URL
+  let placeholder: CGFloat
   @State private var image: UIImage?
 
-  init(url: URL) {
-    self.url = url
+  init(url: URL, placeholder: CGFloat = 0.29) {
+    (self.url, self.placeholder) = (url, placeholder)
     _image = State(initialValue: ImageStore.cached(url))
   }
 
   var body: some View {
     ZStack {
-      if let image { Image(uiImage: image).resizable() } else { Color.clear.aspectRatio(0.29, contentMode: .fit) }
+      if let image { Image(uiImage: image).resizable() } else { Color.clear.aspectRatio(placeholder, contentMode: .fit) }
     }
     .task(id: url) { if image == nil || ImageStore.cached(url) == nil { image = await ImageStore.load(url) } }
   }

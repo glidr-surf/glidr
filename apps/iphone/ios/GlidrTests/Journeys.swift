@@ -108,6 +108,21 @@ final class Journeys: XCTestCase {
     XCTAssertFalse(review.exists)
   }
 
+  func testHomeChangesAndOpensABoard() {
+    let highlight = find("highlight")
+    XCTAssertTrue(highlight.waitForExistence(timeout: 15))
+    let before = highlight.label
+    for _ in 0..<5 where find("highlight").label == before {
+      tap("shuffle")
+      _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: find("highlight"))], timeout: 3)
+    }
+    XCTAssertNotEqual(find("highlight").label, before)
+    see("Latest from the lineup")
+    app.swipeDown(velocity: .fast)
+    tap("highlight")
+    XCTAssertTrue(app.buttons["compare"].waitForExistence(timeout: 10))
+  }
+
   func testComparesByTyping() {
     let search = app.searchFields.firstMatch
     XCTAssertTrue(search.waitForExistence(timeout: 10))
@@ -134,6 +149,7 @@ final class Journeys: XCTestCase {
 
   private func openHypto() {
     app.tabBars.buttons["Boards"].tap()
+    if !app.descendants(matching: .any).matching(identifier: "board-\(hypto)").firstMatch.exists { tap("type-Short") }
     tap("board-\(hypto)")
     XCTAssertTrue(app.buttons["compare"].waitForExistence(timeout: 10))
   }

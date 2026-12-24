@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import type { Board, Ink } from '@glidr/data';
 import { cutOut, type Cutout } from '../lib/cutout';
 import { flipPhoto, pickPhoto } from '../lib/pickPhoto';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import { Button } from '../ui/Button';
 import { Pic } from '../ui/Pic';
 import { Small, T } from '../ui/T';
@@ -44,8 +44,8 @@ export function PhotoStep({ board, picked, onUse, onBack }: {
       title={title}
       onBack={onBack}
       foot={cutting.status === 'cut' ? (
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
             <Button look="quiet" style={{ flex: 1 }} label="Flip it" onPress={async () => setCutting({ ...cutting, uri: await flipPhoto(cutting.uri) })} />
             <Button look="quiet" style={{ flex: 1 }} label="Another" onPress={another} />
           </View>
@@ -58,14 +58,14 @@ export function PhotoStep({ board, picked, onUse, onBack }: {
           ? <Pic board={board} photo={cutting.uri} height={290} lift="poster" />
           : <Image source={{ uri: source }} style={[StyleSheet.absoluteFill, cutting.status === 'cutting' && { opacity: 0.5 }]} contentFit="contain" />}
       </View>
-      {cutting.status === 'refused' && <T style={{ marginTop: 14 }}>{ADVICE[cutting.why]}</T>}
+      {cutting.status === 'refused' && <T style={{ marginTop: 12 }}>{ADVICE[cutting.why]}</T>}
       {cutting.status === 'cut' && (
-        <Small style={{ marginTop: 14 }}>We keep the board and bin the background. By adding it you're saying you took the photo and Glidr can use it.</Small>
+        <Small style={{ marginTop: 12 }}>We keep the board and bin the background. By adding it you're saying you took the photo and Glidr can use it.</Small>
       )}
     </Frame>
   );
 }
 
 const styles = StyleSheet.create({
-  bench: { height: 340, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.well, alignItems: 'center', justifyContent: 'center' },
+  bench: { height: 340, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.well, alignItems: 'center', justifyContent: 'center' },
 });

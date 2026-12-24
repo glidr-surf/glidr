@@ -1,16 +1,18 @@
 import { isDeepStrictEqual } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
-  addBoard, deleteAccount, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getOpinions, getShapers, getSurferPage, join,
+  addBoard, deleteAccount, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getHomePage, getOpinions, getShapers, getSurferPage, join,
   removePhoto, savePhoto, submitOpinion, unfollow, updateSurfer, voteOnOpinion,
-  type BoardType, type Client,
+  type Angle, type BoardType, type Client,
 } from '../src/index.ts';
-import { describeReading, EMPTY, forgetPhotos, forgetSurfer, ranksInOrder, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
+import { describeReading, EMPTY, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
 
 const STEPS = Number(process.env.STEPS ?? 60);
 const SLOTS = ['a', 'b', 'c', 'd'];
+const LATEST = 6;
 const GIVEN_NAME = /^[A-Z][A-Za-z]+_\d+$/;
 
 interface Step {
@@ -67,6 +69,28 @@ it.each(SEEDS)('seed %i', async (seed) => {
     };
   }
 
+  function anglesOf(board: string): Partial<Record<Angle, string>> {
+    const { deck: _deck, ...angles } = model.boards[board].shaperPhotos;
+    return angles;
+  }
+
+  async function checkHome(story: () => string): Promise<void> {
+    const keyOf = (id: string) => Object.keys(boardIds).find((key) => boardIds[key] === id)!;
+    const typesOf = (keys: string[]) => [...new Set(keys.map((key) => model.boards[key].type))].sort();
+    const pictured = Object.keys(model.boards).filter((key) => photoOf(model, key));
+    const { highlight, picks, latest } = await getHomePage(world.anon, String(random()));
+    const top = highlight && keyOf(highlight.board.id);
+    const rest = pictured.filter((key) => key !== top);
+    const picked = picks.map(({ id }) => keyOf(id));
+
+    expect(pictured.length ? pictured : [undefined], `The highlight has no picture:${story()}`).toContain(top);
+    expect(highlight?.best?.votes, `The highlight quotes the wrong surfer:${story()}`).toBe(top && votesForBest(model, top));
+    expect(rest, `Home picks a board twice or without a picture:${story()}`).toEqual(expect.arrayContaining(picked));
+    expect(picks.map(({ type }) => type).sort(), `Home doesn't pick one of each type:${story()}`).toEqual(typesOf(rest));
+    expect(latest.map(({ board, opinion }) => ({ board: keyOf(board.id), author: SLOTS.find((slot) => people[slot]?.id === opinion.userId) })), `Home has the wrong latest opinions:${story()}`)
+      .toEqual(latestIn(model, LATEST));
+  }
+
   async function checkPages(story: () => string): Promise<void> {
     const [board, rival] = [pick(Object.keys(model.boards)), pick(Object.keys(model.boards))];
     const slotOf = (id: string) => SLOTS.find((slot) => people[slot]?.id === id)!;
@@ -76,6 +100,8 @@ it.each(SEEDS)('seed %i', async (seed) => {
       expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).sort());
       expect(ranksInOrder(model, reader, board, authors), `${reader} sees ${board} in the wrong order, ${authors}:${story()}`).toBe(true);
       expect(page!.videos.map(({ youtube }) => youtube), `A board page shows the wrong videos:${story()}`).toEqual([...model.boards[board].videos].sort());
+      const angles = await Promise.all(Object.entries(page!.angles).map(async ([angle, url]) => [angle, await world.download(url)]));
+      expect(Object.fromEntries(angles), `${board} shows the wrong bottom or side:${story()}`).toEqual(anglesOf(board));
     }
 
     const comparison = await getComparison(world.anon, boardIds[board], boardIds[rival]);
@@ -119,7 +145,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
         return {
           name: `${slot} adds board ${name} by ${shaper}`,
           run: async () => { boardIds[key] = await addBoard(me.client, { name: ` ${name}`, shaper: `${shaper} `, type }); },
-          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [], videos: [] }, m),
+          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [], shaperPhotos: {}, videos: [] }, m),
         };
       },
       () => {
@@ -151,7 +177,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
             const old = m.opinions[board]?.[slot];
             const rest = keepRest ? old : undefined;
             (m.opinions[board] ??= {})[slot] = {
-              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: { ...rest?.tags, ...tags }, votes: old?.votes ?? {},
+              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: { ...rest?.tags, ...tags }, votes: old?.votes ?? {}, since: old?.since ?? history.length,
             };
             return m;
           },
@@ -172,6 +198,15 @@ it.each(SEEDS)('seed %i', async (seed) => {
             apply: () => null,
           },
         ]);
+      }, () => {
+        const board = pick(boards);
+        const picture = pick<Picture>([{ angle: 'deck', ink: 'blue' }, { angle: 'bottom', ink: null }, { angle: 'side', ink: null }]);
+        return {
+          name: `the catalogue gets the ${picture.angle} of ${board}, ${file}`,
+          run: () => savePicture(world.catalogue, boardIds[board], picture, new TextEncoder().encode(file).buffer as ArrayBuffer),
+          apply: (m) => (m.boards[board].shaperPhotos[picture.angle] = file, m),
+          stateIfInterrupted: (m) => (delete m.boards[board].shaperPhotos[picture.angle], m),
+        };
       });
     }
 
@@ -276,6 +311,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     if (random() < 0.2) world.dropOneRead();
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
     if (Object.keys(model.boards).length > 0) {
+      await checkHome(story);
       if (Object.keys(model.surfers).length > 0) await checkPages(story);
       const { name, shaper, type } = pick(Object.values(model.boards));
       const maker = model.shapers[shaper].name;

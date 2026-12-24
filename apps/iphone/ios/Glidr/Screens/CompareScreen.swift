@@ -17,7 +17,7 @@ struct CompareScreen: View {
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Page.compare(left, right).link) } }
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .compare(left, right)) } }
   }
 
   private func faces(_ comparison: Comparison, _ inks: [Ink]) -> some View {
@@ -27,10 +27,10 @@ struct CompareScreen: View {
         let board = comparison.sides[side].board
         VStack(alignment: .leading, spacing: 0) {
           BoardPicture(board, height: board.drawnLength * scale, lift: .poster).frame(maxWidth: .infinity, minHeight: 300, alignment: .bottom)
-          Color.white.frame(height: 1.5)
+          Color.white.frame(height: .inkLine)
           VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: Page.board(board.id)) {
-              Headline(board.name.replacing(" ", with: "\n"), size: 54)
+              Headline(board.name.replacing(" ", with: "\n"))
             }
             Button("Change") { app.sheet = .compare(with: comparison.sides[1 - side].board, side: side) }.buttonStyle(.link).font(.small)
           }
@@ -48,7 +48,7 @@ struct CompareScreen: View {
   private func notes(_ comparison: Comparison, _ tints: [Color]) -> some View {
     let boards = comparison.sides.map(\.board), facts = comparison.sides.map(\.facts)
     return VStack(alignment: .leading, spacing: 0) {
-      Text(comparison.verdict.uppercased()).font(.display(38)).tightLines(38).accessibilityIdentifier("verdict").accessibilityAddTraits(.isHeader)
+      Text(comparison.verdict.uppercased()).font(.display(.l)).tightLines(.l).accessibilityIdentifier("verdict").accessibilityAddTraits(.isHeader)
       Text(boards.contains { $0.opinionCount > 0 } ? "Going by \(plural(boards[0].opinionCount, "opinion")) on the left and \(boards[1].opinionCount) on the right." : "Nobody has rated either of them yet.")
         .font(.small).foregroundStyle(Color.mid).padding(.top, 8).padding(.bottom, 28)
 
@@ -56,10 +56,10 @@ struct CompareScreen: View {
         Section("Ridden both") {
           VStack(spacing: 0) {
             ForEach(comparison.riddenBoth) { rider in
-              Versus { Stars(rating: Double(rider.ratings[0]), size: 14) } middle: {
+              Versus { Stars(rating: Double(rider.ratings[0]), size: .xs) } middle: {
                 NavigationLink(value: Page.surfer(rider.userId)) { Text(rider.username).font(.copyBold) }
                 Text(describeSize(height: rider.height, weight: rider.weight)).font(.small).foregroundStyle(Color.mid)
-              } right: { Stars(rating: Double(rider.ratings[1]), size: 14) }
+              } right: { Stars(rating: Double(rider.ratings[1]), size: .xs) }
             }
           }
         }
@@ -107,7 +107,7 @@ struct CompareScreen: View {
               if let mine = side.myRating {
                 Button("You gave it \(mine)") { app.sheet = .rate(side.board) }.buttonStyle(.link).font(.copy)
               } else {
-                TapStars(size: 20, spacing: 12, name: "rate-\(side.board.id)") { app.sheet = .rate(side.board, stars: $0) }
+                TapStars(size: .m, spacing: 12, name: "rate-\(side.board.id)") { app.sheet = .rate(side.board, stars: $0) }
               }
             }
           }
@@ -118,7 +118,7 @@ struct CompareScreen: View {
   }
 
   private func label(_ text: String) -> some View { Text(text).font(.copy).foregroundStyle(Color.mid).multilineTextAlignment(.center) }
-  private func rating(_ board: Board) -> some View { Text(board.avgRating?.oneDecimal ?? "–").font(.display(72)) }
+  private func rating(_ board: Board) -> some View { Text(board.avgRating?.oneDecimal ?? "–").font(.display(.xl)) }
   private func again(_ facts: BoardFacts) -> some View { Text(facts.buyAgain.asked > 0 ? "\(facts.buyAgain.yes) of \(facts.buyAgain.asked)" : "–").font(.copy) }
 
   @ViewBuilder private func sizes(_ name: String, _ values: [String?]) -> some View {
@@ -139,7 +139,7 @@ private struct Versus<Left: View, Middle: View, Right: View>: View {
       VStack { middle }.frame(maxWidth: .infinity)
       right.frame(maxWidth: .infinity, alignment: .trailing)
     }
-    .frame(minHeight: 48).padding(.vertical, 6)
+    .frame(minHeight: 48).padding(.vertical, 8)
     .overlay(alignment: .top) { Rule() }
   }
 }

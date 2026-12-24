@@ -5,14 +5,15 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 - `apps/iphone`: the iPhone app, plain SwiftUI with no dependencies.
 - `apps/mobile`: glidr.surf, built with Expo for the web.
 - `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
-- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched. `pnpm --filter @glidr/data videos` does the same for the YouTube reviews in `videos.json`: only exact models, and only videos that may play on other sites.
+- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts (`<board>.webp`, `<board>.bottom.webp`, `<board>.side.webp`) to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched. `pnpm --filter @glidr/data videos` does the same for the YouTube reviews in `videos.json`: only exact models, and only videos that may play on other sites.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
 
 ## Work
 
 ```
 pnpm dev                                     # website, app and a seeded backend; sign-in code is 123456
-pnpm verify                                  # types, simulation and app journeys in under a minute
+pnpm verify                                  # types, design, simulation and app journeys in under a minute
+pnpm design                                  # brings the iPhone's colours, sizes and icons in line with the website's
 pnpm --filter @glidr/iphone journeys         # the iPhone app in the simulator, about six minutes
 pnpm ship                                    # verify, rehearse on staging, push main, update production, publish glidr.surf
 SEED=42 pnpm --filter @glidr/data sim        # replay one failure exactly
@@ -41,7 +42,7 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 - Screens hold one discriminated union, not a handful of booleans. If two values can contradict each other, they are one state.
 - Before adding a dependency, write the few lines you need. We replaced supabase-js that way.
 - Never edit a migration that has shipped. Add a new one that older app builds can live with.
-- No emoji in the app. Phosphor icons only.
+- No emoji in the apps, and no icons from outside `icons.ts`.
 
 ## Traps
 
@@ -56,7 +57,8 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 
 - New files in `ios/Glidr/` join the target by themselves.
 - `API/Backend.swift` owns the session and every request. `API/Glidr.swift` has one function per thing a surfer can do.
-- Use what iOS already has: `NavigationStack`, `TabView`, `.searchable`, sheets, `PhotosPicker`, `ShareLink`, SF Symbols.
+- Use what iOS already has: `NavigationStack`, `TabView`, `.searchable`, sheets, `PhotosPicker`, `ShareLink`.
+- `Design/Tokens.swift` and `Assets.xcassets/Icons` are generated. Never edit them: change `theme.ts` or `icons.ts` and run `pnpm design`.
 - Swift leaves `nil` out of JSON, and the database refuses a call with a missing argument. Mark those `@SentAsNull`.
 - The simulator can't run Apple's cutout model. Check photos on a real iPhone.
 
@@ -65,12 +67,20 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 Two things carry it: board photos cut out and stood on a rack, and one loud poster per page in red, blue or yellow. Everything else is calm paper with thin lines.
 
 - The highlighted tab is always the page you're on. Never colour an action as if it were selected.
-- `src/theme.ts` holds colours and fonts. Bebas Neue for names and numbers, DM Sans for everything you read. Nothing below 14px except the bar and chart labels.
+- One system, two apps. `apps/mobile/src/theme.ts` and `src/ui/icons.ts` are the source. `pnpm design` turns them into the iPhone's `Tokens.swift` and icon assets, and `pnpm verify` fails when the apps drift apart or a screen uses a value outside the system. Need a new size or icon? Add it there, so both apps get it.
+- Bebas Neue for names and numbers, in five sizes: `s` on the rack, `m` in lists, `l` for quoted posters and verdicts, `xl` and `xxl` for page titles on phone and laptop. DM Sans for everything you read: `small`, `body`, `large`, `title`, and `tiny` only for the bar, badges and charts.
+- Gaps are 2, 4, 8, 12, 16, 20, 28, 40 or 56. Pages have 20 at the sides, sections 28 above and below.
+- Posters and rack lines have square corners. Fields, photos and videos have 12, sheets 20, and anything you tap is a capsule. Lines are thin and tan between things, 1.5 and ink under boards, 2 and ink under the selected tab.
+- Red is for the one main action and for what you picked. Yellow marks your size. Blue is for charts. As a poster colour, the board's photo decides.
+- Icons are Phosphor's bold line, and solid only when on, picked or earned. Boards is ours: a fish and a log on the rack line. Sizes: `xs` beside small text, `s` in rows, `m` in buttons and bars, `l` for badges and stars you tap, `xl` for the rating itself.
+- Same names in both apps: `Heading` over a section, `Headline` on a page, `Section`, `Rack`, `OpinionCard`, `Stars`, `Pick`, `Field`. Buttons are filled (one per screen), outlined or underlined text.
+- The tab bar is Apple's own on the iPhone. The website's bar copies it: light, with the selected tab in a tan capsule.
 - `useLayout()` says whether there is room for the laptop layout and how much space the bar needs. Never hardcode insets.
-- Every tap target is at least 44pt. No emoji: icons come from Phosphor and live in `src/ui/Icon.tsx`.
+- Every tap target is at least 44pt.
 - Rating, comparing, signing in and settings are steps of one sheet (`src/sheet`). Ask for the sign-in last, then carry on with what the surfer tapped: use `asMember`.
+- Bottoms and rockers lie flat under the poster, deck up, turned to face the same way. Never mirror a photo: the logos would read backwards.
 - A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
 - Both apps lift the board out of a photo: Apple's Vision on iPhone (`API/Cutout.swift`), U²-Net in the browser (`src/lib/cutout.ts`). Keep their shape checks the same.
 - After a write call `refreshScreens()`, and every open screen reloads.
-- Pages come from the database in one request: `board_page`, `compare_page`, `surfer_page`, `find_boards`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
+- Pages come from the database in one request: `home_page`, `board_page`, `compare_page`, `surfer_page`, `find_boards`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
 - Check both a phone and a laptop width before shipping.

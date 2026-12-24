@@ -9,12 +9,13 @@ struct BoardScreen: View {
       ScrollView {
         VStack(spacing: 0) {
           Poster(board: page.board)
+          AnglesView(angles: page.angles, shaper: page.board.shaper)
           Facts(page: page).padding(.horizontal, 20).padding(.top, 28)
         }
       }
       .ignoresSafeArea(edges: .top)
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Page.board(id).link) }
+        ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .board(id)) }
       }
     }
     .navigationBarTitleDisplayMode(.inline)
@@ -30,21 +31,21 @@ private struct Poster: View {
   var body: some View {
     let text = board.ink.text
     let tall = min(420, 300 + (board.drawnLength - 66) * 2.5)
-    HStack(alignment: .center, spacing: 10) {
+    HStack(alignment: .center, spacing: 12) {
       VStack(alignment: .leading, spacing: 0) {
         Spacer(minLength: 0)
         NavigationLink(value: Page.shaper(board.shaperId)) { Text(board.shaper).underline().frame(minHeight: 44, alignment: .bottom) }
-        Headline(board.name.replacing(" ", with: "\n"), size: 84)
-        Text(stock).padding(.top, 10)
+        Headline(board.name.replacing(" ", with: "\n"), size: .xxl)
+        Text(stock).padding(.top, 12)
         credit
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       BoardPicture(board, height: tall, lift: .poster)
       if let length = board.length { Ruler(length: length).frame(height: tall) }
     }
-    .font(.custom("DMSans-Medium", size: 14, relativeTo: .footnote))
+    .font(.smallMedium)
     .foregroundStyle(text)
-    .padding(.horizontal, 20).padding(.bottom, 24).padding(.top, 120)
+    .padding(.horizontal, 20).padding(.bottom, 28).padding(.top, 120)
     .frame(minHeight: 560)
     .background(board.ink.color)
   }
@@ -64,10 +65,10 @@ private struct Poster: View {
     if let source = board.sourceUrl.flatMap(URL.init(string:)) {
       Button(board.photo != nil && board.imageBy == nil ? "Photo: \(board.shaper)" : "See it at \(board.shaper)") { openURL(source) }.buttonStyle(.link)
     } else if board.photo != nil && board.imageBy == nil {
-      Text("Photo: \(board.shaper)").padding(.top, 10)
+      Text("Photo: \(board.shaper)").padding(.top, 12)
     }
     if let surfer = board.imageByName {
-      HStack(spacing: 14) {
+      HStack(spacing: 12) {
         Text("Photo by \(surfer)")
         Button("Report") {
           openURL(URL(string: "mailto:dominik.harz@gmail.com")!.appending(queryItems: [.init(name: "subject", value: "Photo of \(board.name), \(board.id)")]))
@@ -78,14 +79,42 @@ private struct Poster: View {
   }
 }
 
+private struct AnglesView: View {
+  let angles: Angles
+  let shaper: String
+
+  private var shown: [(name: String, picture: Picture, ratio: CGFloat)] {
+    [("Bottom", angles.bottom, 4), ("Rocker", angles.side, 11)].compactMap { name, picture, ratio in picture.map { (name, $0, ratio) } }
+  }
+
+  var body: some View {
+    if !shown.isEmpty {
+      VStack(alignment: .leading, spacing: 20) {
+        HStack {
+          Heading(shown.map(\.name).joined(separator: " and ").asSentence)
+          Spacer()
+          Text("Photo: \(shaper)").font(.small).foregroundStyle(Color.mid)
+        }
+        ForEach(shown, id: \.name) { name, picture, ratio in
+          RemoteImage(url: picture.url, placeholder: ratio).aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
+            .shadow(color: .ink.opacity(0.22), radius: 3, y: 5)
+            .accessibilityElement().accessibilityLabel(name).accessibilityIdentifier(name.lowercased()).accessibilityAddTraits(.isImage)
+        }
+      }
+      .foregroundStyle(Color.ink)
+      .padding(.horizontal, 20).padding(.top, 28)
+    }
+  }
+}
+
 private struct Ruler: View {
   let length: Double
 
   var body: some View {
-    HStack(spacing: 10) {
-      Rectangle().frame(width: 1.5)
-        .overlay(alignment: .top) { Rectangle().frame(width: 9, height: 1.5) }
-        .overlay(alignment: .bottom) { Rectangle().frame(width: 9, height: 1.5) }
+    HStack(spacing: 12) {
+      Rectangle().frame(width: .inkLine)
+        .overlay(alignment: .top) { Rectangle().frame(width: 9, height: .inkLine) }
+        .overlay(alignment: .bottom) { Rectangle().frame(width: 9, height: .inkLine) }
       Text(Dims.feet(length)).fixedSize()
     }
   }
@@ -119,7 +148,7 @@ private struct Facts: View {
         HStack {
           Text("Torn between two? Compare it")
           Spacer()
-          Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.mid)
+          Icon(.forward, size: .xs).foregroundStyle(Color.mid)
         }
         .font(.copy).frame(minHeight: 60).contentShape(.rect)
       }
@@ -138,7 +167,7 @@ private struct Facts: View {
       if !facts.waves.isEmpty { Section("What they rode it in") { WaveBars(sides: [(facts, .surfBlue)]) } }
       if !details.isEmpty {
         Section("The details") {
-          Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 6) {
+          Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
             ForEach(details, id: \.0) { label, value in GridRow { Text(label).foregroundStyle(Color.mid); Text(value) } }
           }
           .font(.copy)
@@ -179,10 +208,10 @@ private struct Facts: View {
 
   @ViewBuilder private var score: some View {
     if let rating = page.board.avgRating {
-      HStack(spacing: 18) {
-        Text(rating.oneDecimal).font(.display(96)).accessibilityIdentifier("rating")
+      HStack(spacing: 20) {
+        Text(rating.oneDecimal).font(.display(.xxl)).accessibilityIdentifier("rating")
         VStack(alignment: .leading, spacing: 4) {
-          Stars(rating: rating, size: 20)
+          Stars(rating: rating, size: .m)
           Text(page.opinions.count == 1 ? "One opinion so far" : plural(page.opinions.count, "opinion"))
           if facts.buyAgain.asked > 1 { Text("\(again) would buy it again") }
         }
@@ -190,7 +219,7 @@ private struct Facts: View {
       }
     } else {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Nobody's owned up to riding this yet.").font(.custom("DMSans-Bold", size: 22, relativeTo: .title3))
+        Text("Nobody's owned up to riding this yet.").font(.title)
         Text("First one in sets the tone.").font(.copy).foregroundStyle(Color.mid)
       }
     }

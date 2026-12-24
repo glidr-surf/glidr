@@ -19,7 +19,8 @@ const LIFT = { shelf: [5, 6, 0.16], poster: [12, 16, 0.28] } as const;
 
 export type Outline = Pick<Board, 'type' | 'length' | 'width'>;
 
-function lifted([y, blur, opacity]: readonly [number, number, number]): ViewStyle {
+export function lifted(lift: keyof typeof LIFT): ViewStyle {
+  const [y, blur, opacity] = LIFT[lift];
   return Platform.OS === 'web'
     ? { filter: `drop-shadow(0 0 0.6px rgba(26,23,20,0.55)) drop-shadow(0 ${y}px ${blur}px rgba(26,23,20,${opacity}))` }
     : { shadowColor: colors.ink, shadowOffset: { width: 0, height: y }, shadowRadius: blur / 2, shadowOpacity: opacity * 1.6 };
@@ -32,7 +33,7 @@ export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; 
 
   if (photo) {
     return (
-      <View style={[{ height, width: height * ratio, maxWidth: '100%' }, lifted(LIFT[lift])]}>
+      <View style={[{ height, width: height * ratio, maxWidth: '100%' }, lifted(lift)]}>
         <Image
           source={{ uri: photo }}
           style={{ flex: 1 }}
@@ -59,7 +60,7 @@ export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; 
   ].join(' ');
 
   return (
-    <View style={lifted(LIFT[lift])}>
+    <View style={lifted(lift)}>
       <Svg width={(height * 2 * centre) / (LONG + 3)} height={height} viewBox={`0 0 ${2 * centre} ${LONG + 3}`}>
         <Path d={outline} fill={colors.blank} stroke={colors.ink} strokeWidth={2.5} strokeLinejoin="round" />
         <Path d={`M${centre} 2V${LONG - notch}`} stroke={colors.ink} strokeWidth={1.5} />

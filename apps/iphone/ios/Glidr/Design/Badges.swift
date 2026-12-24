@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct Badge: Identifiable {
-  let name, how, symbol: String
+  let name, how: String
+  let icon: ImageResource
   let fill, on: Color
   let count, target: Int
 
@@ -13,10 +14,10 @@ struct Badge: Identifiable {
 extension SurferPage {
   var badges: [Badge] {
     [
-      Badge(name: "Kook's Getting Started", how: "Rate your first board.", symbol: "star.fill", fill: .surfRed, on: .white, count: rack.count, target: 1),
-      Badge(name: "Wannabe Corelord", how: "Rate 10 boards.", symbol: "crown.fill", fill: .surfYellow, on: .ink, count: rack.count, target: 10),
-      Badge(name: "Wordsmith", how: "Write 100 words about one board.", symbol: "pencil", fill: .surfBlue, on: .white, count: longest, target: 100),
-      Badge(name: "Serial Enabler", how: "Get 50 upvotes on your opinions.", symbol: "megaphone.fill", fill: .ink, on: .paper, count: upvotes, target: 50),
+      Badge(name: "Kook's Getting Started", how: "Rate your first board.", icon: .starFull, fill: .surfRed, on: .white, count: rack.count, target: 1),
+      Badge(name: "Wannabe Corelord", how: "Rate 10 boards.", icon: .crownFull, fill: .surfYellow, on: .ink, count: rack.count, target: 10),
+      Badge(name: "Wordsmith", how: "Write 100 words about one board.", icon: .pencilFull, fill: .surfBlue, on: .white, count: longest, target: 100),
+      Badge(name: "Serial Enabler", how: "Get 50 upvotes on your opinions.", icon: .megaphoneFull, fill: .ink, on: .paper, count: upvotes, target: 50),
     ]
   }
 }
@@ -41,19 +42,18 @@ struct Badges: View {
 
   private func sticker(_ badge: Badge) -> some View {
     VStack(spacing: 8) {
-      Image(systemName: badge.symbol)
-        .font(.system(size: 26, weight: .bold))
+      Icon(badge.icon, size: .l)
         .foregroundStyle(badge.isEarned ? badge.on : .line)
         .frame(width: 64, height: 64)
         .background(badge.isEarned ? badge.fill : .well, in: .circle)
         .overlay {
           if !badge.isEarned {
-            Circle().strokeBorder(Color.line, lineWidth: 2.5)
-            Circle().inset(by: 1.25).trim(from: 0, to: Double(badge.count) / Double(badge.target)).stroke(Color.mid, lineWidth: 2.5).rotationEffect(.degrees(-90))
+            Circle().strokeBorder(Color.line, lineWidth: .onLine)
+            Circle().inset(by: 1.25).trim(from: 0, to: Double(badge.count) / Double(badge.target)).stroke(Color.mid, lineWidth: .onLine).rotationEffect(.degrees(-90))
           }
         }
       Text(badge.name)
-        .font(.custom("DMSans-Medium", size: 13)).lineLimit(3).multilineTextAlignment(.center)
+        .font(.tinyMedium).lineLimit(3).multilineTextAlignment(.center)
         .foregroundStyle(badge.isEarned ? Color.ink : .mid)
     }
     .frame(maxWidth: .infinity)

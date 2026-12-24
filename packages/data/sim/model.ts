@@ -1,4 +1,4 @@
-import type { Board, BoardType, Opinion, Ride, Shaper } from '../src/index.ts';
+import type { Angle, Board, BoardType, Opinion, Ride, Shaper } from '../src/index.ts';
 
 type SeenOpinion = Pick<Opinion, 'username' | 'height' | 'weight' | 'text' | 'scores' | 'tags' | 'votes'> & { board: string; photo?: string };
 
@@ -23,12 +23,13 @@ export interface OpinionModel {
   scores: Record<string, number>;
   tags: Record<string, string[]>;
   votes: Record<string, 1 | -1>;
+  since: number;
 }
 
 export interface Model {
   surfers: Record<string, { username: string; height?: string; weight?: string }>;
   shapers: Record<string, { name: string }>;
-  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; videos: string[] }>;
+  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
 }
@@ -87,6 +88,27 @@ export function ranksInOrder(model: Model, reader: string, board: string, author
   });
 }
 
+export function photoOf(model: Model, board: string): { file: string; by?: string } | undefined {
+  const { shaperPhotos: { deck }, photos } = model.boards[board];
+  return deck ? { file: deck } : photos[0];
+}
+
+export function latestIn(model: Model, count: number): { board: string; author: string }[] {
+  return Object.entries(model.opinions)
+    .flatMap(([board, byAuthor]) => {
+      const [newest] = Object.entries(byAuthor).sort(([, a], [, b]) => b.since - a.since);
+      return newest ? [{ board, author: newest[0], since: newest[1].since }] : [];
+    })
+    .sort((a, b) => b.since - a.since)
+    .slice(0, count)
+    .map(({ board, author }) => ({ board, author }));
+}
+
+export function votesForBest(model: Model, board: string): number | undefined {
+  const quotable = Object.values(model.opinions[board] ?? {}).filter(({ text }) => text).map(({ votes }) => tally(votes));
+  return quotable.length ? Math.max(...quotable) : undefined;
+}
+
 export function winsOf(model: Model, board: string, rival: string): { wins: Ride[]; isCallable: boolean } {
   const scores = (key: string, ride: Ride) => Object.values(model.opinions[key] ?? {}).flatMap((opinion) => opinion.scores[ride] ?? []);
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -108,13 +130,14 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
   return {
     boards: Object.entries(model.boards).map(([key, board]) => {
       const opinions = Object.values(model.opinions[key] ?? {});
+      const photo = photoOf(model, key);
       const again = opinions.filter((o) => o.scores.buy_again === 1).length;
       return {
         name: board.name,
         shaper: model.shapers[board.shaper].name,
         type: board.type,
-        photo: board.photos[0]?.file,
-        photoBy: board.photos[0] && model.surfers[board.photos[0].by].username,
+        photo: photo?.file,
+        photoBy: photo?.by && model.surfers[photo.by].username,
         rating: tenths(ratingsOf(key)) / 10,
         opinionCount: opinions.length,
         buyAgainPercent: opinions.length ? Math.round((100 * again) / opinions.length) : 0,

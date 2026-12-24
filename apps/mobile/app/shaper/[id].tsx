@@ -11,7 +11,7 @@ import { useSheet } from '../../src/sheet/SheetContext';
 import { IconButton } from '../../src/ui/Button';
 import { Foot, Top, Trouble } from '../../src/ui/Page';
 import { Rack } from '../../src/ui/Rack';
-import { Display, Small, T } from '../../src/ui/T';
+import { Headline, Small, T } from '../../src/ui/T';
 import { useLayout } from '../../src/ui/useLayout';
 
 const MOST_BOARDS = 300;
@@ -43,8 +43,8 @@ export default function ShaperPage() {
       head={(
         <View style={{ paddingBottom: 40 }}>
           <Top end={<IconButton name="share" label="Share this shaper" onPress={tell} />} />
-          <Display size={wide ? 104 : 58} role="heading" style={{ marginTop: 16 }}>{shaper.name}</Display>
-          {shaper.location && <T style={{ marginTop: 10 }}>{shaper.location}</T>}
+          <Headline style={{ marginTop: 16 }}>{shaper.name}</Headline>
+          {shaper.location && <T style={{ marginTop: 12 }}>{shaper.location}</T>}
           {shaper.bio && <T style={{ marginTop: 12, maxWidth: 580 }}>{shaper.bio}</T>}
           <Small style={{ marginTop: 12 }}>{numbers}</Small>
         </View>

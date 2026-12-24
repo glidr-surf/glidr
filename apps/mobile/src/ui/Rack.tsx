@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 import type { Board, Opinion } from '@glidr/data';
 import { drawnLength } from '../lib/dims';
 import { refreshScreens } from '../lib/load';
-import { colors, PAD, PAGE } from '../theme';
+import { colors, PAD, PAGE, stroke } from '../theme';
 import { Icon } from './Icon';
 import { UnderClock } from './Page';
 import { Pic } from './Pic';
@@ -14,19 +14,21 @@ import { useLayout } from './useLayout';
 
 const CELL = 150;
 
-function Slot({ board, opinion, scale, width }: { board: Board; opinion?: Opinion; scale: number; width: `${number}%` }) {
+function Slot({ board, opinion, scale, width, testID = `board-${board.id}` }: {
+  board: Board; opinion?: Opinion; scale: number; width: `${number}%`; testID?: string;
+}) {
   return (
     <Link href={{ pathname: '/board/[id]', params: { id: board.id } }} asChild>
-      <Pressable testID={`board-${board.id}`} style={{ width }}>
+      <Pressable testID={testID} style={{ width }}>
         <View style={styles.stand}>
           <Pic board={board} photo={opinion?.photo?.url ?? board.photo?.url} height={Math.round(drawnLength(board) * scale)} />
         </View>
         <View style={styles.caption}>
-          <Display size={21} numberOfLines={2} style={styles.centred}>{board.name}</Display>
+          <Display size="s" numberOfLines={2} style={styles.centred}>{board.name}</Display>
           <Small numberOfLines={1} center>{board.shaper}</Small>
-          {opinion ? <Stars rating={opinion.scores.overall_rating} size={14} /> : board.opinionCount > 0 && (
+          {opinion ? <Stars rating={opinion.scores.overall_rating} size="xs" /> : board.opinionCount > 0 && (
             <View style={styles.rating}>
-              <Icon name="starFull" size={13} />
+              <Icon name="starFull" size="xs" />
               <Small color={colors.ink} weight="bold">{board.rating.toFixed(1)}</Small>
               <Small>({board.opinionCount})</Small>
             </View>
@@ -35,6 +37,17 @@ function Slot({ board, opinion, scale, width }: { board: Board; opinion?: Opinio
       </Pressable>
     </Link>
   );
+}
+
+export function Shelf({ boards }: { boards: Board[] }) {
+  const { wide } = useLayout();
+  const columns = wide ? 6 : 3;
+  const rows = Array.from({ length: Math.ceil(boards.length / columns) }, (_, row) => boards.slice(row * columns, (row + 1) * columns));
+  return rows.map((row) => (
+    <View key={row[0].id} style={[styles.shelf, { flexDirection: 'row' }]}>
+      {row.map((board) => <Slot key={board.id} board={board} scale={wide ? 2.75 : 1.95} width={`${100 / columns}%`} testID={`pick-${board.id}`} />)}
+    </View>
+  ));
 }
 
 export function Rack({ boards, mine, head, foot, empty, onMore }: {
@@ -69,9 +82,9 @@ export function Rack({ boards, mine, head, foot, empty, onMore }: {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   wrap: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: PAD },
-  shelf: { alignItems: 'flex-end', marginBottom: 32 },
-  stand: { alignItems: 'center', justifyContent: 'flex-end', borderBottomWidth: 1.5, borderBottomColor: colors.ink, paddingHorizontal: 4 },
-  caption: { alignItems: 'center', height: 96, paddingTop: 12, paddingHorizontal: 6 },
+  shelf: { alignItems: 'flex-end', marginBottom: 28 },
+  stand: { alignItems: 'center', justifyContent: 'flex-end', borderBottomWidth: stroke.ink, borderBottomColor: colors.ink, paddingHorizontal: 4 },
+  caption: { alignItems: 'center', height: 96, paddingTop: 12, paddingHorizontal: 8 },
   centred: { textAlign: 'center' },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

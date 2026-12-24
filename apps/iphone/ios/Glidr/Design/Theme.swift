@@ -1,17 +1,7 @@
 import SwiftUI
 
 extension Color {
-  static let paper = Color(hex: 0xF2E6CE)
-  static let ink = Color(hex: 0x1A1714)
-  static let mid = Color(hex: 0x6A5A40)
-  static let line = Color(hex: 0xD8C8A8)
-  static let well = Color(hex: 0xEADCBF)
-  static let blank = Color(hex: 0xFBF6EA)
-  static let surfRed = Color(hex: 0xE8432A)
-  static let surfYellow = Color(hex: 0xFFD000)
-  static let surfBlue = Color(hex: 0x2A5CA8)
-
-  private init(hex: UInt32) {
+  init(hex: UInt32) {
     self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
   }
 }
@@ -32,30 +22,48 @@ extension Double {
 }
 
 extension Font {
-  static func display(_ size: CGFloat) -> Font { .custom("BebasNeue-Regular", fixedSize: size) }
-  static let copy = Font.custom("DMSans-Regular", size: 17, relativeTo: .body)
-  static let copyMedium = Font.custom("DMSans-Medium", size: 17, relativeTo: .body)
-  static let copyBold = Font.custom("DMSans-Bold", size: 17, relativeTo: .body)
-  static let small = Font.custom("DMSans-Regular", size: 14, relativeTo: .footnote)
-  static let smallBold = Font.custom("DMSans-Bold", size: 14, relativeTo: .footnote)
+  private enum Cut: String { case regular = "DMSans-Regular", medium = "DMSans-Medium", bold = "DMSans-Bold" }
+
+  static func display(_ size: DisplaySize) -> Font { fitted(size.rawValue) }
+  static func fitted(_ size: CGFloat) -> Font { .custom("BebasNeue-Regular", fixedSize: size) }
+  private static func sans(_ cut: Cut, _ size: TextSize, _ style: TextStyle) -> Font { .custom(cut.rawValue, size: size.rawValue, relativeTo: style) }
+
+  static let tiny = sans(.regular, .tiny, .caption)
+  static let tinyMedium = sans(.medium, .tiny, .caption)
+  static let small = sans(.regular, .small, .footnote)
+  static let smallMedium = sans(.medium, .small, .footnote)
+  static let smallBold = sans(.bold, .small, .footnote)
+  static let copy = sans(.regular, .body, .body)
+  static let copyMedium = sans(.medium, .body, .body)
+  static let copyBold = sans(.bold, .body, .body)
+  static let largeMedium = sans(.medium, .large, .body)
+  static let largeBold = sans(.bold, .large, .body)
+  static let title = sans(.bold, .title, .title3)
 }
 
 extension View {
-  @ViewBuilder func tightLines(_ size: CGFloat) -> some View {
-    if #available(iOS 26, *) { lineHeight(.exact(points: size)) } else { self }
+  @ViewBuilder func tightLines(_ size: DisplaySize) -> some View {
+    if #available(iOS 26, *) { lineHeight(.exact(points: size.rawValue)) } else { self }
   }
+}
+
+struct Heading: View {
+  let text: String
+
+  init(_ text: String) { self.text = text }
+
+  var body: some View { Text(text).font(.copyBold).accessibilityAddTraits(.isHeader) }
 }
 
 struct Headline: View {
   let text: String
-  let size: CGFloat
-  var smallest: CGFloat = 0.35
+  let size: DisplaySize
 
-  init(_ text: String, size: CGFloat, smallest: CGFloat = 0.35) { (self.text, self.size, self.smallest) = (text, size, smallest) }
+  init(_ text: String, size: DisplaySize = .xl) { (self.text, self.size) = (text, size) }
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
-      ForEach(Array(stride(from: 1, through: smallest, by: -0.05)), id: \.self) { lines(size * $0) }
+      ForEach(Array(stride(from: 1, through: 0.35, by: -0.05)), id: \.self) { lines(size.rawValue * $0) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .ignore)
@@ -65,7 +73,7 @@ struct Headline: View {
 
   private func lines(_ size: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: -size * 0.24) {
-      ForEach(Array(text.uppercased().split(separator: "\n").enumerated()), id: \.offset) { Text($1).font(.display(size)).lineLimit(1).fixedSize() }
+      ForEach(Array(text.uppercased().split(separator: "\n").enumerated()), id: \.offset) { Text($1).font(.fitted(size)).lineLimit(1).fixedSize() }
     }
   }
 }
@@ -75,7 +83,7 @@ struct BigButton: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.custom("DMSans-Bold", size: 19, relativeTo: .body))
+      .font(.largeBold)
       .foregroundStyle(isEnabled ? .white : .mid)
       .frame(maxWidth: .infinity, minHeight: 52)
       .background(isEnabled ? Color.surfRed : .line, in: .capsule)
@@ -92,7 +100,7 @@ struct OutlineButton: ButtonStyle {
       .foregroundStyle(color)
       .padding(.horizontal, 20)
       .frame(minHeight: 44)
-      .overlay { Capsule().stroke(color, lineWidth: 1.5) }
+      .overlay { Capsule().stroke(color, lineWidth: .inkLine) }
       .contentShape(.capsule)
       .opacity(configuration.isPressed ? 0.6 : 1)
   }
@@ -109,7 +117,7 @@ extension ButtonStyle where Self == OutlineButton { static var outline: OutlineB
 extension ButtonStyle where Self == LinkButton { static var link: LinkButton { .init() } }
 
 struct Rule: View {
-  var body: some View { Color.line.frame(height: 1) }
+  var body: some View { Color.line.frame(height: .ruleLine) }
 }
 
 struct Section<Content: View, Accessory: View>: View {
@@ -121,7 +129,7 @@ struct Section<Content: View, Accessory: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       Rule()
       if let title {
-        HStack { Text(title).font(.copyBold).accessibilityAddTraits(.isHeader); Spacer(); accessory }
+        HStack { Heading(title); Spacer(); accessory }
           .padding(.top, 28).padding(.bottom, 16)
       } else {
         Spacer().frame(height: 28)

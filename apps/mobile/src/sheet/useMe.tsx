@@ -40,7 +40,7 @@ export function useMe(user: Surfer) {
     />
   );
   const sizeFields = (
-    <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
       <Field testID="my-height" label="Height" value={me.height} onChangeText={(height) => setMe({ ...me, height })} placeholder={`5'10" or 178 cm`} />
       <Field testID="my-weight" label="Weight" value={me.weight} onChangeText={(weight) => setMe({ ...me, weight })} placeholder="165 lbs or 75 kg" />
     </View>

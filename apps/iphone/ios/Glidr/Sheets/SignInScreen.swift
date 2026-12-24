@@ -29,7 +29,7 @@ struct SignInScreen: View {
         Text("New here? The same code sets up your account.").font(.small).foregroundStyle(Color.mid)
       case .code:
         Text("Enter the six digits we sent to \(address).").font(.copy)
-        TextField("Six digit code", text: $code, prompt: Text(verbatim: "")).font(.display(44)).kerning(12).multilineTextAlignment(.center)
+        TextField("Six digit code", text: $code, prompt: Text(verbatim: "")).font(.display(.l)).kerning(12).multilineTextAlignment(.center)
           .keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focus, equals: .code).onAppear { focus = .code }.disabled(isBusy)
           .frame(height: 72).modifier(Well()).accessibilityIdentifier("code")
         Button("Send it again") { Task { await send() } }.buttonStyle(.link).font(.copy)

@@ -3,6 +3,7 @@ import SwiftUI
 struct Scale: View {
   struct Dot { let value: Double; let color: Color; var row = 0 }
 
+  private static let dot: CGFloat = 16
   let ride: Ride
   let dots: [Dot]
 
@@ -10,11 +11,11 @@ struct Scale: View {
     VStack(alignment: .leading, spacing: 4) {
       Text(ride.name).font(.copy)
       GeometryReader { box in
-        Color.ink.frame(height: 1.5).position(x: box.size.width / 2, y: 13)
+        Color.ink.frame(height: .inkLine).position(x: box.size.width / 2, y: 13)
         ForEach(dots.indices, id: \.self) { index in
           let dot = dots[index]
-          Circle().fill(dot.color.opacity(dot.row == 0 ? 0.75 : 1)).frame(width: 14)
-            .position(x: 7 + (dot.value - 1) / 9 * (box.size.width - 14), y: 13 + Double(dot.row) * 8)
+          Circle().fill(dot.color.opacity(dot.row == 0 ? 0.75 : 1)).frame(width: Self.dot)
+            .position(x: Self.dot / 2 + (dot.value - 1) / 9 * (box.size.width - Self.dot), y: 13 + Double(dot.row) * 8)
         }
       }
       .frame(height: 26)
@@ -41,7 +42,7 @@ struct WaveBars: View {
             }
           }
           .frame(height: 60, alignment: .bottom)
-          Text(name).font(.custom("DMSans-Regular", size: 13)).foregroundStyle(sides.contains { $0.facts.waves[wave] != nil } ? Color.ink : .mid)
+          Text(name).font(.tiny).foregroundStyle(sides.contains { $0.facts.waves[wave] != nil } ? Color.ink : .mid)
         }
         .frame(maxWidth: .infinity)
       }

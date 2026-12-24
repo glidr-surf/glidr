@@ -11,6 +11,8 @@ export type {
   Opinion,
   BoardFacts,
   BoardPage,
+  Angle,
+  HomePage,
   Comparison,
   Ride,
   Surfer,
@@ -25,7 +27,7 @@ export { getBoards, getBoard, addBoard, type BoardFilter, type BoardSort } from 
 export { savePhoto, removePhoto } from './queries/images.ts';
 export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
 export { getShapers, getShaper } from './queries/shapers.ts';
-export { getBoardPage, getComparison, getNextBoards, getSurferPage } from './queries/pages.ts';
+export { getBoardPage, getComparison, getHomePage, getNextBoards, getSurferPage } from './queries/pages.ts';
 export { join, updateSurfer } from './queries/surfers.ts';
 export { deleteAccount } from './queries/account.ts';
 export { follow, unfollow } from './queries/follows.ts';

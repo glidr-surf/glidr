@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 import { describeSize } from '../lib/surfer';
 import { sentence } from '../lib/words';
 import { useSheet } from '../sheet/SheetContext';
-import { colors } from '../theme';
+import { colors, radius, stroke } from '../theme';
 import { IconButton, TextButton } from './Button';
 import { Pic } from './Pic';
 import { Stars } from './Stars';
@@ -41,7 +41,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           {showBoard ? (
-            <Link href={{ pathname: '/board/[id]', params: { id: board.id } }}><Display size={26}>{board.name}</Display></Link>
+            <Link href={{ pathname: '/board/[id]', params: { id: board.id } }}><Display size="m">{board.name}</Display></Link>
           ) : (
             <>
               <View style={styles.name}>
@@ -52,7 +52,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
             </>
           )}
         </View>
-        <Stars rating={scores.overall_rating} size={18} />
+        <Stars rating={scores.overall_rating} size="s" />
       </View>
       {(opinion.text || opinion.photo) && (
         <View style={styles.said}>
@@ -68,14 +68,14 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
         {!isMine && <VoteButtons opinion={opinion} />}
         {isMine && deleting === 'no' && (
           <>
-            <TextButton testID="edit-opinion" size={14} onPress={() => open({ step: 'rate', boardId: board.id })}>Edit</TextButton>
-            <TextButton testID="delete-opinion" size={14} color={colors.mid} onPress={() => setDeleting('asked')}>Delete</TextButton>
+            <TextButton testID="edit-opinion" size="small" onPress={() => open({ step: 'rate', boardId: board.id })}>Edit</TextButton>
+            <TextButton testID="delete-opinion" size="small" color={colors.mid} onPress={() => setDeleting('asked')}>Delete</TextButton>
           </>
         )}
         {isMine && deleting !== 'no' && (
           <>
-            <TextButton size={14} onPress={() => setDeleting('no')}>Keep it</TextButton>
-            <TextButton testID="confirm-delete-opinion" size={14} color={colors.red} onPress={remove}>{deleting === 'going' ? 'Deleting' : 'Delete it'}</TextButton>
+            <TextButton size="small" onPress={() => setDeleting('no')}>Keep it</TextButton>
+            <TextButton testID="confirm-delete-opinion" size="small" color={colors.red} onPress={remove}>{deleting === 'going' ? 'Deleting' : 'Delete it'}</TextButton>
           </>
         )}
       </View>
@@ -103,18 +103,18 @@ function VoteButtons({ opinion }: { opinion: Opinion }) {
 
   return (
     <View style={styles.vote}>
-      <IconButton testID={`up-${opinion.id}`} name={vote === 1 ? 'upFull' : 'up'} size={18} label="Helpful" color={colour(vote === 1)} onPress={() => cast(1)} />
+      <IconButton testID={`up-${opinion.id}`} name={vote === 1 ? 'upFull' : 'up'} size="s" label="Helpful" color={colour(vote === 1)} onPress={() => cast(1)} />
       <T color={colors.mid}>{opinion.votes - opinion.myVote + vote}</T>
-      <IconButton testID={`down-${opinion.id}`} name={vote === -1 ? 'downFull' : 'down'} size={18} label="Not helpful" color={colour(vote === -1)} onPress={() => cast(-1)} />
+      <IconButton testID={`down-${opinion.id}`} name={vote === -1 ? 'downFull' : 'down'} size="s" edge="Right" label="Not helpful" color={colour(vote === -1)} onPress={() => cast(-1)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 24, borderTopWidth: 1, borderTopColor: colors.line },
+  card: { paddingVertical: 28, borderTopWidth: stroke.rule, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tag: { backgroundColor: colors.yellow, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden' },
-  said: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginVertical: 10 },
-  vote: { flexDirection: 'row', alignItems: 'center', marginRight: -14 },
+  tag: { backgroundColor: colors.yellow, paddingHorizontal: 8, borderRadius: radius.round, overflow: 'hidden' },
+  said: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginVertical: 12 },
+  vote: { flexDirection: 'row', alignItems: 'center' },
 });

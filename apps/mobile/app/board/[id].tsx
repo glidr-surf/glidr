@@ -13,9 +13,10 @@ import { supabase } from '../../src/lib/supabase';
 import { useTitle } from '../../src/lib/useTitle';
 import { plural, RIDE, sentence } from '../../src/lib/words';
 import { useSheet } from '../../src/sheet/SheetContext';
-import { colors, PAD, textOn, TOUCH } from '../../src/theme';
+import { colors, display, PAD, PAGE, stroke, textOn, TOUCH } from '../../src/theme';
 import { Button, IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
+import { Angles } from '../../src/ui/Angles';
 import { Icon } from '../../src/ui/Icon';
 import { OpinionCard } from '../../src/ui/OpinionCard';
 import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
@@ -41,7 +42,7 @@ export default function BoardPage() {
   if (loaded.status !== 'ready') return <Trouble state={loaded} />;
   if (!loaded.data) return <Trouble state={null} missing />;
 
-  const facts = <Facts {...loaded.data} />;
+  const facts = <><Angles {...loaded.data} /><Facts {...loaded.data} /></>;
   if (wide) {
     return (
       <View style={styles.screen}>
@@ -80,7 +81,7 @@ function Poster({ board }: { board: Board }) {
   const length = drawnLength(board);
   const tall = wide ? Math.min(height * 0.78, 520 + (length - 66) * 4) : Math.min(420, 300 + (length - 66) * 2.5);
   const room = wide ? width / 2 - 340 : width - 178;
-  const size = Math.max(30, Math.min(wide ? 150 : 84, Math.floor(room / (longest * BEBAS_WIDTH))));
+  const size = Math.max(30, Math.min(wide ? display.xxl : 84, Math.floor(room / (longest * BEBAS_WIDTH))));
   const lengths = range(board, 0, feet);
   const litres = range(board, 3, String);
   const stock = (board.stockSizes?.length ?? 0) > 1
@@ -92,35 +93,35 @@ function Poster({ board }: { board: Board }) {
     <View style={[styles.poster, { backgroundColor: colors[ink], paddingTop: wide ? 32 : top + 64 }, wide ? styles.posterWide : { minHeight: POSTER + top }]}>
       <StatusBar style={ink === 'yellow' ? 'dark' : 'light'} />
       <View style={styles.words}>
-        <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T size={14} weight="medium" underline color={color}>{board.shaper}</T></Link>
-        <Display size={size} color={color} role="heading">{words.join('\n')}</Display>
-        <T size={14} weight="medium" color={color} style={{ marginTop: 14 }}>
+        <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T size="small" weight="medium" underline color={color}>{board.shaper}</T></Link>
+        <Display fit={size} color={color} role="heading">{words.join('\n')}</Display>
+        <T size="small" weight="medium" color={color} style={{ marginTop: 12 }}>
           {[sentence(board.type), stock[0]].filter(Boolean).join(', ')}{stock[1] ? `\n${stock[1]}` : ''}
         </T>
         {board.sourceUrl ? (
-          <TextButton size={14} color={color} onPress={() => void Linking.openURL(board.sourceUrl!)}>{photo && !photo.by ? `Photo: ${board.shaper}` : `See it at ${board.shaper}`}</TextButton>
-        ) : photo && !photo.by && <T size={14} color={color} style={{ marginTop: 12 }}>Photo: {board.shaper}</T>}
+          <TextButton size="small" color={color} onPress={() => void Linking.openURL(board.sourceUrl!)}>{photo && !photo.by ? `Photo: ${board.shaper}` : `See it at ${board.shaper}`}</TextButton>
+        ) : photo && !photo.by && <T size="small" color={color} style={{ marginTop: 12 }}>Photo: {board.shaper}</T>}
         {photo?.by && (
           <View style={styles.credit}>
-            <T size={14} color={color}>Photo by {photo.by.username}</T>
-            <TextButton size={14} color={color} onPress={() => void Linking.openURL(`${REPORT}${encodeURIComponent(`Photo of ${board.name}, ${board.id}`)}`)}>Report</TextButton>
+            <T size="small" color={color}>Photo by {photo.by.username}</T>
+            <TextButton size="small" color={color} onPress={() => void Linking.openURL(`${REPORT}${encodeURIComponent(`Photo of ${board.name}, ${board.id}`)}`)}>Report</TextButton>
           </View>
         )}
-        {!photo && canCutOut && <TextButton size={14} color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
+        {!photo && canCutOut && <TextButton size="small" color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
       </View>
       <View style={styles.stage}>
         <Pic board={board} photo={photo?.url} height={tall} lift="poster" />
         {board.length && (
           <View style={[styles.ruler, { height: tall, borderLeftColor: color }]}>
             <View style={[styles.tick, { top: 0, backgroundColor: color }]} />
-            <T size={14} weight="medium" color={color}>{feet(board.length)}</T>
+            <T size="small" weight="medium" color={color}>{feet(board.length)}</T>
             <View style={[styles.tick, { bottom: 0, backgroundColor: color }]} />
           </View>
         )}
       </View>
       <View style={[styles.actions, { top: wide ? 16 : top + 8, left: wide ? 32 : PAD, right: wide ? 32 : PAD }]}>
-        {!wide && router.canGoBack() && <IconButton name="back" label="Back" color={color} onPress={() => router.back()} style={{ marginLeft: -14 }} />}
-        <IconButton name="share" label="Share this board" color={color} onPress={tell} style={{ marginLeft: 'auto', marginRight: -14 }} />
+        {!wide && router.canGoBack() && <IconButton name="back" label="Back" color={color} onPress={() => router.back()} edge="Left" />}
+        <IconButton name="share" label="Share this board" color={color} onPress={tell} edge="Right" style={{ marginLeft: 'auto' }} />
       </View>
     </View>
   );
@@ -147,16 +148,16 @@ function Facts({ board, facts, opinions, videos }: Page) {
     <>
       {opinions.length > 0 ? (
         <View style={styles.score}>
-          <Display size={96} testID="rating">{board.rating.toFixed(1)}</Display>
+          <Display size="xxl" testID="rating">{board.rating.toFixed(1)}</Display>
           <View>
-            <Stars rating={board.rating} size={22} />
+            <Stars rating={board.rating} size="m" />
             <T>{opinions.length === 1 ? 'One opinion so far' : plural(opinions.length, 'opinion')}</T>
             {asked > 1 && <T>{verdict} would buy it again</T>}
           </View>
         </View>
       ) : (
         <View style={{ paddingBottom: 28 }}>
-          <Heading size={22}>Nobody's owned up to riding this yet.</Heading>
+          <Heading size="title">Nobody's owned up to riding this yet.</Heading>
           <T color={colors.mid}>First one in sets the tone.</T>
         </View>
       )}
@@ -177,7 +178,7 @@ function Facts({ board, facts, opinions, videos }: Page) {
 
       <Pressable testID="compare" role="button" onPress={() => open({ step: 'compare', board, side: 1 })} style={styles.compare}>
         <T style={{ flex: 1 }}>Torn between two? Compare it</T>
-        <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="back" size={16} color={colors.mid} /></View>
+        <Icon name="forward" size="xs" color={colors.mid} />
       </Pressable>
 
       {opinions.length === 0 && <Watch videos={videos} />}
@@ -217,7 +218,7 @@ function Facts({ board, facts, opinions, videos }: Page) {
       {opinions.length > 0 && (
         <Section
           title="Opinions"
-          end={user && !user.weight && <TextButton size={14} onPress={() => open({ step: 'size' })}>Put surfers my size first</TextButton>}
+          end={user && !user.weight && <TextButton size="small" onPress={() => open({ step: 'size' })}>Put surfers my size first</TextButton>}
         >
           {opinions.map((opinion) => (
             <OpinionCard key={opinion.id} opinion={opinion} board={board} />
@@ -232,21 +233,21 @@ function Facts({ board, facts, opinions, videos }: Page) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  top: { width: '100%', maxWidth: 1200, alignSelf: 'center', paddingHorizontal: PAD },
+  top: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: PAD },
   split: { flex: 1, flexDirection: 'row' },
   column: { padding: 56, paddingTop: 40, paddingBottom: 120, maxWidth: 680, width: '100%' },
-  poster: { flexDirection: 'row', paddingHorizontal: PAD, paddingBottom: 24, overflow: 'hidden' },
-  posterWide: { flex: 1, paddingHorizontal: 32, paddingBottom: 32 },
+  poster: { flexDirection: 'row', paddingHorizontal: PAD, paddingBottom: 28, overflow: 'hidden' },
+  posterWide: { flex: 1, paddingHorizontal: 28, paddingBottom: 28 },
   words: { flex: 1, justifyContent: 'flex-end', zIndex: 1 },
   maker: { minHeight: TOUCH, paddingTop: 16 },
-  credit: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  stage: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ruler: { justifyContent: 'center', paddingLeft: 10, borderLeftWidth: 1.5 },
-  tick: { position: 'absolute', left: -5, width: 9, height: 1.5 },
+  credit: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stage: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ruler: { justifyContent: 'center', paddingLeft: 12, borderLeftWidth: stroke.ink },
+  tick: { position: 'absolute', left: -5, width: 9, height: stroke.ink },
   actions: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, zIndex: 2 },
-  compare: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderTopWidth: 1, borderTopColor: colors.line },
-  score: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingBottom: 24 },
+  compare: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderTopWidth: stroke.rule, borderTopColor: colors.line },
+  score: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingBottom: 28 },
   mine: { flexDirection: 'row', alignItems: 'center' },
-  detail: { flexDirection: 'row', paddingVertical: 3 },
-  size: { flexDirection: 'row', alignItems: 'center', minHeight: 40, borderTopWidth: 1, borderTopColor: colors.line },
+  detail: { flexDirection: 'row', paddingVertical: 4 },
+  size: { flexDirection: 'row', alignItems: 'center', minHeight: 40, borderTopWidth: stroke.rule, borderTopColor: colors.line },
 });

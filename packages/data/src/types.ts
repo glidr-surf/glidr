@@ -91,8 +91,17 @@ export interface Video {
   minutes: number;
 }
 
+export interface HomePage {
+  highlight?: { board: Board; best?: Opinion };
+  picks: Board[];
+  latest: { board: Board; opinion: Opinion }[];
+}
+
+export type Angle = 'bottom' | 'side';
+
 export interface BoardPage {
   board: Board;
+  angles: Partial<Record<Angle, string>>;
   facts: BoardFacts;
   opinions: Opinion[];
   videos: Video[];

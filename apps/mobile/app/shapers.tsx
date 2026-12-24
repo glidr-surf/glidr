@@ -5,7 +5,7 @@ import { supabase } from '../src/lib/supabase';
 import { useTitle } from '../src/lib/useTitle';
 import { colors } from '../src/theme';
 import { Page, Row, Trouble } from '../src/ui/Page';
-import { Display, T } from '../src/ui/T';
+import { Headline, T } from '../src/ui/T';
 import { useLayout } from '../src/ui/useLayout';
 
 export default function ShapersPage() {
@@ -18,7 +18,7 @@ export default function ShapersPage() {
   return (
     <Page>
       <View style={styles.head}>
-        <Display size={wide ? 104 : 58} role="heading">Shapers</Display>
+        <Headline>Shapers</Headline>
         <T style={{ marginTop: 12 }}>{shapers.length} of them. Missing one? Add their board and they're in.</T>
       </View>
       <View style={wide && styles.columns}>
@@ -36,7 +36,7 @@ export default function ShapersPage() {
 }
 
 const styles = StyleSheet.create({
-  head: { paddingTop: 16, paddingBottom: 32 },
-  columns: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 48 },
+  head: { paddingTop: 16, paddingBottom: 28 },
+  columns: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 40 },
   column: { width: '30%' },
 });

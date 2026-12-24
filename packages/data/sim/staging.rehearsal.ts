@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import {
-  addBoard, Client, deleteAccount, deleteOpinion, getBoardPage, getBoards, getComparison, getOpinions, getShaper, getSurferPage, join,
+  addBoard, Client, deleteAccount, deleteOpinion, getBoardPage, getBoards, getComparison, getHomePage, getOpinions, getShaper, getSurferPage, join,
   savePhoto, submitOpinion, updateSurfer, voteOnOpinion,
 } from '../src/index.ts';
 
@@ -53,6 +53,9 @@ it('a surfer signs up, posts, meets a forger, and leaves without a trace', async
     expect(photo?.ink).toBe('blue');
     expect((await fetch(photo!.url)).status).toBe(200);
     expect((await getBoardPage(surfer.client, board.id))?.opinions[0]).toMatchObject({ id: opinionId, isMine: true });
+    const home = await getHomePage(surfer.client, surfer.id);
+    expect(home.highlight?.board.photo).toBeTruthy();
+    expect(home.latest[0]).toMatchObject({ board: { id: board.id }, opinion: { id: opinionId } });
     expect((await getComparison(surfer.client, board.id, rival.id))?.sides.map((side) => side.board.id)).toEqual([board.id, rival.id]);
   } finally {
     for (const { client, id } of [surfer, forger]) await deleteAccount(client, id);

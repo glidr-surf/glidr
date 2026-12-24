@@ -45,8 +45,8 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
         <View style={styles.board}>
           <Pic board={loaded.data.board} photo={loaded.data.opinion.photo?.url ?? loaded.data.board.photo?.url} height={150} />
           <View style={{ flex: 1, gap: 8 }}>
-            <Display size={40}>{loaded.data.board.name}</Display>
-            <Stars rating={loaded.data.opinion.scores.overall_rating} size={24} />
+            <Display size="l">{loaded.data.board.name}</Display>
+            <Stars rating={loaded.data.opinion.scores.overall_rating} size="m" />
             <T color={colors.mid}>{plural(loaded.data.count, 'board')} on your rack. One step closer to the magic one. Probably.</T>
           </View>
         </View>
@@ -55,7 +55,7 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
         <Ask>
           {nameField("You're posting as")}
           {sizeFields}
-          <Small style={{ marginTop: 10 }}>Size is optional. It puts opinions from surfers your size first.</Small>
+          <Small style={{ marginTop: 12 }}>Size is optional. It puts opinions from surfers your size first.</Small>
         </Ask>
       )}
       {loaded.status === 'ready' && loaded.data.next.length > 0 && (
@@ -65,7 +65,7 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
             <BoardRow
               key={board.id}
               board={board}
-              end={<TapStars testID={`next-${board.id}`} size={22} box={34} onRate={async (rating) => { if (await save()) open({ step: 'rate', boardId: board.id, rating }); }} />}
+              end={<TapStars testID={`next-${board.id}`} size="m" box={34} onRate={async (rating) => { if (await save()) open({ step: 'rate', boardId: board.id, rating }); }} />}
             />
           ))}
         </Ask>
@@ -75,6 +75,6 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
 }
 
 const styles = StyleSheet.create({
-  pair: { flexDirection: 'row', gap: 10 },
+  pair: { flexDirection: 'row', gap: 12 },
   board: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, paddingBottom: 20 },
 });

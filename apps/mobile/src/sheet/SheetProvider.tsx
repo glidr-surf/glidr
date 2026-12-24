@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import type { Draft } from '../lib/draft';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import { T } from '../ui/T';
 import { useLayout } from '../ui/useLayout';
 import { AddBoard } from './AddBoard';
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   veil: { flex: 1, backgroundColor: colors.veil, justifyContent: 'flex-end' },
   centred: { justifyContent: 'center', alignItems: 'center' },
   sheet: { backgroundColor: colors.paper, overflow: 'hidden', flexShrink: 1 },
-  drawer: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-  dialog: { width: 560, borderRadius: 20 },
-  toast: { position: 'absolute', bottom: 104, alignSelf: 'center', backgroundColor: colors.ink, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, zIndex: 60 },
+  drawer: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
+  dialog: { width: 560, borderRadius: radius.sheet },
+  toast: { position: 'absolute', bottom: 104, alignSelf: 'center', backgroundColor: colors.ink, paddingVertical: 12, paddingHorizontal: 20, borderRadius: radius.round, zIndex: 60 },
 });

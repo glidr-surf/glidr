@@ -28,8 +28,8 @@ struct ShaperScreen: View {
       return all.first { $0.id == id }.map { ($0, theirs.sorted { $0.drawnLength < $1.drawnLength }) }
     } content: { shaper, boards in
       ScrollView {
-        VStack(alignment: .leading, spacing: 10) {
-          Headline(shaper.name, size: 58)
+        VStack(alignment: .leading, spacing: 12) {
+          Headline(shaper.name)
           if let location = shaper.location { Text(location).font(.copy) }
           if let bio = shaper.bio { Text(bio).font(.copy).lineSpacing(4) }
           Text(numbers(shaper, boards.count)).font(.small).foregroundStyle(Color.mid)
@@ -40,7 +40,7 @@ struct ShaperScreen: View {
       }
     }
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Page.shaper(id).link) } }
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .shaper(id)) } }
   }
 
   private func numbers(_ shaper: Shaper, _ boards: Int) -> String {

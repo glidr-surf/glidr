@@ -56,8 +56,8 @@ export function AddBoard({ name: typed }: { name: string }) {
         </>
       )}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 24, minHeight: 168 }}>
-        <View style={{ flex: 1, gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 28, minHeight: 168 }}>
+        <View style={{ flex: 1, gap: 12 }}>
           <View><Field testID="new-model" label="Model" value={name} onChangeText={setName} placeholder="Flat Tracker" autoCorrect={false} /></View>
           <View><Field testID="new-shaper" label="Shaper" value={maker} onChangeText={setMaker} placeholder="Christenson" autoCorrect={false} /></View>
         </View>
@@ -65,7 +65,7 @@ export function AddBoard({ name: typed }: { name: string }) {
       </View>
       {suggestions.length > 0 && <Picks options={suggestions.map((shaper) => shaper.name)} picked={[]} onPick={setMaker} label={(shaper) => shaper} />}
       {matches.length > 0 && (
-        <View style={{ marginTop: 24 }}>
+        <View style={{ marginTop: 28 }}>
           <T weight="bold" style={{ marginBottom: 12 }}>Is it one of these?</T>
           {matches.map((board) => <BoardRow key={board.id} board={board} onPress={() => open({ step: 'rate', boardId: board.id })} />)}
         </View>

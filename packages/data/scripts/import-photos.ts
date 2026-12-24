@@ -2,19 +2,20 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client, RequestError } from '../src/client.ts';
-import { all, plain } from './shared.ts';
+import type { Angle, Ink } from '../src/types.ts';
+import { all, picturePath, plain, savePicture, type Picture } from './shared.ts';
 
 const AT_ONCE = 8;
 const YEAR = 'max-age=31536000';
 
-interface Photo { shaper: string; name: string; image: string; ink: 'red' | 'blue' | 'yellow' }
+type Photo = { shaper: string; name: string; image: string } & ({ ink: Ink } | { angle: Angle })
 interface Named { id: string; name: string }
 interface SavedBoard extends Named { shaper_id: string }
-interface SavedImage { id: string; owner_id: string; uploaded_by: string | null; ink: string | null }
+interface SavedImage { id: string; owner_id: string; uploaded_by: string | null; ink: string | null; angle: Picture['angle'] }
 interface StoredFile { etag: string; cache_control: string }
 
 const folder = process.argv[2];
-if (!folder) throw new Error('Usage: SB_URL=… SB_SERVICE_KEY=… pnpm --filter @glidr/data photos <folder of <shaper>/<board>.webp>');
+if (!folder) throw new Error('Usage: SB_URL=… SB_SERVICE_KEY=… pnpm --filter @glidr/data photos <folder of <shaper>/<board>.webp and <board>.<angle>.webp>');
 
 const photos: Photo[] = JSON.parse(readFileSync(new URL('../catalogue/photos.json', import.meta.url), 'utf8'));
 const client = new Client(process.env.SB_URL!, process.env.SB_SERVICE_KEY!);
@@ -33,33 +34,28 @@ const boards = new Map(
   (await all<SavedBoard>(client, 'boards', { select: 'id,name,shaper_id' })).map(({ id, name, shaper_id }) => [`${shapers.get(shaper_id)}/${plain(name)}`, id]),
 );
 const images = new Map<string, SavedImage[]>();
-for (const image of await all<SavedImage>(client, 'images', { select: 'id,owner_id,uploaded_by,ink', owner_type: 'eq.board' })) {
-  images.set(image.owner_id, [...(images.get(image.owner_id) ?? []), image]);
+for (const image of await all<SavedImage>(client, 'images', { select: 'id,owner_id,uploaded_by,ink,angle', owner_type: 'eq.board' })) {
+  const key = `${image.owner_id}/${image.angle}`;
+  images.set(key, [...(images.get(key) ?? []), image]);
 }
 
 const count = { added: 0, replaced: 0, unchanged: 0, 'left to a surfer': 0, 'without a file': 0, 'without a board': 0 };
 
-async function publish({ shaper, name, ink }: Photo): Promise<keyof typeof count> {
-  const key = `${plain(shaper)}/${plain(name)}`;
-  const file = join(folder!, `${key}.webp`);
+async function publish(photo: Photo): Promise<keyof typeof count> {
+  const key = `${plain(photo.shaper)}/${plain(photo.name)}`;
+  const picture: Picture = 'angle' in photo ? { angle: photo.angle, ink: null } : { angle: 'deck', ink: photo.ink };
+  const file = join(folder!, `${key}${picture.angle === 'deck' ? '' : `.${picture.angle}`}.webp`);
   if (!existsSync(file)) return 'without a file';
   const owner_id = boards.get(key);
   if (!owner_id) return 'without a board';
-  const saved = images.get(owner_id) ?? [];
+  const saved = images.get(`${owner_id}/${picture.angle}`) ?? [];
   if (saved.some(({ uploaded_by }) => uploaded_by)) return 'left to a surfer';
 
-  const path = `board/${owner_id}/cutout.webp`;
   const bytes = readFileSync(file);
-  const stored = saved.length === 1 && saved[0]!.ink === ink ? await storedFile(path) : null;
+  const stored = saved.length === 1 && saved[0]!.ink === picture.ink ? await storedFile(picturePath(owner_id, picture.angle)) : null;
   if (stored?.etag.includes(createHash('md5').update(bytes).digest('hex')) && stored.cache_control === YEAR) return 'unchanged';
 
-  await client.delete('images', { owner_type: 'eq.board', owner_id: `eq.${owner_id}`, uploaded_by: 'is.null' });
-  await client.request(`/storage/v1/object/images/${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'image/webp', 'cache-control': YEAR, 'x-upsert': 'true' },
-    body: bytes,
-  });
-  await client.upsert('images', { owner_type: 'board', owner_id, path, position: 0, uploaded_by: null, ink }, { onConflict: 'id' });
+  await savePicture(client, owner_id, picture, new Uint8Array(bytes).buffer);
   return saved.length ? 'replaced' : 'added';
 }
 

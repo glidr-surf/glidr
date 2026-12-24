@@ -15,6 +15,22 @@ describe('looking around', () => {
     expect(screen.getByTestId('rating')).toHaveTextContent('4.5');
   });
 
+  it('opens with a highlighted board, a few picks and the latest opinions, and swaps them on request', async () => {
+    const { user } = renderApp('/');
+    expect(await screen.findByTestId('highlight')).toBeTruthy();
+    const shown = () => screen.getAllByTestId(/^pick-/).map(({ props }) => props.testID).join();
+    const before = shown();
+    expect(screen.getAllByTestId(/^latest-/)).toHaveLength(6);
+    const press = async (): Promise<void> => {
+      await user.press(screen.getByTestId('shuffle'));
+      await waitFor(() => expect(shown()).not.toBe(before), { timeout: 2000 }).catch(press);
+    };
+    await press();
+    await user.press(screen.getByTestId('type-Log'));
+    expect(screen.queryByTestId('highlight')).toBeNull();
+    expect(await screen.findByTestId(`board-${FLAT_TRACKER}`)).toBeTruthy();
+  });
+
   it('finds boards by name', async () => {
     const { user } = renderApp('/');
     await user.type(await screen.findByTestId('search'), 'flat');

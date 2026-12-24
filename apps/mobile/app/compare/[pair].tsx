@@ -13,7 +13,7 @@ import { useTitle } from '../../src/lib/useTitle';
 import { plural, RIDE } from '../../src/lib/words';
 import { BoardRow } from '../../src/sheet/BoardRow';
 import { useSheet } from '../../src/sheet/SheetContext';
-import { colors, PAD } from '../../src/theme';
+import { colors, PAD, PAGE, stroke } from '../../src/theme';
 import { IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
 import { OpinionCard } from '../../src/ui/OpinionCard';
@@ -45,7 +45,7 @@ export default function ComparePage() {
   const inks: [Ink, Ink] = boards[0].photo?.ink === 'blue' && boards[1].photo?.ink !== 'blue' ? ['blue', 'red'] : ['red', 'blue'];
   const tints = inks.map((ink) => colors[ink]);
   const longest = Math.max(...boards.flatMap(({ name }) => name.split(' ').map((word) => word.length)));
-  const half = wide ? Math.min(width, 1200) / 2 - 80 : width / 2 - 32;
+  const half = wide ? Math.min(width, PAGE) / 2 - 80 : width / 2 - 32;
   const nameSize = Math.min(wide ? 104 : 54, Math.floor(half / (longest * 0.42)));
   const tall = wide ? Math.min(height * 0.5, 500) : 300;
   const scale = tall / Math.max(...boards.map(drawnLength));
@@ -73,18 +73,18 @@ export default function ComparePage() {
               <View style={[styles.floor, { height: tall + 28 }]}>
                 <Pic board={board} photo={board.photo?.url} height={Math.round(drawnLength(board) * scale)} lift="poster" />
               </View>
-              <View style={[styles.name, wide && { width: Math.min(width, 1200) / 2, paddingHorizontal: 40 }]}>
+              <View style={[styles.name, wide && { width: Math.min(width, PAGE) / 2, paddingHorizontal: 40 }]}>
                 <Link href={{ pathname: '/board/[id]', params: { id: board.id } }}>
-                  <Display size={nameSize} color={colors.white}>{board.name.split(' ').join('\n')}</Display>
+                  <Display fit={nameSize} color={colors.white}>{board.name.split(' ').join('\n')}</Display>
                 </Link>
-                <TextButton size={14} color={colors.white} onPress={() => open({ step: 'compare', board: boards[1 - side], side: SIDES[side] })}>Change</TextButton>
+                <TextButton size="small" color={colors.white} onPress={() => open({ step: 'compare', board: boards[1 - side], side: SIDES[side] })}>Change</TextButton>
               </View>
             </View>
           ))}
         </View>
 
         <View style={styles.notes}>
-          <Display size={wide ? 52 : 38} role="heading" testID="verdict">{verdict(loaded.data)}</Display>
+          <Display size={wide ? 'xl' : 'l'} role="heading" testID="verdict">{verdict(loaded.data)}</Display>
           <Small style={{ marginTop: 8, marginBottom: 28 }}>
             {boards.some(({ opinionCount }) => opinionCount)
               ? `Going by ${plural(boards[0].opinionCount, 'opinion')} on the left and ${boards[1].opinionCount} on the right.`
@@ -94,7 +94,7 @@ export default function ComparePage() {
           {riddenBoth.length > 0 && (
             <Section title="Ridden both">
               {riddenBoth.map(({ userId, username, ratings: [left, right], ...size }) => (
-                <Versus key={userId} left={<Stars rating={left} size={wide ? 20 : 15} />} right={<Stars rating={right} size={wide ? 20 : 15} />}>
+                <Versus key={userId} left={<Stars rating={left} size={wide ? 's' : 'xs'} />} right={<Stars rating={right} size={wide ? 's' : 'xs'} />}>
                   <Link href={userId === user?.id ? '/you' : { pathname: '/surfer/[id]', params: { id: userId } }}><T weight="bold">{username}</T></Link>
                   <Small>{describeSize(size)}</Small>
                 </Versus>
@@ -155,7 +155,7 @@ export default function ComparePage() {
                   board={board}
                   end={myRating
                     ? <TextButton onPress={() => open({ step: 'rate', boardId: board.id })}>You gave it {myRating}</TextButton>
-                    : <TapStars testID={`rate-${side}`} size={22} box={34} onRate={(rating) => open({ step: 'rate', boardId: board.id, rating })} />}
+                    : <TapStars testID={`rate-${side}`} size="m" box={34} onRate={(rating) => open({ step: 'rate', boardId: board.id, rating })} />}
                 />
               );
             })}
@@ -179,15 +179,15 @@ function Versus({ left, right, children }: { left: ReactNode; right: ReactNode; 
 }
 
 function Score({ board }: { board: Board }) {
-  return <Display size={72}>{board.opinionCount ? board.rating.toFixed(1) : '–'}</Display>;
+  return <Display size="xl">{board.opinionCount ? board.rating.toFixed(1) : '–'}</Display>;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  top: { width: '100%', maxWidth: 1200, alignSelf: 'center', paddingHorizontal: PAD },
+  top: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: PAD },
   face: { flex: 1, paddingBottom: 12 },
-  floor: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', borderBottomWidth: 1.5, borderBottomColor: colors.white, marginBottom: 16 },
+  floor: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', borderBottomWidth: stroke.ink, borderBottomColor: colors.white, marginBottom: 16 },
   name: { paddingLeft: PAD, paddingRight: 12 },
   notes: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: PAD, paddingTop: 28 },
-  versus: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.line },
+  versus: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 8, borderTopWidth: stroke.rule, borderTopColor: colors.line },
 });

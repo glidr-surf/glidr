@@ -34,7 +34,7 @@ struct RateScreen: View {
     .toolbar {
       ToolbarItem(placement: .principal) {
         VStack(spacing: 0) {
-          Text(board.name.uppercased()).font(.display(24))
+          Text(board.name.uppercased()).font(.display(.m))
           Text(board.shaper).font(.small).foregroundStyle(Color.mid)
         }
       }
@@ -54,20 +54,20 @@ struct RateScreen: View {
 
   private var form: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 20) {
         VStack(alignment: .leading, spacing: 4) {
-          TapStars(rating: draft.rating, size: 42, spacing: 18) { draft.rating = $0 }
+          TapStars(rating: draft.rating, size: .xl, spacing: 20) { draft.rating = $0 }
           Text(Words.quips[draft.rating]).font(.copy).foregroundStyle(Color.mid)
         }
         ask("Would you buy it again?") {
-          HStack(spacing: 10) {
+          HStack(spacing: 12) {
             Pick(label: "Take my money", isOn: draft.buyAgain == true, fills: true) { draft.buyAgain = draft.buyAgain == true ? nil : true }.accessibilityIdentifier("buy-yes")
             Pick(label: "Flogged it", isOn: draft.buyAgain == false, fills: true) { draft.buyAgain = draft.buyAgain == false ? nil : false }
           }
         }
         ask("Go on then") {
           TextField("Your opinion", text: $draft.text, prompt: Text("Blame the board. Blame the tide. Blame the bloke who snaked you.").foregroundStyle(Color.mid), axis: .vertical)
-            .font(.copy).lineLimit(3...8).padding(14).modifier(Well()).accessibilityIdentifier("opinion-text")
+            .font(.copy).lineLimit(3...8).padding(12).modifier(Well()).accessibilityIdentifier("opinion-text")
             .onChange(of: draft.text) { if draft.text.count > 500 { draft.text = String(draft.text.prefix(500)) } }
           photo
         }
@@ -109,7 +109,7 @@ struct RateScreen: View {
     switch draft.photo {
     case .none, .removed:
       PhotosPicker(selection: $picked, matching: .images) {
-        Label("Add a photo", systemImage: "camera").font(.copyMedium).padding(.horizontal, 16).frame(minHeight: 48).overlay { Capsule().stroke(Color.line, lineWidth: 1.5) }
+        Label { Text("Add a photo") } icon: { Icon(.camera, size: .s) }.font(.copyMedium).padding(.horizontal, 16).frame(minHeight: 48).overlay { Capsule().stroke(Color.line, lineWidth: .inkLine) }
       }
       .accessibilityIdentifier("add-photo")
     case .saved(let url): photoRow(BoardPicture(board, photo: url, height: 96))
@@ -138,8 +138,8 @@ struct RateScreen: View {
 
   private func ask(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-      Rule().padding(.bottom, 6)
-      Text(title).font(.copyBold).accessibilityAddTraits(.isHeader)
+      Rule().padding(.bottom, 8)
+      Heading(title)
       content()
     }
   }
@@ -152,7 +152,7 @@ struct RateScreen: View {
           Text(label)
           Spacer()
           Text(summary.isEmpty ? (detail == key ? "" : "Add") : summary.joined(separator: ", ")).foregroundStyle(Color.mid).lineLimit(1)
-          Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mid).rotationEffect(.degrees(detail == key ? 180 : 0))
+          Icon(.expand, size: .xs).foregroundStyle(Color.mid).rotationEffect(.degrees(detail == key ? 180 : 0))
         }
         .font(.copy).frame(minHeight: 52).contentShape(.rect)
       }
@@ -162,7 +162,7 @@ struct RateScreen: View {
   }
 
   private func picks(_ title: String, _ options: [String], _ chosen: Binding<Set<String>>) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 12) {
       Text(title).font(.small).foregroundStyle(Color.mid)
       Picks(options, isOn: chosen.wrappedValue.contains) { chosen.wrappedValue.formSymmetricDifference([$0]) }
     }
@@ -211,7 +211,7 @@ private struct PhotoScreen: View {
   @State private var original: UIImage?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: 12) {
       ZStack {
         switch status {
         case .cut(let cutout, let image):
@@ -223,7 +223,7 @@ private struct PhotoScreen: View {
           if case .cutting = status { ProgressView().controlSize(.large) }
         }
       }
-      .frame(height: 350).clipShape(.rect(cornerRadius: 12))
+      .frame(height: 350).clipShape(.rect(cornerRadius: .wellRadius))
       switch status {
       case .cutting: EmptyView()
       case .refused(let advice): Text(advice).font(.copy)
@@ -241,7 +241,7 @@ private struct PhotoScreen: View {
         case .cutting: EmptyView()
         case .refused: another.buttonStyle(.big)
         case .cut(let cutout, _):
-          HStack(spacing: 10) {
+          HStack(spacing: 12) {
             Button("Flip it") { flip(cutout) }.buttonStyle(.outline)
             Spacer()
             another.buttonStyle(.outline)

@@ -8,10 +8,10 @@ struct OpinionCard: View {
   @State private var isDeleting = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .firstTextBaseline) {
         if showsBoard {
-          NavigationLink(value: Page.board(board.id)) { Text(board.name.uppercased()).font(.display(26)) }
+          NavigationLink(value: Page.board(board.id)) { Text(board.name.uppercased()).font(.display(.m)) }
         } else {
           VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
@@ -25,7 +25,7 @@ struct OpinionCard: View {
           }
         }
         Spacer()
-        Stars(rating: Double(opinion.rating), size: 16)
+        Stars(rating: Double(opinion.rating), size: .s)
       }
       if opinion.text != nil || opinion.photo != nil {
         HStack(alignment: .top, spacing: 20) {
@@ -39,9 +39,9 @@ struct OpinionCard: View {
         Spacer()
         if opinion.isMine {
           Menu {
-            Button("Edit", systemImage: "pencil") { app.sheet = .rate(board) }
-            Button("Delete", systemImage: "trash", role: .destructive) { isDeleting = true }
-          } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect) }
+            Button("Edit", image: .pencil) { app.sheet = .rate(board) }
+            Button("Delete", image: .trash, role: .destructive) { isDeleting = true }
+          } label: { Icon(.more, size: .m).frame(width: 44, height: 44).contentShape(.rect) }
             .accessibilityIdentifier("my-opinion")
             .accessibilityLabel("Edit or delete")
         } else {
@@ -51,7 +51,7 @@ struct OpinionCard: View {
       .frame(minHeight: 44)
     }
     .foregroundStyle(Color.ink)
-    .padding(.top, 24)
+    .padding(.top, 28)
     .padding(.bottom, 12)
     .overlay(alignment: .top) { Rule() }
     .confirmationDialog("Delete what you said about the \(board.name)?", isPresented: $isDeleting, titleVisibility: .visible) {
@@ -84,15 +84,15 @@ private struct Votes: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      button(1, "arrowshape.up", "Helpful", id: "up")
+      button(1, vote == 1 ? .upFull : .up, "Helpful", id: "up")
       Text("\(opinion.votes - opinion.myVote + vote)").font(.copy).foregroundStyle(Color.mid).contentTransition(.numericText(value: Double(vote)))
-      button(-1, "arrowshape.down", "Not helpful", id: "down")
+      button(-1, vote == -1 ? .downFull : .down, "Not helpful", id: "down")
     }
     .padding(.trailing, -12)
     .sensoryFeedback(.impact(weight: .light), trigger: choice)
   }
 
-  private func button(_ value: Int, _ symbol: String, _ label: String, id: String) -> some View {
+  private func button(_ value: Int, _ icon: ImageResource, _ label: String, id: String) -> some View {
     Button {
       Task {
         await app.asMember { surfer in
@@ -102,7 +102,7 @@ private struct Votes: View {
         }
       }
     } label: {
-      Image(systemName: vote == value ? "\(symbol).fill" : symbol).font(.system(size: 17, weight: .semibold))
+      Icon(icon, size: .s)
         .foregroundStyle(vote == value ? Color.surfRed : .mid).frame(width: 44, height: 44).contentShape(.rect)
     }
     .buttonStyle(.plain)

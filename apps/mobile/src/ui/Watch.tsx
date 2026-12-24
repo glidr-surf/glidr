@@ -1,7 +1,7 @@
 import { createElement, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Video } from '@glidr/data';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import { Icon } from './Icon';
 import { Section } from './Page';
 import { Small, T } from './T';
@@ -29,7 +29,7 @@ export function Watch({ videos }: { videos: Video[] }) {
           <Pressable key={youtube} testID={`watch-${youtube}`} role="button" aria-label={`Play the ${critic} review, ${minutes} minutes`} onPress={() => setPlaying(youtube)} style={styles.film}>
             <View style={styles.thumb}>
               <Image source={{ uri: `https://i.ytimg.com/vi/${youtube}/mqdefault.jpg` }} alt="" style={StyleSheet.absoluteFill} />
-              <View style={styles.play}><Icon name="play" size={18} color={colors.paper} /></View>
+              <View style={styles.play}><Icon name="playFull" size="s" color={colors.paper} /></View>
             </View>
             <View style={{ flex: 1 }}>
               <T weight="bold">{critic}</T>
@@ -44,8 +44,8 @@ export function Watch({ videos }: { videos: Video[] }) {
 }
 
 const styles = StyleSheet.create({
-  player: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.ink },
+  player: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.ink },
   film: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  thumb: { width: '46%', maxWidth: 224, aspectRatio: 16 / 9, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.well },
-  play: { position: 'absolute', left: 8, bottom: 8, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  thumb: { width: '46%', maxWidth: 224, aspectRatio: 16 / 9, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.well },
+  play: { position: 'absolute', left: 8, bottom: 8, width: 40, height: 40, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
 });

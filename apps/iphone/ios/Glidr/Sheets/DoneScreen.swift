@@ -16,8 +16,8 @@ struct DoneScreen: View {
         HStack(alignment: .bottom, spacing: 20) {
           if case .new(let cutout) = draft.photo { BoardPicture(board, local: UIImage(data: cutout.png), height: 150) } else { BoardPicture(board, height: 150) }
           VStack(alignment: .leading, spacing: 8) {
-            Text(board.name.uppercased()).font(.display(40)).tightLines(40)
-            Stars(rating: Double(draft.rating), size: 22)
+            Text(board.name.uppercased()).font(.display(.l)).tightLines(.l)
+            Stars(rating: Double(draft.rating), size: .m)
             if let count { Text("\(plural(count, "board")) on your rack. One step closer to the magic one. Probably.").font(.copy).foregroundStyle(Color.mid) }
           }
         }
@@ -28,7 +28,7 @@ struct DoneScreen: View {
           VStack(spacing: 0) {
             ForEach(next) { other in
               BoardRow(board: other) {
-                TapStars(size: 20, spacing: 12, name: "next-\(other.id)") { stars in Task { if await me.save(in: app) { app.sheet = .rate(other, stars: stars) } } }
+                TapStars(size: .m, spacing: 12, name: "next-\(other.id)") { stars in Task { if await me.save(in: app) { app.sheet = .rate(other, stars: stars) } } }
               }
             }
           }
@@ -40,8 +40,8 @@ struct DoneScreen: View {
     .background(Color.paper.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
       Footer(problem: nil) {
-        HStack(spacing: 10) {
-          ShareLink("Share it", item: Page.board(board.id).link).buttonStyle(.outline)
+        HStack(spacing: 12) {
+          ShareButton(page: .board(board.id), title: "Share it").buttonStyle(.outline)
           Button("Done") { Task { if await me.save(in: app) { app.sheet = nil } } }.buttonStyle(.big).accessibilityIdentifier("done")
         }
       }

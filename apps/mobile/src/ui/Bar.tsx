@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSheet } from '../sheet/SheetContext';
-import { BAR, colors } from '../theme';
-import { Icon, type IconName } from './Icon';
+import { BAR, colors, radius, stroke, TALL } from '../theme';
+import { Icon } from './Icon';
 import { T } from './T';
 import { useLayout } from './useLayout';
 
@@ -15,17 +15,17 @@ export function Bar() {
 
   const boardId = path.match(/^\/board\/([^/]+)$/)?.[1];
   const home = () => { if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
-  const item = (testID: string, icon: IconName, label: string, on: boolean, onPress: () => void) => (
-    <Pressable testID={testID} role="button" aria-current={on ? 'page' : undefined} onPress={onPress} style={[styles.item, on ? styles.on : styles.off]}>
-      <Icon name={icon} size={21} color={colors.paper} />
-      <T size={13} weight="medium" color={colors.paper} maxFontSizeMultiplier={1}>{label}</T>
+  const item = (testID: string, icon: 'board' | 'star' | 'user', label: string, on: boolean, onPress: () => void) => (
+    <Pressable testID={testID} role="button" aria-current={on ? 'page' : undefined} onPress={onPress} style={[styles.item, on && styles.on]}>
+      <Icon name={on ? `${icon}Full` : icon} size="m" color={colors.ink} />
+      <T size="tiny" weight="medium" color={colors.ink} maxFontSizeMultiplier={1}>{label}</T>
     </Pressable>
   );
 
   return (
     <View style={[styles.bar, { bottom: barBottom }]}>
-      {item('bar-boards', 'search', 'Boards', path !== '/you', home)}
-      {item('bar-rate', 'starFull', 'Rate', false, () => open(boardId ? { step: 'rate', boardId } : { step: 'find' }))}
+      {item('bar-boards', 'board', 'Boards', path !== '/you', home)}
+      {item('bar-rate', 'star', 'Rate', false, () => open(boardId ? { step: 'rate', boardId } : { step: 'find' }))}
       {item('bar-you', 'user', 'Your rack', path === '/you', () => router.navigate('/you'))}
     </View>
   );
@@ -33,10 +33,9 @@ export function Bar() {
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 6, borderRadius: BAR / 2,
-    backgroundColor: colors.ink, shadowColor: colors.ink, shadowOffset: { width: 0, height: 8 }, shadowRadius: 12, shadowOpacity: 0.28, elevation: 8,
+    position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 4, alignItems: 'center', borderRadius: BAR / 2,
+    backgroundColor: colors.blank, borderWidth: stroke.rule, borderColor: colors.line, shadowColor: colors.ink, shadowOffset: { width: 0, height: 8 }, shadowRadius: 12, shadowOpacity: 0.16, elevation: 8,
   },
-  item: { width: 96, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  on: { backgroundColor: 'rgba(242, 230, 206, 0.18)' },
-  off: { opacity: 0.72 },
+  item: { width: 96, height: TALL, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
+  on: { backgroundColor: colors.well },
 });

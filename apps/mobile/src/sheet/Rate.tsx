@@ -8,7 +8,7 @@ import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft
 import { pickPhoto } from '../lib/pickPhoto';
 import { supabase } from '../lib/supabase';
 import { FINS, QUIPS, RIDE, ROLES, sentence, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
-import { colors, fonts, TOUCH } from '../theme';
+import { colors, fonts, radius, stroke, TALL, text, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Pic } from '../ui/Pic';
@@ -127,10 +127,10 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
         <>
           <Pic board={board} photo={photo ?? board.photo?.url} height={52} />
           <View style={{ flex: 1 }}>
-            <Display size={26} numberOfLines={1}>{board.name}</Display>
+            <Display size="m" numberOfLines={1}>{board.name}</Display>
             <Small>{board.shaper}</Small>
           </View>
-          {!isEdit && <TextButton size={14} onPress={() => open({ step: 'find' })}>Change</TextButton>}
+          {!isEdit && <TextButton size="small" onPress={() => open({ step: 'find' })}>Change</TextButton>}
         </>
       )}
       foot={(
@@ -146,7 +146,7 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
       )}
     >
       <Ask first>
-        <TapStars rating={draft.rating} size={46} box={60} onRate={(stars) => change({ rating: stars })} />
+        <TapStars rating={draft.rating} size="xl" box={60} onRate={(stars) => change({ rating: stars })} />
         <T color={colors.mid} aria-live="polite">{QUIPS[draft.rating ?? 0]}</T>
       </Ask>
 
@@ -177,17 +177,17 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
           </View>
         ) : canCutOut && (
           <Pressable testID="add-photo" role="button" onPress={async () => setPicked(await pickPhoto())} style={styles.addPhoto}>
-            <Icon name="camera" size={20} />
+            <Icon name="camera" size="s" />
             <T weight="medium">Add a photo</T>
           </Pressable>
         )}
       </Ask>
 
       <Ask>
-        <Heading style={{ marginBottom: 10 }}>For the nerds</Heading>
+        <Heading style={{ marginBottom: 12 }}>For the nerds</Heading>
         {section('ride', 'How it rides', RIDE.filter(({ key }) => draft.ride[key]).map(({ key, name }) => `${name} ${draft.ride[key]}`).join(', '),
           RIDE.map(({ key, name, low, high }) => (
-            <View key={key} style={{ marginTop: 10 }}>
+            <View key={key} style={{ marginTop: 12 }}>
               <T>{name}</T>
               <OneToTen
                 name={name}
@@ -226,7 +226,7 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
                 label={(size) => size.split(' × ')[0]}
               />
             )}
-            <Small style={{ marginTop: 16, marginBottom: 6 }}>{board.stockSizes ? 'Custom? Copy it off the stringer' : 'Copy it off the stringer'}</Small>
+            <Small style={{ marginTop: 16, marginBottom: 8 }}>{board.stockSizes ? 'Custom? Copy it off the stringer' : 'Copy it off the stringer'}</Small>
             <Field testID="dims" aria-label="Your size" value={draft.dims} onChangeText={(text) => change({ dims: text })} placeholder={`${feet(70)} x 20 1/4 x 2 5/8, 33.8 L`} />
             {dims !== '' && <Small style={{ marginTop: 8 }}>Got it: {dims}</Small>}
           </>
@@ -250,17 +250,17 @@ function OneToTen({ name, value, onPick }: { name: string; value?: number; onPic
 }
 
 const styles = StyleSheet.create({
-  pair: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  text: { marginTop: 12, minHeight: 84, borderRadius: 12, backgroundColor: colors.well, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, fontFamily: fonts.regular, fontSize: 17, color: colors.ink, textAlignVertical: 'top' },
+  pair: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  text: { marginTop: 12, minHeight: 84, borderRadius: radius.well, backgroundColor: colors.well, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: text.body, color: colors.ink, textAlignVertical: 'top' },
   photo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
-  addPhoto: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', marginTop: 12, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line },
-  section: { borderTopWidth: 1, borderTopColor: colors.line },
-  more: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  addPhoto: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start', marginTop: 12, minHeight: 48, paddingHorizontal: 16, borderRadius: radius.round, borderWidth: stroke.ink, borderColor: colors.line },
+  section: { borderTopWidth: stroke.rule, borderTopColor: colors.line },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TALL },
   summary: { flex: 1, textAlign: 'right' },
   ends: { flexDirection: 'row', justifyContent: 'space-between' },
   scale: { flexDirection: 'row', marginVertical: 4 },
-  line: { position: 'absolute', left: 0, right: 0, top: TOUCH / 2 - 1, height: 1.5, backgroundColor: colors.ink },
+  line: { position: 'absolute', left: 0, right: 0, top: TOUCH / 2 - 1, height: stroke.ink, backgroundColor: colors.ink },
   step: { flex: 1, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink },
-  dotOn: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.red },
+  dot: { width: 8, height: 8, borderRadius: radius.round, backgroundColor: colors.ink },
+  dotOn: { width: 24, height: 24, borderRadius: radius.round, backgroundColor: colors.red },
 });

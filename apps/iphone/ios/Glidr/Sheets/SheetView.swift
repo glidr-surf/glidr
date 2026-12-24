@@ -23,7 +23,7 @@ struct CloseButton: ToolbarContent {
 
   var body: some ToolbarContent {
     ToolbarItem(placement: .cancellationAction) {
-      Button("Close", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("sheet-close")
+      Button("Close", image: .close) { dismiss() }.accessibilityIdentifier("sheet-close")
     }
   }
 }

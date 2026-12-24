@@ -47,7 +47,7 @@ export function SurferRack({ surferId }: { surferId: string }) {
     <Rack
       boards={rack.map(({ board }) => board).sort((a, b) => drawnLength(a) - drawnLength(b))}
       mine={new Map(rack.map(({ board, opinion }) => [board.id, opinion]))}
-      empty={isMe ? <EmptyShelf /> : <T style={{ paddingBottom: 24 }}>Nothing on the rack yet. Probably still waxing up.</T>}
+      empty={isMe ? <EmptyShelf /> : <T style={{ paddingBottom: 28 }}>Nothing on the rack yet. Probably still waxing up.</T>}
       foot={(
         <>
           <View style={{ maxWidth: 680, marginTop: 8 }}>
@@ -66,8 +66,8 @@ export function SurferRack({ surferId }: { surferId: string }) {
               </View>
             )}
           />
-          <Display size={nameSize} role="heading" style={{ marginTop: 16 }}>{surfer.username}</Display>
-          <T style={{ marginTop: 10 }}>{[plural(rack.length, 'board'), `${magic} magic`, describeSize(surfer)].filter(Boolean).join(' · ')}</T>
+          <Display fit={nameSize} role="heading" style={{ marginTop: 16 }}>{surfer.username}</Display>
+          <T style={{ marginTop: 12 }}>{[plural(rack.length, 'board'), `${magic} magic`, describeSize(surfer)].filter(Boolean).join(' · ')}</T>
           {!isMe && (
             <Button testID="follow" small look={isFollowed ? 'quiet' : 'solid'} style={{ alignSelf: 'flex-start', marginTop: 16 }} label={isFollowed ? 'Following' : 'Follow'} onPress={toggleFollow} />
           )}

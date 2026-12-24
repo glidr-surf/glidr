@@ -4,7 +4,7 @@ import { Link, usePathname, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSheet } from '../sheet/SheetContext';
 import type { Loaded } from '../lib/load';
-import { colors, PAD, PAGE, TOUCH } from '../theme';
+import { colors, PAD, PAGE, TOUCH, radius, stroke } from '../theme';
 import { Button, IconButton, TextButton } from './Button';
 import { Logo } from './Logo';
 import { Heading, Small, T } from './T';
@@ -27,7 +27,7 @@ export function Top({ end }: { end?: ReactNode }) {
     <View style={[styles.top, { paddingTop: top, minHeight: (wide ? 72 : 60) + top }]}>
       <StatusBar style="dark" />
       {canGoBack
-        ? <IconButton name="back" label="Back" onPress={() => router.back()} style={{ marginLeft: -14 }} />
+        ? <IconButton name="back" label="Back" onPress={() => router.back()} edge="Left" />
         : <Link href="/" aria-label="Glidr home"><Logo /></Link>}
       {wide && link('/', 'Boards', path !== '/you')}
       {wide && link('/you', 'Your rack', path === '/you')}
@@ -48,7 +48,7 @@ export function Foot() {
   return (
     <View style={styles.foot}>
       <Small style={{ flexGrow: 1 }}>Community-owned. Open source. Nobody pays to be on here.</Small>
-      <TextButton size={14} color={colors.mid} onPress={() => void Linking.openURL(TESTFLIGHT)}>Get the iPhone app</TextButton>
+      <TextButton size="small" color={colors.mid} onPress={() => void Linking.openURL(TESTFLIGHT)}>Get the iPhone app</TextButton>
     </View>
   );
 }
@@ -72,10 +72,10 @@ export function Trouble({ state, missing }: { state: Exclude<Loaded<unknown>, { 
   return (
     <Page>
       <View style={styles.trouble}>
-        <Heading size={22}>{missing ? 'That one went over the falls.' : "Couldn't load that."}</Heading>
+        <Heading size="title">{missing ? 'That one went over the falls.' : "Couldn't load that."}</Heading>
         {state?.status === 'failed'
           ? <TextButton onPress={state.retry}>Try again</TextButton>
-          : <Link href="/" style={{ paddingVertical: 10 }}><T underline>Back to the boards</T></Link>}
+          : <Link href="/" style={{ paddingVertical: 12 }}><T underline>Back to the boards</T></Link>}
       </View>
     </Page>
   );
@@ -97,14 +97,14 @@ export function Row({ href, children }: { href: Href; children: ReactNode }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 28 },
   underClock: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.paper },
-  link: { minHeight: TOUCH, paddingTop: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  link: { minHeight: TOUCH, paddingTop: 12, borderBottomWidth: stroke.on, borderBottomColor: 'transparent' },
   on: { borderBottomColor: colors.ink },
   page: { flex: 1, backgroundColor: colors.paper },
   wrap: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: PAD, flexGrow: 1 },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 24, paddingVertical: 32, marginTop: 'auto' },
-  loading: { height: 280, marginTop: 24, borderRadius: 12, backgroundColor: colors.well, opacity: 0.6 },
-  trouble: { paddingVertical: 32, gap: 8 },
-  section: { paddingVertical: 28, borderTopWidth: 1, borderTopColor: colors.line },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 28, paddingVertical: 28, marginTop: 'auto' },
+  loading: { height: 280, marginTop: 28, borderRadius: radius.well, backgroundColor: colors.well, opacity: 0.6 },
+  trouble: { paddingVertical: 28, gap: 8 },
+  section: { paddingVertical: 28, borderTopWidth: stroke.rule, borderTopColor: colors.line },
   sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, borderTopWidth: 1, borderTopColor: colors.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, borderTopWidth: stroke.rule, borderTopColor: colors.line },
 });

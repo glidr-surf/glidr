@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { Badge } from '@glidr/data';
-import { colors } from '../theme';
+import { colors, stroke, TALL } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Small, T } from './T';
 
@@ -13,9 +13,9 @@ const AROUND = 2 * Math.PI * RADIUS;
 
 const LOOKS: Record<Badge['id'], { icon: IconName; fill: string; on: string }> = {
   started: { icon: 'starFull', fill: colors.red, on: colors.white },
-  corelord: { icon: 'crown', fill: colors.yellow, on: colors.ink },
-  wordsmith: { icon: 'pencil', fill: colors.blue, on: colors.white },
-  enabler: { icon: 'megaphone', fill: colors.ink, on: colors.paper },
+  corelord: { icon: 'crownFull', fill: colors.yellow, on: colors.ink },
+  wordsmith: { icon: 'pencilFull', fill: colors.blue, on: colors.white },
+  enabler: { icon: 'megaphoneFull', fill: colors.ink, on: colors.paper },
 };
 
 export function Badges({ badges }: { badges: Badge[] }) {
@@ -24,7 +24,7 @@ export function Badges({ badges }: { badges: Badge[] }) {
   if (badges.length === 0) return <View style={{ height: 24 }} />;
 
   return (
-    <View style={{ marginTop: 24, maxWidth: 420 }}>
+    <View style={{ marginTop: 28, maxWidth: 420 }}>
       <View style={{ flexDirection: 'row' }}>
         {badges.map(({ id, name, how, count, target }) => {
           const { icon, fill, on } = LOOKS[id];
@@ -47,14 +47,14 @@ export function Badges({ badges }: { badges: Badge[] }) {
                     {count > 0 && <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke={colors.mid} strokeWidth={RING} strokeDasharray={[(AROUND * count) / target, AROUND]} />}
                   </Svg>
                 )}
-                <Icon name={icon} size={30} color={isEarned ? on : colors.line} />
+                <Icon name={icon} size="l" color={isEarned ? on : colors.line} />
               </View>
-              <T size={13} weight="medium" color={isEarned ? colors.ink : colors.mid} style={{ textAlign: 'center', lineHeight: 16 }}>{name}</T>
+              <T size="tiny" weight="medium" color={isEarned ? colors.ink : colors.mid} style={{ textAlign: 'center', lineHeight: 16 }}>{name}</T>
             </Pressable>
           );
         })}
       </View>
-      <View style={{ minHeight: 52, justifyContent: 'center' }} aria-live="polite">
+      <View style={{ minHeight: TALL, justifyContent: 'center' }} aria-live="polite">
         {detail && <Small>{detail.how} {progressOf(detail.count, detail.target)}</Small>}
       </View>
     </View>

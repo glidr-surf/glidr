@@ -75,8 +75,18 @@ struct Video: Decodable, Hashable, Identifiable, Sendable {
   var thumbnail: URL? { URL(string: "https://i.ytimg.com/vi/\(youtube)/mqdefault.jpg") }
 }
 
+struct Picture: Decodable, Hashable, Sendable {
+  let id, path: String
+  var url: URL { Backend.file(path, version: id) }
+}
+
+struct Angles: Decodable, Hashable, Sendable {
+  let bottom, side: Picture?
+}
+
 struct BoardPage: Decodable, Sendable {
   let board: Board
+  let angles: Angles
   let facts: BoardFacts
   let opinions: [Opinion]
   let videos: [Video]
@@ -131,6 +141,17 @@ struct SurferPage: Decodable, Sendable {
   let isFollowed: Bool
   let magic, upvotes, longest: Int
   let rack: [Slot]
+}
+
+struct HomePage: Decodable, Sendable {
+  struct Highlight: Decodable, Sendable {
+    let board: Board
+    let best: Opinion?
+  }
+
+  let highlight: Highlight?
+  let picks: [Board]
+  let latest: [SurferPage.Slot]
 }
 
 struct Shaper: Decodable, Hashable, Identifiable, Sendable {

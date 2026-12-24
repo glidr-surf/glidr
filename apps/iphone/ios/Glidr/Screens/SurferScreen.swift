@@ -23,10 +23,10 @@ struct SurferScreen: View {
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Page.surfer(id).link) }
+      ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .surfer(id)) }
       if isMe {
         ToolbarItem(placement: .topBarTrailing) {
-          Button("Settings", systemImage: "gearshape") { app.sheet = .settings }.accessibilityIdentifier("settings")
+          Button("Settings", image: .gear) { app.sheet = .settings }.accessibilityIdentifier("settings")
         }
       }
     }
@@ -34,8 +34,8 @@ struct SurferScreen: View {
 
   private func header(_ page: SurferPage) -> some View {
     let surfer = page.surfer, badges = isMe ? page.badges : page.badges.filter(\.isEarned)
-    return VStack(alignment: .leading, spacing: 6) {
-      Headline(surfer.username, size: 64)
+    return VStack(alignment: .leading, spacing: 8) {
+      Headline(surfer.username)
       Text([plural(page.rack.count, "board"), "\(page.magic) magic", describeSize(height: surfer.height, weight: surfer.weight)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.copy)
       if !isMe {
         Button(page.isFollowed ? "Following" : "Follow") {
@@ -47,11 +47,11 @@ struct SurferScreen: View {
             }
           }
         }
-        .buttonStyle(.outline).padding(.top, 10).accessibilityIdentifier("follow")
+        .buttonStyle(.outline).padding(.top, 12).accessibilityIdentifier("follow")
       }
-      if !badges.isEmpty { Badges(badges: badges).padding(.top, 18) }
+      if !badges.isEmpty { Badges(badges: badges).padding(.top, 20) }
     }
-    .padding(.bottom, 36)
+    .padding(.bottom, 40)
   }
 }
 
@@ -78,8 +78,8 @@ private struct EmptyRack: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        Headline("Your rack\nis empty", size: 58)
-        Text("Every board you rate goes on here.").font(.copy).padding(.top, 8).padding(.bottom, 32)
+        Headline("Your rack\nis empty")
+        Text("Every board you rate goes on here.").font(.copy).padding(.top, 8).padding(.bottom, 28)
         EmptyShelf()
         Button("Been here before? Sign in") { app.sheet = .signIn { _ in app.refresh() } }
           .buttonStyle(.link).font(.copy).frame(maxWidth: .infinity).padding(.top, 12).accessibilityIdentifier("sign-in")
@@ -102,7 +102,7 @@ private struct EmptyShelf: View {
           BoardPicture(kind: kind, height: kind.typicalLength * 1.95).opacity(0.22).frame(maxWidth: .infinity)
         }
       }
-      Color.ink.frame(height: 1.5)
+      Color.ink.frame(height: .inkLine)
       Button("Rate your first board") { app.sheet = .rate(nil) }.buttonStyle(.big).padding(.top, 28).accessibilityIdentifier("rate-first")
     }
   }

@@ -21,8 +21,8 @@ struct AddBoardScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        HStack(alignment: .bottom, spacing: 24) {
-          VStack(spacing: 14) {
+        HStack(alignment: .bottom, spacing: 28) {
+          VStack(spacing: 12) {
             Field("Model", text: $name, prompt: "Flat Tracker").accessibilityIdentifier("new-model")
             Field("Shaper", text: $maker, prompt: "Christenson").accessibilityIdentifier("new-shaper")
           }
@@ -33,7 +33,7 @@ struct AddBoardScreen: View {
           VStack(alignment: .leading, spacing: 8) {
             Text("Is it one of these?").font(.copyBold)
             ForEach(matches) { board in
-              Button { step = .rate(board) } label: { BoardRow(board: board) { Image(systemName: "chevron.right").foregroundStyle(Color.mid) } }
+              Button { step = .rate(board) } label: { BoardRow(board: board) { Icon(.forward, size: .xs).foregroundStyle(Color.mid) } }
                 .buttonStyle(.plain).accessibilityIdentifier("match-\(board.id)")
             }
           }

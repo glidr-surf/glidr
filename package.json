@@ -7,6 +7,8 @@
     "typecheck": "pnpm --filter @glidr/data build && pnpm check:types",
     "verify": "pnpm --filter @glidr/data build && pnpm run --workspace-concurrency=8 \"/^check:/\"",
     "ship": "scripts/ship.sh",
+    "design": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/design.mts",
+    "check:design": "pnpm design --check",
     "check:types": "pnpm -r --parallel typecheck",
     "check:sim:1": "pnpm --filter @glidr/data sim -t \"[0-2]$\"",
     "check:sim:2": "pnpm --filter @glidr/data sim -t \"[3-5]$\"",

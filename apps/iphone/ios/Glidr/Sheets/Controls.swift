@@ -8,7 +8,7 @@ struct Field: View {
   init(_ label: String, text: Binding<String>, prompt: String = "") { (self.label, _text, self.prompt) = (label, text, prompt) }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(label).font(.copyMedium).accessibilityHidden(true)
       TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Color.mid)).font(.copy).autocorrectionDisabled()
         .padding(.horizontal, 16).frame(height: 52).modifier(Well())
@@ -21,7 +21,7 @@ struct Well: ViewModifier {
 
   func body(content: Content) -> some View {
     content.focused($isFocused)
-      .background(Color.well, in: .rect(cornerRadius: 12))
+      .background(Color.well, in: .rect(cornerRadius: .wellRadius))
       .contentShape(.rect)
       .onTapGesture { isFocused = true }
   }
@@ -67,9 +67,9 @@ struct Pick: View {
 
   var body: some View {
     Button(action: action) {
-      Text(label).font(.custom("DMSans-Medium", size: 16, relativeTo: .body)).foregroundStyle(isOn ? Color.paper : .ink)
+      Text(label).font(.copyMedium).foregroundStyle(isOn ? Color.paper : .ink)
         .padding(.horizontal, 16).frame(maxWidth: fills ? .infinity : nil, minHeight: 44)
-        .background { if isOn { Capsule().fill(Color.ink) } else { Capsule().stroke(Color.line, lineWidth: 1.5) } }
+        .background { if isOn { Capsule().fill(Color.ink) } else { Capsule().stroke(Color.line, lineWidth: .inkLine) } }
         .contentShape(.capsule)
     }
     .buttonStyle(.plain)
@@ -119,7 +119,7 @@ struct OneToTen: View {
         .accessibilityIdentifier("\(name)-\(step)")
       }
     }
-    .background { Color.ink.frame(height: 1.5) }
+    .background { Color.ink.frame(height: .inkLine) }
     .animation(.snappy(duration: 0.15), value: value)
     .sensoryFeedback(.selection, trigger: value)
   }

@@ -1,6 +1,6 @@
 import { badgesFor } from '../badges.ts';
 import type { Client } from '../client.ts';
-import type { Board, BoardFacts, BoardPage, ComparedBoard, Comparison, SurferPage, Video } from '../types.ts';
+import type { Angle, Board, BoardFacts, BoardPage, ComparedBoard, Comparison, HomePage, SurferPage, Video } from '../types.ts';
 import { toBoard, type BoardRow } from './boards.ts';
 import { toOpinion, type OpinionRow } from './opinions.ts';
 import { toSurfer, type SurferRow } from './surfers.ts';
@@ -11,12 +11,26 @@ type SideRow = { board: BoardRow; facts: FactsRow; best: OpinionRow | null; my_r
 const toFacts = ({ buy_again, ...facts }: FactsRow): BoardFacts => ({ ...facts, buyAgain: buy_again });
 
 export async function getBoardPage(client: Client, boardId: string): Promise<BoardPage | null> {
-  const page = await client.read<{ board: BoardRow; facts: FactsRow; opinions: OpinionRow[]; videos: Video[] } | null>('board_page', { p_board_id: boardId });
+  const page = await client.read<{
+    board: BoardRow; angles: Partial<Record<Angle, { id: string; path: string }>>; facts: FactsRow; opinions: OpinionRow[]; videos: Video[];
+  } | null>('board_page', { p_board_id: boardId });
   return page && {
     board: toBoard(client, page.board),
+    angles: Object.fromEntries(Object.entries(page.angles).map(([angle, { id, path }]) => [angle, `${client.fileUrl(path)}?v=${id}`])),
     facts: toFacts(page.facts),
     opinions: page.opinions.map((row) => toOpinion(client, row)),
     videos: page.videos,
+  };
+}
+
+export async function getHomePage(client: Client, seed: string): Promise<HomePage> {
+  const { highlight, picks, latest } = await client.read<{
+    highlight: { board: BoardRow; best: OpinionRow | null } | null; picks: BoardRow[]; latest: { board: BoardRow; opinion: OpinionRow }[];
+  }>('home_page', { p_seed: seed });
+  return {
+    highlight: highlight ? { board: toBoard(client, highlight.board), best: highlight.best ? toOpinion(client, highlight.best) : undefined } : undefined,
+    picks: picks.map((row) => toBoard(client, row)),
+    latest: latest.map(({ board, opinion }) => ({ board: toBoard(client, board), opinion: toOpinion(client, opinion) })),
   };
 }
 

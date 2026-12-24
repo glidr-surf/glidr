@@ -35,6 +35,10 @@ enum Glidr {
     ])
   }
 
+  static func home(seed: String) async throws -> HomePage {
+    try await backend.read("rpc/home_page", ["p_seed": seed])
+  }
+
   static func boardPage(_ id: String) async throws -> BoardPage? {
     try await backend.read("rpc/board_page", ["p_board_id": id])
   }

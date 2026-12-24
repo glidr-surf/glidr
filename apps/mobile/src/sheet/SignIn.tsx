@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
-import { colors, fonts } from '../theme';
+import { colors, display, fonts } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { Small, T } from '../ui/T';
 import { Field, Frame } from './Frame';
@@ -74,7 +74,7 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
           textContentType="oneTimeCode"
           maxLength={CODE_LENGTH}
           autoFocus
-          style={{ height: 72, fontFamily: fonts.display, fontSize: 44, letterSpacing: 14, textAlign: 'center' }}
+          style={{ height: 72, fontFamily: fonts.display, fontSize: display.l, letterSpacing: 12, textAlign: 'center' }}
         />
         <TextButton onPress={send}>Send it again</TextButton>
       </Frame>

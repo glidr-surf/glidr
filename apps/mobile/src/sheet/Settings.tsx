@@ -43,7 +43,7 @@ function MySettings({ user, step }: { user: Surfer; step: 'settings' | 'size' })
       {step === 'size' ? <T>We'll put opinions from surfers within ten pounds of you first.</T> : nameField('Name')}
       {sizeFields}
       {step === 'settings' && (
-        <View style={{ marginTop: 24 }}>
+        <View style={{ marginTop: 28 }}>
           <Ask>
             <TextButton testID="sign-out" onPress={async () => { close(); await signOut(); }}>Sign out</TextButton>
             {leaving === 'no' ? (
