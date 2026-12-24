@@ -1,34 +1,27 @@
 import type { ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Link, usePathname, useRouter, type Href } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Link, usePathname, type Href } from 'expo-router';
 import { useSheet } from '../sheet/SheetContext';
 import type { Loaded } from '../lib/load';
 import { colors, PAD, PAGE, TOUCH, radius, stroke } from '../theme';
-import { Button, IconButton, TextButton } from './Button';
+import { Button, TextButton } from './Button';
 import { Logo } from './Logo';
 import { Heading, Small, T } from './T';
 import { useLayout } from './useLayout';
 
 const TESTFLIGHT = 'https://testflight.apple.com/join/BdtHX6rm';
-const isWeb = Platform.OS === 'web';
 
 export function Top({ end }: { end?: ReactNode }) {
   const { wide, top } = useLayout();
   const { open } = useSheet();
-  const router = useRouter();
   const path = usePathname();
-  const canGoBack = !isWeb && path !== '/' && router.canGoBack();
   const link = (href: Href, label: string, on: boolean) => (
     <Link href={href} style={[styles.link, on && styles.on]}><T weight="medium">{label}</T></Link>
   );
 
   return (
     <View style={[styles.top, { paddingTop: top, minHeight: (wide ? 72 : 60) + top }]}>
-      <StatusBar style="dark" />
-      {canGoBack
-        ? <IconButton name="back" label="Back" onPress={() => router.back()} edge="Left" />
-        : <Link href="/" aria-label="Glidr home"><Logo /></Link>}
+      <Link href="/" aria-label="Glidr home"><Logo /></Link>
       {wide && link('/', 'Boards', path !== '/you')}
       {wide && link('/you', 'Your rack', path === '/you')}
       <View style={{ flex: 1 }} />
@@ -44,7 +37,6 @@ export function UnderClock() {
 }
 
 export function Foot() {
-  if (!isWeb) return null;
   return (
     <View style={styles.foot}>
       <Small style={{ flexGrow: 1 }}>Community-owned. Open source. Nobody pays to be on here.</Small>

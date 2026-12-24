@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { getBoard, type Board } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
-import { canCutOut } from '../lib/cutout';
 import { asDims, describe, feet, parseDims } from '../lib/dims';
 import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft';
 import { pickPhoto } from '../lib/pickPhoto';
@@ -175,7 +174,7 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
             <T style={{ flex: 1 }}>Your photo</T>
             <TextButton onPress={() => change({ photo: { kind: 'removed' } })}>Remove</TextButton>
           </View>
-        ) : canCutOut && (
+        ) : (
           <Pressable testID="add-photo" role="button" onPress={async () => setPicked(await pickPhoto())} style={styles.addPhoto}>
             <Icon name="camera" size="s" />
             <T weight="medium">Add a photo</T>

@@ -13,16 +13,12 @@ jest.mock('expo-font', () => ({
   isLoaded: () => true,
 }));
 
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn(), notificationAsync: jest.fn(), selectionAsync: jest.fn(),
-  ImpactFeedbackStyle: {}, NotificationFeedbackType: {},
-}));
+Object.assign(globalThis, { document: { title: '' } });
 
 jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///board.jpg' }] })),
 }));
 
 jest.mock('../../src/lib/cutout', () => ({
-  canCutOut: true,
   cutOut: jest.fn(async () => ({ ok: true, uri: 'data:image/png;base64,iVBORw0KGgo=', ink: 'yellow' })),
 }));

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { colors, icon, radius, stroke, TALL, TOUCH, type IconSize, type TextSize } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { T } from './T';
@@ -19,16 +18,12 @@ interface Props {
 }
 
 export function Button({ label, onPress, look = 'solid', color = colors.ink, small, disabled, testID, style }: Props) {
-  const press = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onPress();
-  };
   return (
     <Pressable
       testID={testID}
       role="button"
       disabled={disabled}
-      onPress={press}
+      onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         small && styles.small,

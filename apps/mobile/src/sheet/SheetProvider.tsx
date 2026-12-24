@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import type { Draft } from '../lib/draft';
 import { colors, radius } from '../theme';
@@ -59,13 +59,13 @@ export function SheetProvider({ children }: { children: ReactNode }) {
       {toast !== '' && (
         <View style={styles.toast} role="status"><T color={colors.paper}>{toast}</T></View>
       )}
-      <Modal visible={state.visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={close} statusBarTranslucent>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.veil, { paddingTop: top }, wide && styles.centred]}>
+      <Modal visible={state.visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={close}>
+        <View style={[styles.veil, { paddingTop: top }, wide && styles.centred]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={close} aria-label="Close" />
           <View style={[styles.sheet, wide ? styles.dialog : styles.drawer, { maxHeight: Math.min(860, height * 0.92) }]}>
             <Step key={opener.current} sheet={state.sheet} />
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SheetContext.Provider>
   );

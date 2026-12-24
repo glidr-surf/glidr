@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { AuthProvider } from '../src/context/AuthContext';
@@ -24,7 +23,7 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.paper },
-            animation: Platform.OS === 'web' ? 'none' : 'default',
+            animation: 'none',
           }}
         />
         <Bar />

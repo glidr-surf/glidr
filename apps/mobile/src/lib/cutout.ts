@@ -23,8 +23,6 @@ interface Session {
 }
 interface Outline { angle: number; x: number; y: number; bottom: number; top: number; left: number; right: number; score: number; touchesEdge: boolean }
 
-export const canCutOut = true;
-
 let starting: Promise<{ ort: Runtime; session: Session }> | undefined;
 
 async function start() {

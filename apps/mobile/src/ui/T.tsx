@@ -1,8 +1,8 @@
-import { Platform, Text, type TextProps } from 'react-native';
+import { Text, type TextProps } from 'react-native';
 import { colors, display, fonts, text, type DisplaySize, type TextSize } from '../theme';
 import { useLayout } from './useLayout';
 
-const TIGHTEST_UNCLIPPED = Platform.OS === 'web' ? 0.94 : 1.02;
+const TIGHTEST_UNCLIPPED = 0.94;
 
 interface Props extends TextProps {
   size?: TextSize;

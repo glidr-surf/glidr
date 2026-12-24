@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { deleteOpinion, voteOnOpinion, type Board, type Opinion } from '@glidr/data';
 import { refreshScreens } from '../lib/load';
 import { supabase } from '../lib/supabase';
@@ -90,7 +89,6 @@ function VoteButtons({ opinion }: { opinion: Opinion }) {
 
   const cast = (pressed: 1 | -1) => asMember(async (user) => {
     const next = vote === pressed ? 0 : pressed;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setChoice(next);
     try {
       await voteOnOpinion(supabase, user.id, opinion.id, next);

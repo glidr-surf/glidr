@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
 import type { Board, BoardType } from '@glidr/data';
@@ -21,9 +21,7 @@ export type Outline = Pick<Board, 'type' | 'length' | 'width'>;
 
 export function lifted(lift: keyof typeof LIFT): ViewStyle {
   const [y, blur, opacity] = LIFT[lift];
-  return Platform.OS === 'web'
-    ? { filter: `drop-shadow(0 0 0.6px rgba(26,23,20,0.55)) drop-shadow(0 ${y}px ${blur}px rgba(26,23,20,${opacity}))` }
-    : { shadowColor: colors.ink, shadowOffset: { width: 0, height: y }, shadowRadius: blur / 2, shadowOpacity: opacity * 1.6 };
+  return { filter: `drop-shadow(0 0 0.6px rgba(26,23,20,0.55)) drop-shadow(0 ${y}px ${blur}px rgba(26,23,20,${opacity}))` };
 }
 
 export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; photo?: string; height: number; lift?: keyof typeof LIFT }) {

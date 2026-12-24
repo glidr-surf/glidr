@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { getBoardPage, type Board, type BoardPage as Page } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
-import { canCutOut } from '../../src/lib/cutout';
 import { describe, drawnLength, feet, fraction, range } from '../../src/lib/dims';
 import { listed, waveShares } from '../../src/lib/insights';
 import { useLoad } from '../../src/lib/load';
@@ -64,7 +62,7 @@ export default function BoardPage() {
         <Poster board={loaded.data.board} />
         <View style={{ padding: PAD, paddingTop: 28 }}>{facts}<Foot /></View>
       </ScrollView>
-      {isPastPoster && <><StatusBar style="dark" /><UnderClock /></>}
+      {isPastPoster && <UnderClock />}
     </View>
   );
 }
@@ -91,7 +89,6 @@ function Poster({ board }: { board: Board }) {
 
   return (
     <View style={[styles.poster, { backgroundColor: colors[ink], paddingTop: wide ? 32 : top + 64 }, wide ? styles.posterWide : { minHeight: POSTER + top }]}>
-      <StatusBar style={ink === 'yellow' ? 'dark' : 'light'} />
       <View style={styles.words}>
         <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T size="small" weight="medium" underline color={color}>{board.shaper}</T></Link>
         <Display fit={size} color={color} role="heading">{words.join('\n')}</Display>
@@ -107,7 +104,7 @@ function Poster({ board }: { board: Board }) {
             <TextButton size="small" color={color} onPress={() => void Linking.openURL(`${REPORT}${encodeURIComponent(`Photo of ${board.name}, ${board.id}`)}`)}>Report</TextButton>
           </View>
         )}
-        {!photo && canCutOut && <TextButton size="small" color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
+        {!photo && <TextButton size="small" color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
       </View>
       <View style={styles.stage}>
         <Pic board={board} photo={photo?.url} height={tall} lift="poster" />
