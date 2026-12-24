@@ -5,6 +5,13 @@ build:
     - eas/resolve_build_config
     - eas/configure_ios_credentials
     - eas/configure_ios_version
+    - run:
+        name: Give Xcode the build number
+        command: |
+          number=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" ios/Info.plist)
+          [[ "$number" =~ ^[0-9]+$ ]]
+          sed -i '' "s/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = $number;/" ios/Glidr.xcodeproj/project.pbxproj
+          grep "CURRENT_PROJECT_VERSION = $number;" ios/Glidr.xcodeproj/project.pbxproj
     - eas/generate_gymfile_from_template:
         inputs:
           credentials: ${ eas.job.secrets.buildCredentials }

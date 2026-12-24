@@ -6,6 +6,7 @@ struct BoardsScreen: View {
 
   @Environment(AppModel.self) private var app
   @State private var query = Query()
+  @State private var position = ScrollPosition(edge: .top)
   @State private var boards: [Board] = []
   @State private var status = Status.loading
   @State private var shapers: [Shaper] = []
@@ -47,9 +48,11 @@ struct BoardsScreen: View {
       }
       .padding(.horizontal, 20)
     }
+    .scrollPosition($position)
     .background(Color.paper.ignoresSafeArea())
     .searchable(text: $query.text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Board or shaper")
     .autocorrectionDisabled()
+    .onChange(of: query) { position.scrollTo(edge: .top) }
     .onChange(of: typed.isEmpty) { if !typed.isEmpty { query.type = nil } }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
