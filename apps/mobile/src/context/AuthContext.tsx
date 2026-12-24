@@ -1,16 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { createProfile, getProfile, RequestError, type User } from '@glidr/data';
+import { join, type Surfer } from '@glidr/data';
 import { supabase } from '../lib/supabase';
-import { callsign } from '../lib/words';
 
-const NAME_TAKEN = '23505';
-const NAME_ATTEMPTS = 5;
-
-export type Auth = { status: 'restoring' | 'guest' | 'unreachable' } | { status: 'member'; user: User; isNew: boolean };
+export type Auth = { status: 'restoring' | 'guest' | 'unreachable' } | { status: 'member'; user: Surfer; isNew: boolean };
 
 interface AuthContextValue {
   auth: Auth;
-  user: User | null;
+  user: Surfer | null;
   enter: () => Promise<Auth>;
   sendCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<Auth>;
@@ -19,25 +15,11 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-async function join(id: string): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await createProfile(supabase, { id, username: callsign() });
-    } catch (error) {
-      if (!(error instanceof RequestError && error.code === NAME_TAKEN) || attempt === NAME_ATTEMPTS) throw error;
-    }
-  }
-}
-
 async function identify(): Promise<Auth> {
   try {
-    const session = await supabase.session();
-    if (!session) return { status: 'guest' };
-    const { id } = session.user;
-    const user = await getProfile(supabase, id);
-    if (user) return { status: 'member', user, isNew: false };
-    await join(id);
-    return { status: 'member', user: (await getProfile(supabase, id))!, isNew: true };
+    if (!(await supabase.session())) return { status: 'guest' };
+    const { surfer, isNew } = await join(supabase);
+    return { status: 'member', user: surfer, isNew };
   } catch {
     return { status: 'unreachable' };
   }

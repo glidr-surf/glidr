@@ -1,54 +1,52 @@
 import type { Client } from '../client.ts';
-import type { Opinion, SubmitOpinionInput } from '../types.ts';
-import { opinionPhotos, removePhoto } from './images.ts';
+import type { Ink, Opinion, SubmitOpinionInput } from '../types.ts';
+import { removePhoto } from './images.ts';
 
-interface OpinionRow {
+export interface OpinionRow {
   id: string;
   board_id: string;
   user_id: string;
+  username: string;
+  height: string | null;
+  weight: string | null;
   text: string | null;
+  scores: Record<string, number>;
+  tags: Record<string, string[]>;
+  votes: number;
+  my_vote: 1 | -1 | 0;
+  photo: { id: string; path: string; ink: Ink } | null;
+  is_mine: boolean;
+  is_my_size: boolean;
+  is_followed: boolean;
   created_at: string;
-  profiles: { username: string; height: string | null; weight: string | null };
-  opinion_scores: { criterion: string; value: number }[];
-  opinion_tags: { tag_type: string; value: string }[];
-  opinion_vote_counts: { upvotes: number; downvotes: number }[];
 }
 
-export async function getOpinions(
-  client: Client,
-  options: { boardId?: string; userId?: string; limit?: number },
-): Promise<Opinion[]> {
-  const rows = await client.select<OpinionRow>('opinions', {
-    select:
-      'id,board_id,user_id,text,created_at,profiles!inner(username,height,weight),' +
-      'opinion_scores(criterion,value),opinion_tags(tag_type,value),opinion_vote_counts(upvotes,downvotes)',
-    board_id: options.boardId && `eq.${options.boardId}`,
-    user_id: options.userId && `eq.${options.userId}`,
-    order: 'created_at.desc',
-    limit: options.limit,
-  });
-  const photos = await opinionPhotos(client, rows.map(({ id }) => id));
+export function toOpinion(client: Client, row: OpinionRow): Opinion {
+  return {
+    id: row.id,
+    boardId: row.board_id,
+    userId: row.user_id,
+    username: row.username,
+    height: row.height || undefined,
+    weight: row.weight || undefined,
+    text: row.text ?? undefined,
+    scores: row.scores,
+    tags: row.tags,
+    votes: row.votes,
+    myVote: row.my_vote,
+    photo: row.photo ? { url: `${client.fileUrl(row.photo.path)}?v=${row.photo.id}`, ink: row.photo.ink } : undefined,
+    isMine: row.is_mine,
+    isMySize: row.is_my_size,
+    isFollowed: row.is_followed,
+    createdAt: row.created_at,
+  };
+}
 
-  return rows.map((row) => {
-    const tags: Record<string, string[]> = {};
-    for (const { tag_type, value } of row.opinion_tags) (tags[tag_type] ??= []).push(value);
-    const [votes] = row.opinion_vote_counts;
-    return {
-      id: row.id,
-      boardId: row.board_id,
-      userId: row.user_id,
-      username: row.profiles.username,
-      userHeight: row.profiles.height ?? undefined,
-      userWeight: row.profiles.weight ?? undefined,
-      text: row.text ?? undefined,
-      scores: Object.fromEntries(row.opinion_scores.map(({ criterion, value }) => [criterion, value])),
-      tags,
-      upvotes: votes?.upvotes ?? 0,
-      downvotes: votes?.downvotes ?? 0,
-      createdAt: row.created_at,
-      photo: photos.get(row.id),
-    };
+export async function getOpinions(client: Client, options: { boardId?: string; userId?: string; limit?: number } = {}): Promise<Opinion[]> {
+  const rows = await client.read<OpinionRow[]>('opinion_cards', {
+    p_board_id: options.boardId, p_user_id: options.userId, order: 'created_at.desc,id', limit: options.limit,
   });
+  return rows.map((row) => toOpinion(client, row));
 }
 
 export function submitOpinion(client: Client, input: SubmitOpinionInput): Promise<string> {
@@ -57,20 +55,13 @@ export function submitOpinion(client: Client, input: SubmitOpinionInput): Promis
     p_text: input.text ?? null,
     p_scores: input.scores,
     p_tags: input.tags,
+    p_keep_rest: input.keepRest ?? false,
   });
 }
 
 export function voteOnOpinion(client: Client, userId: string, opinionId: string, vote: 1 | -1 | 0): Promise<void> {
   if (vote === 0) return client.delete('opinion_votes', { opinion_id: `eq.${opinionId}`, user_id: `eq.${userId}` });
   return client.upsert('opinion_votes', { opinion_id: opinionId, user_id: userId, vote }, { onConflict: 'opinion_id,user_id' });
-}
-
-export async function getVotes(client: Client, userId: string, opinionIds: string[]): Promise<Record<string, 1 | -1>> {
-  if (opinionIds.length === 0) return {};
-  const rows = await client.select<{ opinion_id: string; vote: 1 | -1 }>('opinion_votes', {
-    select: 'opinion_id,vote', user_id: `eq.${userId}`, opinion_id: `in.(${opinionIds.join(',')})`,
-  });
-  return Object.fromEntries(rows.map(({ opinion_id, vote }) => [opinion_id, vote]));
 }
 
 export async function deleteOpinion(client: Client, opinionId: string): Promise<void> {

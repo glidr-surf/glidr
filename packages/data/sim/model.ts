@@ -1,10 +1,21 @@
-import type { Board, BoardType, Opinion, Shaper, User } from '../src/index.ts';
+import type { Board, BoardType, Opinion, Ride, Shaper } from '../src/index.ts';
+
+type SeenOpinion = Pick<Opinion, 'username' | 'height' | 'weight' | 'text' | 'scores' | 'tags' | 'votes'> & { board: string; photo?: string };
+
+export interface SeenSurfer {
+  username: string;
+  height?: string;
+  weight?: string;
+  magic: number;
+  rack: string[];
+  reads: string[];
+}
 
 export interface SurferView {
   boards: (Pick<Board, 'name' | 'shaper' | 'type' | 'rating' | 'opinionCount' | 'buyAgainPercent'> & { photo?: string; photoBy?: string })[];
   shapers: Pick<Shaper, 'name' | 'boardCount' | 'opinionCount' | 'avgRating'>[];
-  opinions: (Pick<Opinion, 'username' | 'text' | 'scores' | 'tags' | 'upvotes' | 'downvotes'> & { board: string; height?: string; photo?: string })[];
-  profiles: ((Omit<User, 'id' | 'weight' | 'createdAt'> & { following: string[]; votes: string[] }) | null)[];
+  opinions: SeenOpinion[];
+  surfers: (SeenSurfer | null)[];
 }
 
 export interface OpinionModel {
@@ -15,7 +26,7 @@ export interface OpinionModel {
 }
 
 export interface Model {
-  surfers: Record<string, { username: string; height?: string }>;
+  surfers: Record<string, { username: string; height?: string; weight?: string }>;
   shapers: Record<string, { name: string }>;
   boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
@@ -39,6 +50,51 @@ export function forgetPhotos(model: Model, slot: string, board?: string): Model 
     if (!board || board === key) model.boards[key].photos = photos.filter(({ by }) => by !== slot);
   }
   return model;
+}
+
+const tally = (votes: Record<string, number>): number => Object.values(votes).reduce((sum, vote) => sum + vote, 0);
+
+function pounds({ height = '', weight = '' }: { height?: string; weight?: string }): number {
+  return parseFloat(weight) * (/cm|kg/i.test(height + weight) || parseFloat(height) > 100 ? 2.205 : 1);
+}
+
+function readerOf(model: Model, reader: string, author: string) {
+  return {
+    isMine: author === reader,
+    isMySize: author !== reader && Math.abs(pounds(model.surfers[author]) - pounds(model.surfers[reader])) <= 10,
+    isFollowed: Boolean(model.follows[`${reader}>${author}`]),
+  };
+}
+
+export function describeReading(board: string, author: string, seen: Pick<Opinion, 'myVote' | 'isMine' | 'isMySize' | 'isFollowed'>): string {
+  return [board, author, `voted ${seen.myVote}`, seen.isMine && 'mine', seen.isMySize && 'my size', seen.isFollowed && 'followed'].filter(Boolean).join(', ');
+}
+
+function reading(model: Model, reader: string, { board, author, votes }: { board: string; author: string; votes: Record<string, 1 | -1> }): string {
+  return describeReading(board, author, { myVote: votes[reader] ?? 0, ...readerOf(model, reader, author) });
+}
+
+export function ranksInOrder(model: Model, reader: string, board: string, authors: string[]): boolean {
+  const rank = (author: string) => {
+    const { isMine, isMySize, isFollowed } = readerOf(model, reader, author);
+    return [Number(isMine), Number(isMySize), Number(isFollowed), tally(model.opinions[board][author].votes)];
+  };
+  return authors.every((author, index) => {
+    if (index === 0) return true;
+    const [before, after] = [rank(authors[index - 1]), rank(author)];
+    const first = before.findIndex((value, place) => value !== after[place]);
+    return first === -1 || before[first] > after[first];
+  });
+}
+
+export function winsOf(model: Model, board: string, rival: string): { wins: Ride[]; isCallable: boolean } {
+  const scores = (key: string, ride: Ride) => Object.values(model.opinions[key] ?? {}).flatMap((opinion) => opinion.scores[ride] ?? []);
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const rides = (['manoeuvrability', 'paddle_power', 'speed'] as const).filter((ride) => scores(board, ride).length > 1 && scores(rival, ride).length > 1);
+  return {
+    wins: rides.filter((ride) => Math.round((mean(scores(board, ride)) - mean(scores(rival, ride))) * 100) >= 75),
+    isCallable: rides.length > 0,
+  };
 }
 
 export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView {
@@ -78,26 +134,24 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
       board: model.boards[board].name,
       username: model.surfers[author].username,
       height: model.surfers[author].height,
+      weight: model.surfers[author].weight,
       text,
       scores,
       tags,
       photo: model.boards[board].photos.find(({ by }) => by === author)?.file,
-      upvotes: Object.values(votes).filter((v) => v === 1).length,
-      downvotes: Object.values(votes).filter((v) => v === -1).length,
+      votes: tally(votes),
     })).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
-    profiles: slots.map((slot) => {
+    surfers: slots.map((slot) => {
       const surfer = model.surfers[slot];
       if (!surfer) return null;
       const mine = all.filter((o) => o.author === slot);
       return {
         username: surfer.username,
         height: surfer.height,
-        opinionCount: mine.length,
-        magicBoardCount: mine.filter((o) => o.scores.overall_rating === 5).length,
-        followersCount: Object.keys(model.follows).filter((pair) => pair.endsWith(`>${slot}`)).length,
-        followingCount: Object.keys(model.follows).filter((pair) => pair.startsWith(`${slot}>`)).length,
-        following: slots.filter((other) => model.follows[`${slot}>${other}`]),
-        votes: all.filter(({ votes }) => votes[slot]).map(({ board, author, votes }) => `${votes[slot]} ${board} ${author}`).sort(),
+        weight: surfer.weight,
+        magic: mine.filter((o) => o.scores.overall_rating === 5).length,
+        rack: mine.map(({ board }) => model.boards[board].name).sort(),
+        reads: all.map(({ board, author, votes }) => reading(model, slot, { board, author, votes })).sort(),
       };
     }),
   };

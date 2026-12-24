@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { deleteAccount, type User } from '@glidr/data';
+import { deleteAccount, type Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { refreshScreens } from '../lib/load';
 import { supabase } from '../lib/supabase';
@@ -16,7 +16,7 @@ export function Settings({ step }: { step: 'settings' | 'size' }) {
   return user && <MySettings user={user} step={step} />;
 }
 
-function MySettings({ user, step }: { user: User; step: 'settings' | 'size' }) {
+function MySettings({ user, step }: { user: Surfer; step: 'settings' | 'size' }) {
   const { signOut } = useAuth();
   const { close, say } = useSheet();
   const { status, save, nameField, sizeFields } = useMe(user);

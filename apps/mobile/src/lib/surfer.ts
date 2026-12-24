@@ -13,10 +13,3 @@ export function describeSize(size: Size): string {
     weight && (bare.test(weight) ? `${weight} ${isMetric(size) ? 'kg' : 'lbs'}` : weight),
   ].filter(Boolean).join(', ');
 }
-
-function pounds(size: Size): number {
-  const weight = parseFloat(size.weight ?? '');
-  return isMetric(size) ? weight * 2.205 : weight;
-}
-
-export const isSameSize = (one: Size, other: Size): boolean => Math.abs(pounds(one) - pounds(other)) <= 10;

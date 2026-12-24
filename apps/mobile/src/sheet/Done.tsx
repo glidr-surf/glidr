@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { getBoard, getBoards, getOpinions, type User } from '@glidr/data';
+import { getNextBoards, getSurferPage, type Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { useLoad } from '../lib/load';
 import { share } from '../lib/share';
@@ -15,24 +15,17 @@ import { Ask, Frame } from './Frame';
 import { useSheet } from './SheetContext';
 import { useMe } from './useMe';
 
-const SUGGESTIONS = 3;
-
 export function Done({ boardId, isNew }: { boardId: string; isNew: boolean }) {
   const { user } = useAuth();
   return user && <Noted boardId={boardId} isNew={isNew} user={user} />;
 }
 
-function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user: User }) {
+function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user: Surfer }) {
   const { open, close, say } = useSheet();
   const { save, nameField, sizeFields } = useMe(user);
   const loaded = useLoad(async () => {
-    const [board, mine, popular] = await Promise.all([
-      getBoard(supabase, boardId),
-      getOpinions(supabase, { userId: user.id }),
-      getBoards(supabase, { limit: 40 }),
-    ]);
-    const next = popular.filter(({ id }) => !mine.some((opinion) => opinion.boardId === id)).slice(0, SUGGESTIONS);
-    return { board: board!, opinion: mine.find((opinion) => opinion.boardId === boardId)!, count: mine.length, next };
+    const [page, next] = await Promise.all([getSurferPage(supabase, user.id), getNextBoards(supabase)]);
+    return { ...page!.rack.find(({ board }) => board.id === boardId)!, count: page!.rack.length, next };
   }, [boardId, user.id]);
 
   const leave = async () => { if (await save()) close(); };

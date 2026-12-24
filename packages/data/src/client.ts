@@ -76,6 +76,10 @@ export class Client {
     await this.rest(table, filters, 'DELETE', undefined, 'return=minimal');
   }
 
+  read<Result>(name: string, args: Filters): Promise<Result> {
+    return this.rest(`rpc/${name}`, args);
+  }
+
   rpc<Result = void>(name: string, args: object = {}): Promise<Result> {
     return this.rest(`rpc/${name}`, {}, 'POST', args);
   }

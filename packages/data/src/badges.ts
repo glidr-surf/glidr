@@ -1,15 +1,17 @@
-import type { Badge, BadgeId, Opinion } from './types.ts';
+import type { Badge, BadgeId } from './types.ts';
+
+interface Tally { opinions: number; upvotes: number; longest: number }
 
 const WORDSMITH_WORDS = 100;
 
-const BADGES: { id: BadgeId; name: string; description: string; howToEarn: string; target: number; progress: (opinions: Opinion[]) => number }[] = [
+const BADGES: { id: BadgeId; name: string; description: string; howToEarn: string; target: number; progress: (tally: Tally) => number }[] = [
   {
     id: 'kooks-getting-started',
     name: "Kook's Getting Started",
     description: 'Submitted your first opinion.',
     howToEarn: 'Submit one opinion on any board.',
     target: 1,
-    progress: (opinions) => opinions.length,
+    progress: ({ opinions }) => opinions,
   },
   {
     id: 'wannabe-corelord',
@@ -17,7 +19,7 @@ const BADGES: { id: BadgeId; name: string; description: string; howToEarn: strin
     description: 'Submitted 10 opinions.',
     howToEarn: 'Submit 10 opinions.',
     target: 10,
-    progress: (opinions) => opinions.length,
+    progress: ({ opinions }) => opinions,
   },
   {
     id: 'wordsmith',
@@ -25,7 +27,7 @@ const BADGES: { id: BadgeId; name: string; description: string; howToEarn: strin
     description: 'Wrote an opinion longer than 100 words.',
     howToEarn: 'Submit an opinion with at least 100 words of text.',
     target: 1,
-    progress: (opinions) => opinions.filter(({ text }) => (text?.split(/\s+/).length ?? 0) >= WORDSMITH_WORDS).length,
+    progress: ({ longest }) => Number(longest >= WORDSMITH_WORDS),
   },
   {
     id: 'serial-enabler',
@@ -33,13 +35,13 @@ const BADGES: { id: BadgeId; name: string; description: string; howToEarn: strin
     description: 'Your opinions have earned 50 upvotes in total.',
     howToEarn: 'Accumulate 50 upvotes across all your opinions.',
     target: 50,
-    progress: (opinions) => opinions.reduce((total, { upvotes }) => total + upvotes, 0),
+    progress: ({ upvotes }) => upvotes,
   },
 ];
 
-export function badgesFor(opinions: Opinion[]): Badge[] {
+export function badgesFor(tally: Tally): Badge[] {
   return BADGES.map(({ progress, target, ...badge }) => {
-    const count = progress(opinions);
+    const count = progress(tally);
     return count >= target ? { ...badge, earned: true } : { ...badge, earned: false, progress: count, target };
   });
 }

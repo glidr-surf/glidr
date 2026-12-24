@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { getBoards, getOpinions, type Board, type Ink } from '@glidr/data';
+import { getComparison, type Board, type Ink } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
-import { drawnLength, feet, range } from '../../src/lib/dims';
-import { average, buyAgain, helpfulness, riddenBoth, sameLitres, scoresOf, verdict, wavesRidden } from '../../src/lib/insights';
+import { drawnLength, feet, fraction, range } from '../../src/lib/dims';
+import { verdict, waveShares } from '../../src/lib/insights';
 import { useLoad } from '../../src/lib/load';
 import { share } from '../../src/lib/share';
 import { supabase } from '../../src/lib/supabase';
@@ -31,19 +31,17 @@ export default function ComparePage() {
   const { open, say } = useSheet();
   const { wide, width, height, clearBar } = useLayout();
   const loaded = useLoad(async () => {
-    const ids = pair.split('-vs-');
-    if (ids.length !== 2) return null;
-    const [found, ...opinions] = await Promise.all([getBoards(supabase, { ids }), ...ids.map((boardId) => getOpinions(supabase, { boardId }))]);
-    const boards = ids.flatMap((id) => found.find((board) => board.id === id) ?? []);
-    return boards.length === 2 ? { boards, opinions } : null;
-  }, [pair]);
-  const title = loaded.status === 'ready' && loaded.data ? loaded.data.boards.map(({ name }) => name).join(' vs ') : undefined;
+    const [left, right] = pair.split('-vs-');
+    return right ? getComparison(supabase, left, right) : null;
+  }, [pair, user?.id]);
+  const title = loaded.status === 'ready' ? loaded.data?.sides.map(({ board }) => board.name).join(' vs ') : undefined;
   useTitle(title);
 
   if (loaded.status !== 'ready') return <Trouble state={loaded} />;
   if (!loaded.data) return <Trouble state={null} missing />;
 
-  const { boards, opinions } = loaded.data;
+  const { sides, averages, riddenBoth, sameLitres } = loaded.data;
+  const boards = sides.map(({ board }) => board);
   const inks: [Ink, Ink] = boards[0].photo?.ink === 'blue' && boards[1].photo?.ink !== 'blue' ? ['blue', 'red'] : ['red', 'blue'];
   const tints = inks.map((ink) => colors[ink]);
   const longest = Math.max(...boards.flatMap(({ name }) => name.split(' ').map((word) => word.length)));
@@ -51,17 +49,18 @@ export default function ComparePage() {
   const nameSize = Math.min(wide ? 104 : 54, Math.floor(half / (longest * 0.42)));
   const tall = wide ? Math.min(height * 0.5, 500) : 300;
   const scale = tall / Math.max(...boards.map(drawnLength));
-  const again = opinions.map(buyAgain);
-  const waves = opinions.map(wavesRidden);
-  const both = riddenBoth(opinions);
-  const rides = RIDE.filter(({ key }) => opinions.some((list) => scoresOf(list, key).length > 0));
-  const litres = sameLitres(boards);
+  const again = sides.map(({ facts }) => facts.buyAgain);
+  const waves = sides.map(({ facts }) => waveShares(facts));
+  const rides = RIDE.filter(({ key }) => averages[key]?.some((score) => score !== null));
   const sizes = [
     { label: 'Length', values: boards.map((board) => range(board, 0, feet)) },
     { label: 'Litres', values: boards.map((board) => range(board, 3, String)) },
-    ...(litres ? [{ label: `Around ${litres.litres} litres`, values: litres.sizes }] : []),
+    ...(sameLitres ? [{
+      label: `Around ${sameLitres.litres} litres`,
+      values: sameLitres.sizes.map(([length, width]) => `${feet(length)} × ${fraction(width)}`),
+    }] : []),
   ].filter(({ values }) => values.some(Boolean));
-  const quotes = opinions.map((list) => list.filter(({ text }) => text).sort((a, b) => helpfulness(b) - helpfulness(a))[0]);
+  const quotes = sides.map(({ best }) => best);
   const tell = async () => { if ((await share(`/compare/${pair}`, title!)) === 'copied') say('Link copied'); };
 
   return (
@@ -85,23 +84,19 @@ export default function ComparePage() {
         </View>
 
         <View style={styles.notes}>
-          <Display size={wide ? 52 : 38} role="heading" testID="verdict">{verdict(boards, opinions)}</Display>
+          <Display size={wide ? 52 : 38} role="heading" testID="verdict">{verdict(loaded.data)}</Display>
           <Small style={{ marginTop: 8, marginBottom: 28 }}>
-            {opinions.some((list) => list.length)
-              ? `Going by ${plural(opinions[0].length, 'opinion')} on the left and ${opinions[1].length} on the right.`
+            {boards.some(({ opinionCount }) => opinionCount)
+              ? `Going by ${plural(boards[0].opinionCount, 'opinion')} on the left and ${boards[1].opinionCount} on the right.`
               : 'Nobody has rated either of them yet.'}
           </Small>
 
-          {both.length > 0 && (
+          {riddenBoth.length > 0 && (
             <Section title="Ridden both">
-              {both.map(([left, right]) => (
-                <Versus
-                  key={left.id}
-                  left={<Stars rating={left.scores.overall_rating} size={wide ? 20 : 15} />}
-                  right={<Stars rating={right.scores.overall_rating} size={wide ? 20 : 15} />}
-                >
-                  <Link href={left.userId === user?.id ? '/you' : { pathname: '/surfer/[id]', params: { id: left.userId } }}><T weight="bold">{left.username}</T></Link>
-                  <Small>{describeSize({ height: left.userHeight, weight: left.userWeight })}</Small>
+              {riddenBoth.map(({ userId, username, ratings: [left, right], ...size }) => (
+                <Versus key={userId} left={<Stars rating={left} size={wide ? 20 : 15} />} right={<Stars rating={right} size={wide ? 20 : 15} />}>
+                  <Link href={userId === user?.id ? '/you' : { pathname: '/surfer/[id]', params: { id: userId } }}><T weight="bold">{username}</T></Link>
+                  <Small>{describeSize(size)}</Small>
                 </Versus>
               ))}
             </Section>
@@ -124,8 +119,8 @@ export default function ComparePage() {
                 <Scale
                   key={key} name={name} low={low} high={high}
                   dots={SIDES.flatMap((side) => {
-                    const scores = scoresOf(opinions[side], key);
-                    return scores.length ? { value: average(scores), color: tints[side], row: side === 0 ? -1 as const : 1 as const } : [];
+                    const value = averages[key]?.[side];
+                    return typeof value === 'number' ? { value, color: tints[side], row: side === 0 ? -1 as const : 1 as const } : [];
                   })}
                 />
               ))}
@@ -153,13 +148,13 @@ export default function ComparePage() {
 
           <Section title="Ridden either? Tap a star.">
             {boards.map((board, side) => {
-              const mine = opinions[side].find(({ userId }) => userId === user?.id);
+              const { myRating } = sides[side];
               return (
                 <BoardRow
                   key={board.id}
                   board={board}
-                  end={mine
-                    ? <TextButton onPress={() => open({ step: 'rate', boardId: board.id })}>You gave it {mine.scores.overall_rating}</TextButton>
+                  end={myRating
+                    ? <TextButton onPress={() => open({ step: 'rate', boardId: board.id })}>You gave it {myRating}</TextButton>
                     : <TapStars testID={`rate-${side}`} size={22} box={34} onRate={(rating) => open({ step: 'rate', boardId: board.id, rating })} />}
                 />
               );

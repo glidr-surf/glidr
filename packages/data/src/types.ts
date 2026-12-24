@@ -66,27 +66,68 @@ export interface Opinion {
   boardId: string;
   userId: string;
   username: string;
-  userHeight?: string;
-  userWeight?: string;
+  height?: string;
+  weight?: string;
   text?: string;
   scores: Record<string, number>;
   tags: Record<string, string[]>;
-  upvotes: number;
-  downvotes: number;
-  createdAt: string;
+  votes: number;
+  myVote: 1 | -1 | 0;
   photo?: Photo;
+  isMine: boolean;
+  isMySize: boolean;
+  isFollowed: boolean;
+  createdAt: string;
 }
 
-export interface User {
+export type Ride = 'speed' | 'manoeuvrability' | 'paddle_power';
+
+export interface BoardFacts {
+  buyAgain: { yes: number; asked: number };
+  rides: Partial<Record<Ride, number[]>>;
+  waves: Partial<Record<WaveSize, number>>;
+  lengths: string[];
+  fins: FinSetup[];
+  roles: QuiverRole[];
+  conditions: WaveQuality[];
+  vibes: VibeTag[];
+}
+
+export interface BoardPage {
+  board: Board;
+  facts: BoardFacts;
+  opinions: Opinion[];
+}
+
+export interface ComparedBoard {
+  board: Board;
+  facts: BoardFacts;
+  best?: Opinion;
+  myRating?: number;
+  wins: Ride[];
+}
+
+export interface Comparison {
+  sides: [ComparedBoard, ComparedBoard];
+  isCallable: boolean;
+  averages: Record<Ride, (number | null)[] | null>;
+  riddenBoth: { userId: string; username: string; height?: string; weight?: string; ratings: [number, number] }[];
+  sameLitres?: { litres: number; sizes: StockSize[] };
+}
+
+export interface SurferPage {
+  surfer: Surfer;
+  isFollowed: boolean;
+  magic: number;
+  badges: Badge[];
+  rack: { board: Board; opinion: Opinion }[];
+}
+
+export interface Surfer {
   id: string;
   username: string;
   height?: string;
   weight?: string;
-  createdAt: string;
-  opinionCount: number;
-  magicBoardCount: number;
-  followersCount: number;
-  followingCount: number;
 }
 
 export interface Shaper {
@@ -120,6 +161,7 @@ export interface SubmitOpinionInput {
   text?: string;
   scores: Record<string, number>;
   tags: Record<string, string[]>;
+  keepRest?: boolean;
 }
 
 export interface SubmitBoardInput {
@@ -136,11 +178,4 @@ export interface SubmitShaperInput {
   name: string;
   location?: string;
   bio?: string;
-}
-
-export interface CreateProfileInput {
-  id: string;
-  username: string;
-  height?: string;
-  weight?: string;
 }

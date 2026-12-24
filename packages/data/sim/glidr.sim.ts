@@ -1,16 +1,17 @@
 import { isDeepStrictEqual } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
-  createProfile, deleteAccount, deleteOpinion, follow, getBoards, getFollowing, getOpinions, getProfile, getShapers,
-  getVotes, removePhoto, savePhoto, submitBoard, submitOpinion, submitShaper, unfollow, updateProfile, voteOnOpinion,
+  deleteAccount, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getOpinions, getShapers, getSurferPage, join,
+  removePhoto, savePhoto, submitBoard, submitOpinion, submitShaper, unfollow, updateSurfer, voteOnOpinion,
   type BoardType, type Client,
 } from '../src/index.ts';
-import { EMPTY, forgetPhotos, forgetSurfer, whatSurfersShouldSee, type Model, type SurferView } from './model.ts';
+import { describeReading, EMPTY, forgetPhotos, forgetSurfer, ranksInOrder, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
 
 const STEPS = Number(process.env.STEPS ?? 60);
 const SLOTS = ['a', 'b', 'c', 'd'];
+const GIVEN_NAME = /^[A-Z][A-Za-z]+_\d+$/;
 
 interface Step {
   name: string;
@@ -41,44 +42,60 @@ it.each(SEEDS)('seed %i', async (seed) => {
   async function whatSurfersSee(): Promise<SurferView> {
     const boards = await getBoards(world.anon);
     const nameOf = new Map(boards.map((b) => [b.id, b.name]));
-    const opinions = await getOpinions(world.anon, {});
+    const opinions = await getOpinions(world.anon);
     const slotOf = (id: string) => SLOTS.find((slot) => people[slot]?.id === id)!;
+    const nameFor = ({ id, username }: { id: string; username: string }) => (GIVEN_NAME.test(username) ? `new ${slotOf(id)}` : username);
     const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : 1);
     return {
       boards: (await Promise.all(boards.map(async ({ name, shaper, type, photo, rating, opinionCount, buyAgainPercent }) =>
-        ({ name, shaper, type, photo: await photoIn(photo?.url), photoBy: photo?.by?.username, rating, opinionCount, buyAgainPercent })))).sort(byName),
+        ({ name, shaper, type, photo: await photoIn(photo?.url), photoBy: photo?.by && nameFor(photo.by), rating, opinionCount, buyAgainPercent })))).sort(byName),
       shapers: (await getShapers(world.anon)).map(({ name, boardCount, opinionCount, avgRating }) =>
         ({ name, boardCount, opinionCount, avgRating })).sort(byName),
-      opinions: (await Promise.all(opinions.map(async (o) => ({
-        board: nameOf.get(o.boardId)!, username: o.username, height: o.userHeight, text: o.text, photo: await photoIn(o.photo?.url),
-        scores: o.scores, tags: o.tags, upvotes: o.upvotes, downvotes: o.downvotes,
+      opinions: (await Promise.all(opinions.map(async ({ boardId, userId, username, height, weight, text, photo, scores, tags, votes }) => ({
+        board: nameOf.get(boardId)!, username: nameFor({ id: userId, username }), height, weight, text, photo: await photoIn(photo?.url), scores, tags, votes,
       })))).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
-      profiles: await Promise.all(SLOTS.map(async (slot) => {
-        const profile = people[slot] && (await getProfile(world.anon, people[slot].id));
-        if (!profile) return null;
-        const { id, username, height, opinionCount, magicBoardCount, followersCount, followingCount } = profile;
-        const votes = await getVotes(world.anon, id, opinions.map((o) => o.id));
+      surfers: await Promise.all(SLOTS.map(async (slot) => {
+        const person = people[slot];
+        const page = person && (await getSurferPage(world.anon, person.id));
+        if (!page) return null;
+        const read = await getOpinions(person.client);
         return {
-          username, height, opinionCount, magicBoardCount, followersCount, followingCount,
-          following: (await getFollowing(world.anon, id)).map(slotOf).sort(),
-          votes: opinions.filter((o) => votes[o.id]).map((o) => `${votes[o.id]} ${nameOf.get(o.boardId)!.toLowerCase()} ${slotOf(o.userId)}`).sort(),
+          username: nameFor(page.surfer), height: page.surfer.height, weight: page.surfer.weight, magic: page.magic,
+          rack: page.rack.map(({ board }) => board.name).sort(),
+          reads: read.map((opinion) => describeReading(nameOf.get(opinion.boardId)!.toLowerCase(), slotOf(opinion.userId), opinion)).sort(),
         };
       })),
     };
+  }
+
+  async function checkPages(story: () => string): Promise<void> {
+    const [board, rival] = [pick(Object.keys(model.boards)), pick(Object.keys(model.boards))];
+    const slotOf = (id: string) => SLOTS.find((slot) => people[slot]?.id === id)!;
+    for (const reader of Object.keys(model.surfers)) {
+      const page = await getBoardPage(people[reader]!.client, boardIds[board]);
+      const authors = page!.opinions.map(({ userId }) => slotOf(userId));
+      expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).sort());
+      expect(ranksInOrder(model, reader, board, authors), `${reader} sees ${board} in the wrong order, ${authors}:${story()}`).toBe(true);
+    }
+
+    const comparison = await getComparison(world.anon, boardIds[board], boardIds[rival]);
+    if (board === rival) return expect(comparison).toBeNull();
+    const [one, other] = [winsOf(model, board, rival), winsOf(model, rival, board)];
+    expect({ left: comparison!.sides[0].wins, right: comparison!.sides[1].wins, isCallable: comparison!.isCallable }, `${board} vs ${rival} is wrong:${story()}`)
+      .toEqual({ left: one.wins, right: other.wins, isCallable: one.isCallable });
+    expect(comparison!.sides.map((side) => side.board.name)).toEqual([model.boards[board].name, model.boards[rival].name]);
+    expect(comparison!.riddenBoth.map(({ userId }) => slotOf(userId)).sort())
+      .toEqual(Object.keys(model.opinions[board] ?? {}).filter((author) => model.opinions[rival]?.[author]).sort());
   }
 
   function nextStep(): Step {
     const slot = pick(SLOTS);
     const surfer = model.surfers[slot];
     if (!surfer) {
-      const username = recase(pick(['Kook', 'Grom', 'SaltyDawg', 'under_score', 'underXscore']));
       return {
-        name: `${slot} signs up as ${username}`,
-        run: async () => {
-          const me = (people[slot] ??= await world.login());
-          await createProfile(me.client, { id: me.id, username });
-        },
-        apply: (m) => nameTaken(m, slot, username) ? null : (m.surfers[slot] = { username }, m),
+        name: `${slot} signs up`,
+        run: async () => { await join((people[slot] ??= await world.login()).client); },
+        apply: (m) => (m.surfers[slot] = { username: `new ${slot}` }, m),
       };
     }
 
@@ -104,11 +121,12 @@ it.each(SEEDS)('seed %i', async (seed) => {
       },
       () => {
         const height = pick([`5'10"`, `6'2"`]);
-        const username = pick([surfer.username, recase(pick(['Kook', 'Grom', 'SaltyDawg']))]);
+        const weight = pick(['70 kg', '75', '160 lbs', '200 lbs']);
+        const username = recase(pick(['Kook', 'Grom', 'SaltyDawg', 'under_score', 'underXscore']));
         return {
-          name: `${slot} becomes ${username}, ${height}`,
-          run: () => updateProfile(me.client, me.id, { height, username }),
-          apply: (m) => nameTaken(m, slot, username) ? null : (Object.assign(m.surfers[slot], { height, username }), m),
+          name: `${slot} becomes ${username}, ${height}, ${weight}`,
+          run: () => updateSurfer(me.client, me.id, { height, weight, username }),
+          apply: (m) => nameTaken(m, slot, username) ? null : (Object.assign(m.surfers[slot], { height, weight, username }), m),
         };
       },
     ];
@@ -129,17 +147,21 @@ it.each(SEEDS)('seed %i', async (seed) => {
       const rate = (): Step => {
         const board = pick(boards);
         const rating = pick([1, 2, 3, 4, 5, 5, 0, 6, 1000]);
-        const speed = pick([undefined, 1, 7, 10, 11]);
-        const scores = { overall_rating: rating, buy_again: pick([0, 1]), ...(speed && { speed }) };
+        const speed = pick([undefined, 5, 6, 6, 7, 11]);
+        const scores: Record<string, number> = { overall_rating: rating, buy_again: pick([0, 1]), ...(speed && { speed }) };
+        const keepRest = random() < 0.3;
         const tags = pick<Record<string, string[]>>([{}, { fin_setup: ['TWIN'] }, { vibe_tag: ['KOOK CANNON'] }]);
         const text = pick([undefined, 'Paddles like a log.', `Magic. "It's" 100% \\ mine`]);
         return {
-          name: `${slot} rates ${board} ${rating}/5, speed ${speed}`,
-          run: () => submitOpinion(me.client, { boardId: boardIds[board], text, scores, tags }),
+          name: `${slot} rates ${board} ${rating}/5, speed ${speed}${keepRest ? ', keeping the rest' : ''}`,
+          run: () => submitOpinion(me.client, { boardId: boardIds[board], text, scores, tags, keepRest }),
           apply: (m) => {
             if (rating < 1 || rating > 5 || (speed ?? 1) > 10) return null;
-            const votes = m.opinions[board]?.[slot]?.votes ?? {};
-            (m.opinions[board] ??= {})[slot] = { text, scores, tags, votes };
+            const old = m.opinions[board]?.[slot];
+            const rest = keepRest ? old : undefined;
+            (m.opinions[board] ??= {})[slot] = {
+              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: { ...rest?.tags, ...tags }, votes: old?.votes ?? {},
+            };
             return m;
           },
         };
@@ -207,7 +229,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const victim = pick(others);
         const target = people[victim]!.id;
         return pick<Step>([
-          { name: `${slot} edits ${victim}'s profile`, run: () => updateProfile(me.client, target, { height: 'tiny' }), apply: () => null, refusedSilently: true },
+          { name: `${slot} edits ${victim}'s profile`, run: () => updateSurfer(me.client, target, { height: 'tiny' }), apply: () => null, refusedSilently: true },
           { name: `${slot} follows as ${victim}`, run: () => follow(me.client, target, me.id), apply: () => null },
         ]);
       },
@@ -248,6 +270,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     if (random() < 0.2) world.dropOneRead();
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
     if (Object.keys(model.boards).length > 0) {
+      if (Object.keys(model.surfers).length > 0) await checkPages(story);
       const { name, shaper, type } = pick(Object.values(model.boards));
       const maker = model.shapers[shaper].name;
       const search = pick([`${name} ${maker}`, `${maker}  ${name}`.toUpperCase(), `${name}${maker}`.replace(/ /g, ''), name.split(' ').reverse().join('-')]);

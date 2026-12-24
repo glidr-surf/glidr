@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { getBoard, getFollowing, getOpinions, getVotes, type Board, type Opinion } from '@glidr/data';
+import { getBoardPage, type Board, type BoardPage as Page } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
 import { canCutOut } from '../../src/lib/cutout';
 import { describe, drawnLength, feet, fraction, range } from '../../src/lib/dims';
-import { average, buyAgain, common, forReader, scoresOf, wavesRidden } from '../../src/lib/insights';
+import { listed, waveShares } from '../../src/lib/insights';
 import { useLoad } from '../../src/lib/load';
 import { share } from '../../src/lib/share';
 import { supabase } from '../../src/lib/supabase';
@@ -16,7 +16,7 @@ import { useSheet } from '../../src/sheet/SheetContext';
 import { colors, PAD, textOn, TOUCH } from '../../src/theme';
 import { Button, IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
-import { OpinionCard, type Votes } from '../../src/ui/OpinionCard';
+import { OpinionCard } from '../../src/ui/OpinionCard';
 import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
 import { Pic } from '../../src/ui/Pic';
 import { Stars, TapStars } from '../../src/ui/Stars';
@@ -28,22 +28,12 @@ const SIZES_SHOWN = 5;
 const POSTER = 480;
 const BEBAS_WIDTH = 0.42;
 
-interface Loaded { board: Board; opinions: Opinion[]; votes: Votes; follows: string[] }
-
 export default function BoardPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { wide, clearBar } = useLayout();
   const [isPastPoster, setIsPastPoster] = useState(false);
-  const loaded = useLoad<Loaded | null>(async () => {
-    const [board, opinions, follows] = await Promise.all([
-      getBoard(supabase, id),
-      getOpinions(supabase, { boardId: id }),
-      user ? getFollowing(supabase, user.id) : [],
-    ]);
-    if (!board) return null;
-    return { board, opinions, follows, votes: user ? await getVotes(supabase, user.id, opinions.map((opinion) => opinion.id)) : {} };
-  }, [id, user?.id]);
+  const loaded = useLoad(() => getBoardPage(supabase, id), [id, user?.id]);
   useTitle(loaded.status === 'ready' ? loaded.data?.board.name : undefined);
 
   if (loaded.status !== 'ready') return <Trouble state={loaded} />;
@@ -135,24 +125,23 @@ function Poster({ board }: { board: Board }) {
   );
 }
 
-function Facts({ board, opinions, votes, follows }: Loaded) {
+function Facts({ board, facts, opinions }: Page) {
   const { user } = useAuth();
   const { open } = useSheet();
   const [allSizes, setAllSizes] = useState(false);
-  const mine = opinions.find(({ userId }) => userId === user?.id);
-  const again = buyAgain(opinions);
-  const rides = RIDE.filter(({ key }) => scoresOf(opinions, key).length > 0);
-  const waves = wavesRidden(opinions);
+  const mine = opinions.find(({ isMine }) => isMine);
+  const { yes, asked } = facts.buyAgain;
+  const rides = RIDE.filter(({ key }) => facts.rides[key]);
+  const waves = waveShares(facts);
   const sizes = board.stockSizes ?? [];
-  const lengths = [...new Set(opinions.flatMap(({ tags }) => tags.board_length ?? []))].sort();
   const details = [
-    ['Ridden at', lengths.length > 1 ? `${lengths[0]} to ${lengths.at(-1)}` : lengths[0]],
-    ['Fins', common(opinions, 'fin_setup', 2)],
-    ['Mostly a', common(opinions, 'quiver_role', 2)],
-    ['Conditions', common(opinions, 'wave_quality', 2)],
-    ['They call it a', common(opinions, 'vibe_tag', 1)],
+    ['Ridden at', [...new Set([facts.lengths[0], facts.lengths.at(-1)])].join(' to ')],
+    ['Fins', listed(facts.fins)],
+    ['Mostly a', listed(facts.roles)],
+    ['Conditions', listed(facts.conditions)],
+    ['They call it a', listed(facts.vibes)],
   ].filter(([, value]) => value);
-  const verdict = again.yes === again.asked ? (again.yes === 2 ? 'Both' : `All ${again.yes}`) : again.yes === 0 ? 'None' : `${again.yes} of ${again.asked}`;
+  const verdict = yes === asked ? (yes === 2 ? 'Both' : `All ${yes}`) : yes === 0 ? 'None' : `${yes} of ${asked}`;
 
   return (
     <>
@@ -162,7 +151,7 @@ function Facts({ board, opinions, votes, follows }: Loaded) {
           <View>
             <Stars rating={board.rating} size={22} />
             <T>{opinions.length === 1 ? 'One opinion so far' : plural(opinions.length, 'opinion')}</T>
-            {again.asked > 1 && <T>{verdict} would buy it again</T>}
+            {asked > 1 && <T>{verdict} would buy it again</T>}
           </View>
         </View>
       ) : (
@@ -189,7 +178,7 @@ function Facts({ board, opinions, votes, follows }: Loaded) {
       {rides.length > 0 && (
         <Section title="How it rides">
           {rides.map(({ key, name, low, high }) => (
-            <Scale key={key} name={name} low={low} high={high} dots={scoresOf(opinions, key).map((value) => ({ value, color: colors.red }))} />
+            <Scale key={key} name={name} low={low} high={high} dots={facts.rides[key]!.map((value) => ({ value, color: colors.red }))} />
           ))}
           <Small>Each dot is one surfer.</Small>
         </Section>
@@ -223,8 +212,8 @@ function Facts({ board, opinions, votes, follows }: Loaded) {
           title="Opinions"
           end={user && !user.weight && <TextButton size={14} onPress={() => open({ step: 'size' })}>Put surfers my size first</TextButton>}
         >
-          {forReader(opinions, user && { id: user.id, size: user, follows }).map((opinion) => (
-            <OpinionCard key={opinion.id} opinion={opinion} board={board} vote={votes[opinion.id]} />
+          {opinions.map((opinion) => (
+            <OpinionCard key={opinion.id} opinion={opinion} board={board} />
           ))}
         </Section>
       )}

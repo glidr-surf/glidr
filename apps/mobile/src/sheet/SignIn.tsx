@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { User } from '@glidr/data';
+import type { Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { colors, fonts } from '../theme';
 import { Button, TextButton } from '../ui/Button';
@@ -11,9 +11,9 @@ const CODE_LENGTH = 6;
 type Login =
   | { step: 'email'; status: 'ready' | 'sending'; problem?: string }
   | { step: 'code'; status: 'ready' | 'checking'; code: string; problem?: string }
-  | { step: 'finishing'; user: User; isNew: boolean; status: 'working' | 'failed' };
+  | { step: 'finishing'; user: Surfer; isNew: boolean; status: 'working' | 'failed' };
 
-export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: User, isNew: boolean) => void | Promise<void> }) {
+export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Surfer, isNew: boolean) => void | Promise<void> }) {
   const { sendCode, verifyCode } = useAuth();
   const [email, setEmail] = useState('');
   const [login, setLogin] = useState<Login>({ step: 'email', status: 'ready' });
@@ -28,7 +28,7 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Use
     );
   };
 
-  const finish = async (user: User, isNew: boolean) => {
+  const finish = async (user: Surfer, isNew: boolean) => {
     setLogin({ step: 'finishing', user, isNew, status: 'working' });
     try {
       await then(user, isNew);

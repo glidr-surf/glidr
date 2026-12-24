@@ -42,20 +42,15 @@ export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags
   };
 }
 
-export function mergeDrafts(old: Draft, draft: Draft): Draft {
-  const filled = Object.entries(draft).filter(([, value]) =>
-    value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0) && value.kind !== 'none');
-  return { ...old, ...Object.fromEntries(filled), ride: { ...old.ride, ...draft.ride } };
-}
-
 export async function myOpinion(boardId: string, userId: string): Promise<Opinion | undefined> {
   return (await getOpinions(supabase, { boardId, userId, limit: 1 }))[0];
 }
 
-export async function postDraft(boardId: string, draft: Draft): Promise<void> {
+export async function postDraft(boardId: string, draft: Draft, { keepRest = false } = {}): Promise<void> {
   const { length, width, thickness, volume } = parseDims(draft.dims);
   const opinionId = await submitOpinion(supabase, {
     boardId,
+    keepRest,
     text: draft.text.trim() || undefined,
     scores: {
       overall_rating: draft.rating!,

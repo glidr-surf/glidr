@@ -1,5 +1,4 @@
 import { StyleSheet, View } from 'react-native';
-import { average } from '../lib/insights';
 import { WAVE_NAMES } from '../lib/words';
 import { colors } from '../theme';
 import { Small, T } from './T';
@@ -10,7 +9,7 @@ export function Scale({ name, low, high, dots }: { name: string; low: string; hi
   return (
     <View style={{ marginBottom: 22 }}>
       <T>{name}</T>
-      <View style={styles.track} role="img" aria-label={`${name}: ${average(dots.map(({ value }) => value)).toFixed(1)} out of 10`}>
+      <View style={styles.track} role="img" aria-label={`${name}: ${dots.map(({ value }) => value).join(', ')} out of 10`}>
         <View style={styles.line} />
         {dots.map(({ value, color, row = 0 }, index) => (
           <View key={index} style={[styles.dot, { left: `${((value - 1) / 9) * 100}%`, top: 6 + row * 8, backgroundColor: color, opacity: row ? 1 : 0.75 }]} />

@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react';
-import type { Board, User } from '@glidr/data';
+import type { Board, Surfer } from '@glidr/data';
 import type { Draft } from '../lib/draft';
 import type { Rating } from '../ui/Stars';
 
-export type Next = (user: User, isNew: boolean) => void | Promise<void>;
+export type Next = (user: Surfer, isNew: boolean) => void | Promise<void>;
 
 export type Sheet =
   | { step: 'find' }

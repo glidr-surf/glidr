@@ -3,10 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { deleteOpinion, voteOnOpinion, type Board, type Opinion } from '@glidr/data';
-import { useAuth } from '../context/AuthContext';
 import { refreshScreens } from '../lib/load';
 import { supabase } from '../lib/supabase';
-import { describeSize, isSameSize } from '../lib/surfer';
+import { describeSize } from '../lib/surfer';
 import { sentence } from '../lib/words';
 import { useSheet } from '../sheet/SheetContext';
 import { colors } from '../theme';
@@ -15,15 +14,11 @@ import { Pic } from './Pic';
 import { Stars } from './Stars';
 import { Display, Small, T } from './T';
 
-export type Votes = Record<string, 1 | -1>;
-
-export function OpinionCard({ opinion, board, vote, showBoard }: { opinion: Opinion; board: Board; vote?: 1 | -1; showBoard?: boolean }) {
-  const { user } = useAuth();
+export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; board: Board; showBoard?: boolean }) {
   const { open, say } = useSheet();
   const [deleting, setDeleting] = useState<'no' | 'asked' | 'going'>('no');
-  const { tags, scores } = opinion;
-  const isMine = opinion.userId === user?.id;
-  const size = { height: opinion.userHeight, weight: opinion.userWeight };
+  const { tags, scores, isMine } = opinion;
+  const size = describeSize(opinion);
   const details = [
     tags.vibe_tag && `Calls it a ${sentence(tags.vibe_tag[0]).replace(/^The /, '').toLowerCase()}`,
     [tags.board_length?.[0], tags.board_volume?.[0]].filter(Boolean).join(', '),
@@ -52,9 +47,9 @@ export function OpinionCard({ opinion, board, vote, showBoard }: { opinion: Opin
             <>
               <View style={styles.name}>
                 <Link href={isMine ? '/you' : { pathname: '/surfer/[id]', params: { id: opinion.userId } }}><T weight="bold">{opinion.username}</T></Link>
-                {!isMine && user && isSameSize(size, user) && <Small weight="bold" color={colors.ink} style={styles.tag}>Your size</Small>}
+                {opinion.isMySize && <Small weight="bold" color={colors.ink} style={styles.tag}>Your size</Small>}
               </View>
-              {describeSize(size) !== '' && <Small>{describeSize(size)}</Small>}
+              {size !== '' && <Small>{size}</Small>}
             </>
           )}
         </View>
@@ -71,7 +66,7 @@ export function OpinionCard({ opinion, board, vote, showBoard }: { opinion: Opin
         <Small color={colors.ink} style={{ flex: 1 }}>
           {scores.buy_again === undefined ? '' : scores.buy_again ? 'Would buy it again' : "Wouldn't buy it again"}
         </Small>
-        {!isMine && <VoteButtons opinion={opinion} vote={vote} />}
+        {!isMine && <VoteButtons opinion={opinion} />}
         {isMine && deleting === 'no' && (
           <>
             <TextButton testID="edit-opinion" size={14} onPress={() => open({ step: 'rate', boardId: board.id })}>Edit</TextButton>
@@ -89,11 +84,10 @@ export function OpinionCard({ opinion, board, vote, showBoard }: { opinion: Opin
   );
 }
 
-function VoteButtons({ opinion, vote: saved }: { opinion: Opinion; vote?: 1 | -1 }) {
+function VoteButtons({ opinion }: { opinion: Opinion }) {
   const { asMember, say } = useSheet();
   const [choice, setChoice] = useState<1 | -1 | 0 | null>(null);
-  const before = saved ?? 0;
-  const vote = choice ?? before;
+  const vote = choice ?? opinion.myVote;
 
   const cast = (pressed: 1 | -1) => asMember(async (user) => {
     const next = vote === pressed ? 0 : pressed;
@@ -111,7 +105,7 @@ function VoteButtons({ opinion, vote: saved }: { opinion: Opinion; vote?: 1 | -1
   return (
     <View style={styles.vote}>
       <IconButton testID={`up-${opinion.id}`} name={vote === 1 ? 'upFull' : 'up'} size={18} label="Helpful" color={colour(vote === 1)} onPress={() => cast(1)} />
-      <T color={colors.mid}>{opinion.upvotes - opinion.downvotes - before + vote}</T>
+      <T color={colors.mid}>{opinion.votes - opinion.myVote + vote}</T>
       <IconButton testID={`down-${opinion.id}`} name={vote === -1 ? 'downFull' : 'down'} size={18} label="Not helpful" color={colour(vote === -1)} onPress={() => cast(-1)} />
     </View>
   );

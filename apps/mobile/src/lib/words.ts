@@ -24,7 +24,3 @@ export const ROLES: QuiverRole[] = ['DAILY DRIVER', 'GROVELLER', "WHEN IT'S PUMP
 export const sentence = (shout: string): string =>
   shout.charAt(0) + shout.slice(1).toLowerCase().replace(/\beddie\b/, 'Eddie');
 export const plural = (count: number, thing: string): string => `${count.toLocaleString('en-GB')} ${thing}${count === 1 ? '' : 's'}`;
-export const callsign = (): string => {
-  const names = ['SaltyFish', 'KookPatrol', 'BarrelDodger', 'SoupSipper', 'WaxedPoetic', 'FrothGrom', 'ReefRash', 'DawnPatrol', 'GromWrangler', 'PointBreakPete'];
-  return `${names[Math.floor(Math.random() * names.length)]}_${Math.floor(Math.random() * 1000)}`;
-};

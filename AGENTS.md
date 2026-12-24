@@ -61,4 +61,5 @@ Two things carry it: board photos cut out and stood on a rack, and one loud post
 - A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
 - `src/lib/cutout` lifts the board out of a photo: Apple's Vision on iPhone (`modules/board-cutout`), U²-Net in the browser (`cutout.web.ts`). Keep their shape checks the same.
 - After a write call `refreshScreens()`, and every open screen reloads.
+- Pages come from the database in one request: `board_page`, `compare_page`, `surfer_page`, `find_boards`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
 - Check both a phone and a laptop width before shipping.

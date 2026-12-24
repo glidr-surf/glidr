@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { RequestError, updateProfile, type User } from '@glidr/data';
+import { RequestError, updateSurfer, type Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { refreshScreens } from '../lib/load';
 import { supabase } from '../lib/supabase';
 import { Field } from './Frame';
 
-export function useMe(user: User) {
+export function useMe(user: Surfer) {
   const { enter } = useAuth();
   const [me, setMe] = useState({ username: user.username, height: user.height ?? '', weight: user.weight ?? '' });
   const [status, setStatus] = useState<'ready' | 'saving' | 'taken' | 'failed'>('ready');
@@ -17,7 +17,7 @@ export function useMe(user: User) {
     if (username === user.username && me.height === (user.height ?? '') && me.weight === (user.weight ?? '')) return true;
     setStatus('saving');
     try {
-      await updateProfile(supabase, user.id, { username, height: me.height.trim(), weight: me.weight.trim() });
+      await updateSurfer(supabase, user.id, { username, height: me.height.trim(), weight: me.weight.trim() });
       await enter();
       refreshScreens();
       return true;

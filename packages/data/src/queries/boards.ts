@@ -11,7 +11,7 @@ const ORDER = {
 };
 const LIST_LIMIT = 60;
 
-interface BoardRow {
+export interface BoardRow {
   id: string;
   name: string;
   shaper_id: string;
@@ -47,32 +47,8 @@ export interface BoardFilter {
   offset?: number;
 }
 
-function searchWords(text: string): string[] {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[-/]/g, ' ')
-    .replace(/[^a-z0-9 ]/g, '')
-    .split(' ')
-    .filter(Boolean);
-}
-
-export async function getBoards(client: Client, filter: BoardFilter = {}): Promise<Board[]> {
-  if (filter.ids?.length === 0) return [];
-  const words = searchWords(filter.search ?? '');
-  const rows = await client.select<BoardRow>('board_list', {
-    select: COLUMNS,
-    type: filter.type && `eq.${filter.type}`,
-    shaper_id: filter.shaperId && `eq.${filter.shaperId}`,
-    id: filter.ids && `in.(${filter.ids.join(',')})`,
-    and: words.length ? `(${words.map((word) => `search.like.*${word}*`).join(',')})` : undefined,
-    order: ORDER[filter.sort ?? 'talked'],
-    limit: filter.limit ?? filter.ids?.length ?? LIST_LIMIT,
-    offset: filter.offset,
-  });
-
-  return rows.map((row) => ({
+export function toBoard(client: Client, row: BoardRow): Board {
+  return {
     id: row.id,
     name: row.name,
     shaper: row.shaper,
@@ -94,7 +70,22 @@ export async function getBoards(client: Client, filter: BoardFilter = {}): Promi
     buyAgainPercent: row.buy_again_percent ?? 0,
     topVibeTag: row.top_vibe_tag ?? undefined,
     verdict: row.verdict ?? undefined,
-  }));
+  };
+}
+
+export async function getBoards(client: Client, filter: BoardFilter = {}): Promise<Board[]> {
+  if (filter.ids?.length === 0) return [];
+  const rows = await client.read<BoardRow[]>('find_boards', {
+    p_search: filter.search || undefined,
+    select: COLUMNS,
+    type: filter.type && `eq.${filter.type}`,
+    shaper_id: filter.shaperId && `eq.${filter.shaperId}`,
+    id: filter.ids && `in.(${filter.ids.join(',')})`,
+    order: ORDER[filter.sort ?? 'talked'],
+    limit: filter.limit ?? filter.ids?.length ?? LIST_LIMIT,
+    offset: filter.offset,
+  });
+  return rows.map((row) => toBoard(client, row));
 }
 
 export async function getBoard(client: Client, boardId: string): Promise<Board | null> {

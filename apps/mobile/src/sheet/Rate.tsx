@@ -4,7 +4,7 @@ import { getBoard, type Board } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { canCutOut } from '../lib/cutout';
 import { asDims, describe, feet, parseDims } from '../lib/dims';
-import { BLANK, draftFrom, mergeDrafts, myOpinion, postDraft, type Draft } from '../lib/draft';
+import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft';
 import { pickPhoto } from '../lib/pickPhoto';
 import { supabase } from '../lib/supabase';
 import { FINS, QUIPS, RIDE, ROLES, sentence, VIBE_TAGS, VIBES, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
@@ -74,12 +74,10 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
         why: 'post',
         then: async (member, isNew) => {
           const memberKey = `${member.id}/${boardId}`;
-          const existing = await myOpinion(boardId, member.id);
-          const merged = existing ? mergeDrafts(draftFrom(existing), draft) : draft;
-          drafts.set(memberKey, merged);
+          drafts.set(memberKey, draft);
           drafts.delete(draftKey);
           try {
-            await postDraft(boardId, merged);
+            await postDraft(boardId, draft, { keepRest: true });
           } catch {
             return open({ step: 'rate', boardId, failed: true });
           }

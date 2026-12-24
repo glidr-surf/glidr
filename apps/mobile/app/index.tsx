@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import { getBoard, getBoards, getOpinions, getShapers, type Board, type BoardSort, type BoardType, type Opinion } from '@glidr/data';
 import { useAuth } from '../src/context/AuthContext';
-import { helpfulness } from '../src/lib/insights';
 import { useLoad } from '../src/lib/load';
 import { supabase } from '../src/lib/supabase';
 import { describeSize } from '../src/lib/surfer';
@@ -145,7 +144,7 @@ function Quote() {
   const best = useLoad(async () => {
     const opinions = await getOpinions(supabase, { limit: QUOTE.from });
     const quotable = opinions.filter(({ text = '' }) => text.length <= QUOTE.maxLength && text.split(/\s+/).length >= QUOTE.minWords);
-    const [opinion] = quotable.sort((a, b) => helpfulness(b) - helpfulness(a) || b.scores.overall_rating - a.scores.overall_rating) as (Opinion | undefined)[];
+    const [opinion] = quotable.sort((a, b) => b.votes - a.votes || b.scores.overall_rating - a.scores.overall_rating) as (Opinion | undefined)[];
     const board = opinion && await getBoard(supabase, opinion.boardId);
     return board ? { opinion, board } : null;
   }, []);
@@ -154,7 +153,7 @@ function Quote() {
   const { opinion, board } = best.data;
   const ink = board.photo?.ink ?? 'red';
   const color = textOn(ink);
-  const size = describeSize({ height: opinion.userHeight, weight: opinion.userWeight });
+  const size = describeSize(opinion);
   return (
     <Link href={{ pathname: '/board/[id]', params: { id: board.id } }} asChild>
       <Pressable style={{ ...styles.quote, backgroundColor: colors[ink] }}>
