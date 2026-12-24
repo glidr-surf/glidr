@@ -72,6 +72,7 @@ actor Backend {
     var request = makeRequest("storage/v1/object/images/\(path)", method: "POST")
     request.setValue(type, forHTTPHeaderField: "Content-Type")
     request.setValue("true", forHTTPHeaderField: "x-upsert")
+    request.setValue("max-age=31536000", forHTTPHeaderField: "Cache-Control")
     request.httpBody = data
     _ = try await send(request)
   }

@@ -99,7 +99,7 @@ export class Client {
   async uploadFile(path: string, file: Blob | ArrayBuffer, contentType: string): Promise<void> {
     await this.request(`/storage/v1/object/images/${path}`, {
       method: 'POST',
-      headers: { 'content-type': contentType, 'x-upsert': 'true' },
+      headers: { 'content-type': contentType, 'x-upsert': 'true', 'cache-control': 'max-age=31536000' },
       body: file,
     });
   }
