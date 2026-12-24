@@ -23,3 +23,4 @@ Thumbs.db
 .mcp.json
 .temp/
 apps/mobile/public/cutout/ort*
+xcuserdata/

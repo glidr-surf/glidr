@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Glidr",
+    "slug": "glidr",
+    "owner": "nud3l",
+    "version": "1.0.0",
+    "sdkVersion": "54.0.0",
+    "platforms": ["ios"],
+    "ios": { "bundleIdentifier": "surf.glidr.app", "infoPlist": { "ITSAppUsesNonExemptEncryption": false } },
+    "extra": { "eas": { "projectId": "8b8d3596-36f3-4c97-8013-26919140e55e" } }
+  }
+}

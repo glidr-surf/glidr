@@ -16,7 +16,7 @@ export function Bar() {
   const boardId = path.match(/^\/board\/([^/]+)$/)?.[1];
   const home = () => { if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
   const item = (testID: string, icon: IconName, label: string, on: boolean, onPress: () => void) => (
-    <Pressable testID={testID} role="button" onPress={onPress} style={[styles.item, !on && styles.off]}>
+    <Pressable testID={testID} role="button" aria-current={on ? 'page' : undefined} onPress={onPress} style={[styles.item, on ? styles.on : styles.off]}>
       <Icon name={icon} size={21} color={colors.paper} />
       <T size={13} weight="medium" color={colors.paper} maxFontSizeMultiplier={1}>{label}</T>
     </Pressable>
@@ -25,10 +25,7 @@ export function Bar() {
   return (
     <View style={[styles.bar, { bottom: barBottom }]}>
       {item('bar-boards', 'search', 'Boards', path !== '/you', home)}
-      <Pressable testID="bar-rate" role="button" onPress={() => open(boardId ? { step: 'rate', boardId } : { step: 'find' })} style={[styles.item, styles.rate]}>
-        <Icon name="starFull" size={21} color={colors.white} />
-        <T size={13} weight="medium" color={colors.white} maxFontSizeMultiplier={1}>Rate</T>
-      </Pressable>
+      {item('bar-rate', 'starFull', 'Rate', false, () => open(boardId ? { step: 'rate', boardId } : { step: 'find' }))}
       {item('bar-you', 'user', 'Your rack', path === '/you', () => router.navigate('/you'))}
     </View>
   );
@@ -39,7 +36,7 @@ const styles = StyleSheet.create({
     position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 6, borderRadius: BAR / 2,
     backgroundColor: colors.ink, shadowColor: colors.ink, shadowOffset: { width: 0, height: 8 }, shadowRadius: 12, shadowOpacity: 0.28, elevation: 8,
   },
-  item: { minWidth: 84, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  item: { width: 96, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  on: { backgroundColor: 'rgba(242, 230, 206, 0.18)' },
   off: { opacity: 0.72 },
-  rate: { backgroundColor: colors.red },
 });

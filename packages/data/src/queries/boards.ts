@@ -1,9 +1,9 @@
-import { RequestError, sameNameAnyCase, type Client } from '../client.ts';
-import type { Board, BoardType, Ink, StockSize, SubmitBoardInput, VibeTag } from '../types.ts';
+import { type Client } from '../client.ts';
+import type { Board, BoardType, Ink, StockSize } from '../types.ts';
 
 const COLUMNS =
   'id,name,shaper_id,shaper,type,length,width,thickness,volume,stock_sizes,source_url,verdict,' +
-  'avg_rating,opinion_count,buy_again_percent,top_vibe_tag,image_id,image_path,image_ink,image_by,image_by_name';
+  'avg_rating,opinion_count,buy_again_percent,image_id,image_path,image_ink,image_by,image_by_name';
 const ORDER = {
   talked: 'opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id',
   rated: 'avg_rating.desc.nullslast,opinion_count.desc,name,id',
@@ -27,7 +27,6 @@ export interface BoardRow {
   avg_rating: number | null;
   opinion_count: number;
   buy_again_percent: number | null;
-  top_vibe_tag: VibeTag | null;
   image_id: string | null;
   image_path: string | null;
   image_ink: Ink | null;
@@ -68,7 +67,6 @@ export function toBoard(client: Client, row: BoardRow): Board {
     rating: row.avg_rating ?? 0,
     opinionCount: row.opinion_count,
     buyAgainPercent: row.buy_again_percent ?? 0,
-    topVibeTag: row.top_vibe_tag ?? undefined,
     verdict: row.verdict ?? undefined,
   };
 }
@@ -92,19 +90,6 @@ export async function getBoard(client: Client, boardId: string): Promise<Board |
   return (await getBoards(client, { ids: [boardId] }))[0] ?? null;
 }
 
-export async function submitBoard(client: Client, { name, shaperId, type, length, width, thickness, volume }: SubmitBoardInput): Promise<string> {
-  try {
-    const row = {
-      name, shaper_id: shaperId, type, status: 'approved',
-      length: length ?? null, width: width ?? null, thickness: thickness ?? null, volume: volume ?? null,
-    };
-    return (await client.insert<{ id: string }>('boards', row, 'id')).id;
-  } catch (error) {
-    if (!(error instanceof RequestError && error.code === '23505')) throw error;
-    const [existing] = await client.select<{ id: string }>('boards', {
-      select: 'id', shaper_id: `eq.${shaperId}`, name: `imatch.${sameNameAnyCase(name)}`,
-    });
-    if (!existing) throw error;
-    return existing.id;
-  }
+export function addBoard(client: Client, { name, shaper, type }: { name: string; shaper: string; type: BoardType }): Promise<string> {
+  return client.rpc<string>('add_board', { p_name: name, p_shaper: shaper, p_type: type });
 }

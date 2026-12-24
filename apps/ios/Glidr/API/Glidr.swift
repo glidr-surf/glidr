@@ -1,0 +1,142 @@
+import Foundation
+
+enum BoardOrder: String, CaseIterable, Sendable {
+  case talked, rated, length
+
+  var label: String {
+    switch self {
+    case .talked: "Most opinions"
+    case .rated: "Best rated"
+    case .length: "Shortest first"
+    }
+  }
+
+  fileprivate var columns: String {
+    switch self {
+    case .talked: "opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id"
+    case .rated: "avg_rating.desc.nullslast,opinion_count.desc,name,id"
+    case .length: "length.asc.nullslast,name,id"
+    }
+  }
+}
+
+enum Glidr {
+  static let pageSize = 60
+  private static let backend = Backend.shared
+
+  static func boards(search: String = "", type: BoardKind? = nil, shaperId: String? = nil, order: BoardOrder = .talked, offset: Int = 0, limit: Int = pageSize) async throws -> [Board] {
+    try await backend.read("rpc/find_boards", [
+      "p_search": search.isEmpty ? nil : search,
+      "type": type.map { "eq.\($0.rawValue)" },
+      "shaper_id": shaperId.map { "eq.\($0)" },
+      "order": order.columns,
+      "offset": String(offset),
+      "limit": String(limit),
+    ])
+  }
+
+  static func boardPage(_ id: String) async throws -> BoardPage? {
+    try await backend.read("rpc/board_page", ["p_board_id": id])
+  }
+
+  static func comparison(_ left: String, _ right: String) async throws -> Comparison? {
+    try await backend.read("rpc/compare_page", ["p_left": left, "p_right": right])
+  }
+
+  static func surferPage(_ id: String) async throws -> SurferPage? {
+    try await backend.read("rpc/surfer_page", ["p_user_id": id])
+  }
+
+  static func nextBoards() async throws -> [Board] {
+    try await backend.read("rpc/next_boards")
+  }
+
+  static func shapers() async throws -> [Shaper] {
+    struct Row: Decodable, Sendable { let shaperId: String; let boardCount, opinionCount: Int; let avgRating: Double? }
+    async let shapers: [Shaper] = backend.read("shapers", ["select": "id,name,location,bio", "status": "eq.approved", "order": "name"])
+    async let rows: [Row] = backend.read("shaper_stats", ["select": "shaper_id,board_count,opinion_count,avg_rating"])
+    let stats = Dictionary(uniqueKeysWithValues: try await rows.map { ($0.shaperId, Shaper.Stats(boardCount: $0.boardCount, opinionCount: $0.opinionCount, avgRating: $0.avgRating)) })
+    return try await shapers.map { shaper in
+      var shaper = shaper
+      shaper.stats = stats[shaper.id]
+      return shaper
+    }
+  }
+
+  static func addBoard(name: String, shaper: String, type: BoardKind) async throws -> String {
+    try await backend.call("add_board", ["p_name": name, "p_shaper": shaper, "p_type": type.rawValue])
+  }
+
+  static func post(_ draft: Draft, on boardId: String, keepRest: Bool) async throws {
+    struct Body: Encodable {
+      let p_board_id: String
+      @SentAsNull var p_text: String?
+      let p_scores: [String: Double]
+      let p_tags: [String: [String]]
+      let p_keep_rest: Bool
+    }
+    let opinionId: String = try await backend.call("save_opinion", Body(
+      p_board_id: boardId, p_text: draft.savedText, p_scores: draft.scores, p_tags: draft.tags, p_keep_rest: keepRest
+    ))
+    switch draft.photo {
+    case .none, .saved: break
+    case .new(let cutout):
+      let path = "opinion/\(opinionId)/\(Int(Date.now.timeIntervalSince1970 * 1000)).png"
+      try await backend.upload(cutout.png, to: path, type: "image/png")
+      try await backend.run("save_image", ["p_owner_type": "opinion", "p_owner_id": opinionId, "p_path": path, "p_ink": cutout.ink.rawValue])
+    case .removed: try await removePhoto(from: opinionId)
+    }
+  }
+
+  static func vote(_ vote: Int, on opinionId: String, by userId: String) async throws {
+    struct Row: Encodable { let opinion_id, user_id: String; let vote: Int }
+    if vote == 0 {
+      try await backend.delete("opinion_votes", where: ["opinion_id": "eq.\(opinionId)", "user_id": "eq.\(userId)"])
+    } else {
+      try await backend.upsert("opinion_votes", Row(opinion_id: opinionId, user_id: userId, vote: vote), onConflict: "opinion_id,user_id")
+    }
+  }
+
+  static func setFollowing(_ follows: Bool, _ surferId: String, by userId: String) async throws {
+    if follows {
+      try await backend.upsert("follows", ["follower_id": userId, "following_id": surferId], onConflict: "follower_id,following_id")
+    } else {
+      try await backend.delete("follows", where: ["follower_id": "eq.\(userId)", "following_id": "eq.\(surferId)"])
+    }
+  }
+
+  static func deleteOpinion(_ id: String) async throws {
+    try await removePhoto(from: id)
+    try await backend.delete("opinions", where: ["id": "eq.\(id)"])
+  }
+
+  static func join() async throws -> Newcomer {
+    try await backend.call("join_glidr", [String: String]())
+  }
+
+  static func update(_ id: String, username: String, height: String, weight: String) async throws {
+    try await backend.update("profiles", ["username": username, "height": height, "weight": weight], where: ["id": "eq.\(id)"])
+  }
+
+  static func deleteAccount(_ id: String) async throws {
+    try await backend.deleteFiles(in: "profile/\(id)")
+    for slot in try await surferPage(id)?.rack ?? [] { try await removePhoto(from: slot.opinion.id) }
+    try await backend.run("delete_account", [String: String]())
+    await backend.signOut()
+  }
+
+  private static func removePhoto(from opinionId: String) async throws {
+    try await backend.delete("images", where: ["owner_type": "eq.opinion", "owner_id": "eq.\(opinionId)"])
+    try await backend.deleteFiles(in: "opinion/\(opinionId)")
+  }
+}
+
+@propertyWrapper
+struct SentAsNull<Value: Encodable & Sendable>: Encodable, Sendable {
+  let wrappedValue: Value?
+
+  func encode(to encoder: any Encoder) throws {
+    var container = encoder.singleValueContainer()
+    try container.encode(wrappedValue)
+  }
+}

@@ -1,0 +1,136 @@
+import Foundation
+
+enum Ink: String, Codable, Sendable {
+  case red, blue, yellow
+}
+
+enum BoardKind: String, Codable, CaseIterable, Sendable {
+  case fish = "FISH", short = "SHORT", mid = "MID", log = "LOG", alt = "ALT", gun = "GUN"
+}
+
+struct StockSize: Decodable, Hashable, Sendable {
+  let length, width, thickness: Double
+  let volume: Double?
+
+  init(from decoder: Decoder) throws {
+    var values = try decoder.unkeyedContainer()
+    length = try values.decode(Double.self)
+    width = try values.decode(Double.self)
+    thickness = try values.decode(Double.self)
+    volume = try values.decodeIfPresent(Double.self)
+  }
+}
+
+struct Board: Decodable, Hashable, Identifiable, Sendable {
+  let id, name, shaper, shaperId: String
+  let type: BoardKind
+  let length, width, thickness, volume: Double?
+  let stockSizes: [StockSize]?
+  let sourceUrl: String?
+  let avgRating: Double?
+  let opinionCount: Int
+  let imageId, imagePath: String?
+  let imageInk: Ink?
+  let imageBy, imageByName: String?
+
+  var photo: URL? {
+    guard imageInk != nil, let imagePath, let imageId else { return nil }
+    return Backend.file(imagePath, version: imageId)
+  }
+  var ink: Ink { imageInk ?? .red }
+}
+
+struct Opinion: Decodable, Hashable, Identifiable, Sendable {
+  struct Photo: Decodable, Hashable, Sendable {
+    let id, path: String
+    let ink: Ink
+    var url: URL { Backend.file(path, version: id) }
+  }
+
+  let id, boardId, userId, username: String
+  let height, weight, text: String?
+  let scores: [String: Double]
+  let tags: [String: [String]]
+  let votes, myVote: Int
+  let photo: Photo?
+  let isMine, isMySize, isFollowed: Bool
+
+  var rating: Int { Int(scores["overall_rating"] ?? 0) }
+}
+
+struct BoardFacts: Decodable, Hashable, Sendable {
+  struct BuyAgain: Decodable, Hashable, Sendable { let yes, asked: Int }
+
+  let buyAgain: BuyAgain
+  let rides: [String: [Double]]
+  let waves: [String: Double]
+  let lengths, fins, roles, conditions: [String]
+}
+
+struct BoardPage: Decodable, Sendable {
+  let board: Board
+  let facts: BoardFacts
+  let opinions: [Opinion]
+}
+
+struct Comparison: Decodable, Sendable {
+  struct Side: Decodable, Sendable {
+    let board: Board
+    let facts: BoardFacts
+    let best: Opinion?
+    let myRating: Int?
+    let wins: [String]
+  }
+  struct Rider: Decodable, Sendable, Identifiable {
+    let userId, username: String
+    let height, weight: String?
+    let ratings: [Int]
+    var id: String { userId }
+  }
+  struct SameLitres: Decodable, Sendable {
+    let litres: Int
+    let sizes: [StockSize]
+  }
+
+  let sides: [Side]
+  let isCallable: Bool
+  let averages: [String: [Double?]?]
+  let riddenBoth: [Rider]
+  let sameLitres: SameLitres?
+}
+
+struct Surfer: Decodable, Hashable, Identifiable, Sendable {
+  let id, username: String
+  let height, weight: String?
+}
+
+struct Newcomer: Decodable, Sendable {
+  let id, username: String
+  let height, weight: String?
+  let isNew: Bool
+  var surfer: Surfer { Surfer(id: id, username: username, height: height, weight: weight) }
+}
+
+struct SurferPage: Decodable, Sendable {
+  struct Slot: Decodable, Sendable, Identifiable {
+    let board: Board
+    let opinion: Opinion
+    var id: String { opinion.id }
+  }
+
+  let surfer: Surfer
+  let isFollowed: Bool
+  let magic, upvotes, longest: Int
+  let rack: [Slot]
+}
+
+struct Shaper: Decodable, Hashable, Identifiable, Sendable {
+  struct Stats: Decodable, Hashable, Sendable {
+    let boardCount, opinionCount: Int
+    let avgRating: Double?
+  }
+
+  let id, name: String
+  let location, bio: String?
+  var stats: Stats?
+}

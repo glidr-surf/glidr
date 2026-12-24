@@ -1,15 +1,7 @@
-import type { BoardType, FinSetup, QuiverRole, VibeTag, WaveQuality, WaveSize } from '@glidr/data';
+import type { BoardType, FinSetup, QuiverRole, WaveQuality, WaveSize } from '@glidr/data';
 
 export const BOARD_TYPES: BoardType[] = ['FISH', 'SHORT', 'MID', 'LOG', 'ALT', 'GUN'];
 export const QUIPS = ['Tap a star.', 'Binned it.', 'Meh.', 'Does the job.', 'Proper good. Would tell your mates.', 'The magic board.'];
-export const VIBES: Record<VibeTag, string> = {
-  'KOOK CANNON': 'Forgiving enough that even your mate who "surfs" can ride it.',
-  'HIPSTER SLED': 'Hand-shaped by a bloke named after a tree. You ride it ironically. Sure you do.',
-  'CORE LORD STICK': "You've surfed this break since before it had a car park.",
-  "SOUL SURFER'S ENLIGHTENMENT": `You've said "it's all about the glide" without irony.`,
-  'THE MIDLIFE GLIDE': 'You used to rip. Now you cruise. Your knees made the call.',
-};
-export const VIBE_TAGS = Object.keys(VIBES) as VibeTag[];
 export const RIDE = [
   { key: 'speed', name: 'Speed', low: 'Absolute bog', high: 'Absolutely flying', better: 'faster' },
   { key: 'manoeuvrability', name: 'Turning', low: 'Barge', high: 'Whippy as', better: 'looser' },

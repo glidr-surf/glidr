@@ -19,7 +19,7 @@ export async function createTestUser(): Promise<TestUser> {
   });
   const { id: userId } = await response.json();
   const username = `E2E_${userId.slice(0, 6)}`;
-  await admin.insert('profiles', { id: userId, username }, 'id');
+  await admin.upsert('profiles', { id: userId, username }, { onConflict: 'id' });
   return { userId, email, username };
 }
 

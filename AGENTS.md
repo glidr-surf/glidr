@@ -2,7 +2,8 @@
 
 Community-owned surfboard opinions. Shapers say every board "paddles like a log and turns like a shortie"; Glidr is where surfers say what boards actually ride like.
 
-- `apps/mobile`: the Expo app. The same screens are the iPhone app and glidr.surf.
+- `apps/ios`: the iPhone app, plain SwiftUI with no dependencies.
+- `apps/mobile`: glidr.surf, built with Expo for the web.
 - `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
 
@@ -11,6 +12,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 ```
 pnpm dev                                     # website, app and a seeded backend; sign-in code is 123456
 pnpm verify                                  # types, simulation and app journeys in under a minute
+pnpm --filter @glidr/ios journeys            # the iPhone app in the simulator, about six minutes
 pnpm ship                                    # verify, rehearse on staging, push main, update production, publish glidr.surf
 SEED=42 pnpm --filter @glidr/data sim        # replay one failure exactly
 SEEDS=1000 pnpm --filter @glidr/data sim     # hunt wider
@@ -18,7 +20,7 @@ SEEDS=1000 pnpm --filter @glidr/data sim     # hunt wider
 
 There are no pull requests and no CI. Work in your own worktree, commit, then `pnpm ship`. Every step is safe to repeat, so if it stops, fix the cause and run it again. No Docker, accounts or secrets are needed until you ship; shipping needs `supabase login`.
 
-App releases: from `apps/mobile`, `eas build --platform ios --profile preview` makes a simulator build on staging, and `--profile production` a TestFlight build on real opinions.
+App releases: `pnpm ship` first, because the app may need the new migration. Then `pnpm --filter @glidr/ios journeys` and `pnpm --filter @glidr/ios release`, which builds on EAS and hands the result to TestFlight. EAS holds the signing certificates and counts the build number. Debug builds use staging, release builds use production; to use another backend, launch a debug build with `-GlidrBackend <url> -GlidrKey <key>`.
 
 ## Simulation
 
@@ -44,16 +46,24 @@ App releases: from `apps/mobile`, `eas build --platform ios --profile preview` m
 
 - `seed.sql` truncates every table. Production holds real opinions: never seed it.
 - Older app builds still write to `user_identities` when someone signs up. Keep the table until those builds have expired.
-- Import the catalogue (`pnpm --filter @glidr/data catalogue`) into production only once testers have a build newer than 1.0.0 (5), which breaks on that many boards.
 - When deleting an account, remove photo files before the login. Afterwards nobody has permission to.
 - Rating a board again edits your existing opinion. If that lookup fails, never open a blank form: posting it would wipe the old one. A guest's draft is merged into what they said before.
 - Expo caches the backend address in builds. `ship.sh` builds with `--clear` for that reason.
 - In a journey, wait on what the screen shows. Polling the database starves the event loop and stalls uploads.
 
+## iPhone app
+
+- New files in `Glidr/` join the target by themselves.
+- `API/Backend.swift` owns the session and every request. `API/Glidr.swift` has one function per thing a surfer can do.
+- Use what iOS already has: `NavigationStack`, `TabView`, `.searchable`, sheets, `PhotosPicker`, `ShareLink`, SF Symbols.
+- Swift leaves `nil` out of JSON, and the database refuses a call with a missing argument. Mark those `@SentAsNull`.
+- The simulator can't run Apple's cutout model. Check photos on a real iPhone.
+
 ## Design
 
 Two things carry it: board photos cut out and stood on a rack, and one loud poster per page in red, blue or yellow. Everything else is calm paper with thin lines.
 
+- The highlighted tab is always the page you're on. Never colour an action as if it were selected.
 - `src/theme.ts` holds colours and fonts. Bebas Neue for names and numbers, DM Sans for everything you read. Nothing below 14px except the bar and chart labels.
 - `useLayout()` says whether there is room for the laptop layout and how much space the bar needs. Never hardcode insets.
 - Every tap target is at least 44pt. No emoji: icons come from Phosphor and live in `src/ui/Icon.tsx`.

@@ -7,7 +7,7 @@ import { asDims, describe, feet, parseDims } from '../lib/dims';
 import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft';
 import { pickPhoto } from '../lib/pickPhoto';
 import { supabase } from '../lib/supabase';
-import { FINS, QUIPS, RIDE, ROLES, sentence, VIBE_TAGS, VIBES, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
+import { FINS, QUIPS, RIDE, ROLES, sentence, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
 import { colors, fonts, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -181,11 +181,6 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
             <T weight="medium">Add a photo</T>
           </Pressable>
         )}
-      </Ask>
-
-      <Ask title="What is it, really?">
-        <Picks options={VIBE_TAGS} picked={draft.vibe ? [draft.vibe] : []} onPick={(vibe) => change({ vibe: draft.vibe === vibe ? undefined : vibe })} />
-        {draft.vibe && <Small style={{ marginTop: 12 }}>{VIBES[draft.vibe]}</Small>}
       </Ask>
 
       <Ask>

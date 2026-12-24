@@ -1,6 +1,6 @@
 import {
   getOpinions, removePhoto, savePhoto, submitOpinion,
-  type FinSetup, type Ink, type Opinion, type Photo, type QuiverRole, type VibeTag, type WaveQuality, type WaveSize,
+  type FinSetup, type Ink, type Opinion, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
 } from '@glidr/data';
 import type { Rating } from '../ui/Stars';
 import { feet, inches, parseDims } from './dims';
@@ -14,7 +14,6 @@ export interface Draft {
   buyAgain?: boolean;
   text: string;
   photo: DraftPhoto;
-  vibe?: VibeTag;
   ride: Record<string, number>;
   waveSizes: WaveSize[];
   waveQualities: WaveQuality[];
@@ -32,7 +31,6 @@ export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags
     buyAgain: buy_again === undefined ? undefined : buy_again === 1,
     text: text ?? '',
     photo: photo ? { kind: 'saved', photo } : { kind: 'none' },
-    vibe: tags.vibe_tag?.[0] as VibeTag | undefined,
     ride,
     waveSizes: (tags.wave_size ?? []) as WaveSize[],
     waveQualities: (tags.wave_quality ?? []) as WaveQuality[],
@@ -58,7 +56,6 @@ export async function postDraft(boardId: string, draft: Draft, { keepRest = fals
       ...draft.ride,
     },
     tags: {
-      vibe_tag: draft.vibe ? [draft.vibe] : [],
       wave_size: draft.waveSizes,
       wave_quality: draft.waveQualities,
       fin_setup: draft.fins,

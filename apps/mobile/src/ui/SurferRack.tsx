@@ -9,11 +9,12 @@ import { describeSize } from '../lib/surfer';
 import { useTitle } from '../lib/useTitle';
 import { plural } from '../lib/words';
 import { useSheet } from '../sheet/SheetContext';
+import { Badges } from './Badges';
 import { Button, IconButton } from './Button';
 import { OpinionCard } from './OpinionCard';
 import { Foot, Top, Trouble } from './Page';
 import { Rack } from './Rack';
-import { Display, Small, T } from './T';
+import { Display, T } from './T';
 import { useLayout } from './useLayout';
 
 export function SurferRack({ surferId }: { surferId: string }) {
@@ -28,8 +29,6 @@ export function SurferRack({ surferId }: { surferId: string }) {
   if (!loaded.data) return <Trouble state={null} missing />;
 
   const { surfer, magic, badges, rack, isFollowed } = loaded.data;
-  const next = badges.find(({ earned }) => !earned);
-  const earned = badges.filter((badge) => badge.earned).map(({ name }) => name).join(', ');
   const nameSize = Math.min(wide ? 104 : 64, Math.floor(Math.min(width - 40, 900) / (surfer.username.length * 0.43)));
 
   const tell = async () => { if ((await share(`/surfer/${surferId}`, `${surfer.username} on Glidr`)) === 'copied') say('Link copied'); };
@@ -57,7 +56,7 @@ export function SurferRack({ surferId }: { surferId: string }) {
         </>
       )}
       head={(
-        <View style={{ paddingBottom: 36 }}>
+        <View style={{ paddingBottom: 12 }}>
           <Top
             end={isMe && (
               <View style={{ flexDirection: 'row' }}>
@@ -68,12 +67,10 @@ export function SurferRack({ surferId }: { surferId: string }) {
           />
           <Display size={nameSize} role="heading" style={{ marginTop: 16 }}>{surfer.username}</Display>
           <T style={{ marginTop: 10 }}>{[plural(rack.length, 'board'), `${magic} magic`, describeSize(surfer)].filter(Boolean).join(' · ')}</T>
-          <Small style={{ marginTop: 4 }}>
-            {[earned, isMe && next && `Next: ${next.name}. ${next.howToEarn}`].filter(Boolean).join('. ')}
-          </Small>
           {!isMe && (
             <Button testID="follow" small look={isFollowed ? 'quiet' : 'solid'} style={{ alignSelf: 'flex-start', marginTop: 16 }} label={isFollowed ? 'Following' : 'Follow'} onPress={toggleFollow} />
           )}
+          <Badges badges={isMe ? badges : badges.filter(({ count, target }) => count >= target)} />
         </View>
       )}
     />

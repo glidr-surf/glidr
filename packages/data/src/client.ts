@@ -58,11 +58,6 @@ export class Client {
     return this.rest(table, filters);
   }
 
-  async insert<Row>(table: string, row: object, select: string): Promise<Row> {
-    const [created] = await this.rest<Row[]>(table, { select }, 'POST', row, 'return=representation');
-    return created;
-  }
-
   async upsert(table: string, row: object, options: { onConflict: string; ignoreDuplicates?: boolean }): Promise<void> {
     const resolution = options.ignoreDuplicates ? 'ignore-duplicates' : 'merge-duplicates';
     await this.rest(table, { on_conflict: options.onConflict }, 'POST', row, `return=minimal,resolution=${resolution}`);
@@ -220,8 +215,4 @@ export class Client {
     try { failure = JSON.parse(text); } catch { failure = { message: text }; }
     throw new RequestError(response.status, String(failure.error_code ?? failure.code ?? ''), failure.message ?? failure.msg ?? `Request failed: ${response.status}`);
   }
-}
-
-export function sameNameAnyCase(name: string): string {
-  return `^${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}$`;
 }

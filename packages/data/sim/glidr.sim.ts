@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
-  deleteAccount, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getOpinions, getShapers, getSurferPage, join,
-  removePhoto, savePhoto, submitBoard, submitOpinion, submitShaper, unfollow, updateSurfer, voteOnOpinion,
+  addBoard, deleteAccount, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getOpinions, getShapers, getSurferPage, join,
+  removePhoto, savePhoto, submitOpinion, unfollow, updateSurfer, voteOnOpinion,
   type BoardType, type Client,
 } from '../src/index.ts';
 import { describeReading, EMPTY, forgetPhotos, forgetSurfer, ranksInOrder, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
@@ -30,7 +30,6 @@ it.each(SEEDS)('seed %i', async (seed) => {
   const random = randomFrom(seed);
   const people: Record<string, { id: string; client: Client } | undefined> = {};
   const boardIds: Record<string, string> = {};
-  const shaperIds: Record<string, string> = {};
   const history: string[] = [];
   let model = EMPTY;
 
@@ -111,12 +110,15 @@ it.each(SEEDS)('seed %i', async (seed) => {
 
     const steps: (() => Step)[] = [
       () => {
-        const name = recase(pick(['Lost', 'Pyzel', 'Christenson']));
+        const shaper = recase(pick(['Lost', 'Pyzel', 'Christenson']));
+        const shaperKey = shaper.toLowerCase();
+        const name = `${shaper} ${recase(pick(['Fish', 'Log']))}`;
         const key = name.toLowerCase();
+        const type = pick<BoardType>(['FISH', 'LOG']);
         return {
-          name: `${slot} adds shaper ${name}`,
-          run: async () => { shaperIds[key] = await submitShaper(me.client, { name }); },
-          apply: (m) => (m.shapers[key] ??= { name }, m),
+          name: `${slot} adds board ${name} by ${shaper}`,
+          run: async () => { boardIds[key] = await addBoard(me.client, { name: ` ${name}`, shaper: `${shaper} `, type }); },
+          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [] }, m),
         };
       },
       () => {
@@ -131,18 +133,6 @@ it.each(SEEDS)('seed %i', async (seed) => {
       },
     ];
 
-    if (Object.keys(model.shapers).length) steps.push(() => {
-      const shaper = pick(Object.keys(model.shapers));
-      const name = `${shaper} ${recase(pick(['Fish', 'Log']))}`;
-      const key = name.toLowerCase();
-      const type = pick<BoardType>(['FISH', 'LOG']);
-      return {
-        name: `${slot} adds board ${name}`,
-        run: async () => { boardIds[key] = await submitBoard(me.client, { name, shaperId: shaperIds[shaper], type }); },
-        apply: (m) => (m.boards[key] ??= { name, shaper, type, photos: [] }, m),
-      };
-    });
-
     if (boards.length) {
       const rate = (): Step => {
         const board = pick(boards);
@@ -150,7 +140,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const speed = pick([undefined, 5, 6, 6, 7, 11]);
         const scores: Record<string, number> = { overall_rating: rating, buy_again: pick([0, 1]), ...(speed && { speed }) };
         const keepRest = random() < 0.3;
-        const tags = pick<Record<string, string[]>>([{}, { fin_setup: ['TWIN'] }, { vibe_tag: ['KOOK CANNON'] }]);
+        const tags = pick<Record<string, string[]>>([{}, { fin_setup: ['TWIN'] }, { quiver_role: ['DAILY DRIVER'] }]);
         const text = pick([undefined, 'Paddles like a log.', `Magic. "It's" 100% \\ mine`]);
         return {
           name: `${slot} rates ${board} ${rating}/5, speed ${speed}${keepRest ? ', keeping the rest' : ''}`,

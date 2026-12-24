@@ -22,7 +22,7 @@ const post = () =>
     boardId: FLAT_TRACKER,
     text: 'Original words.',
     scores: { overall_rating: 2, buy_again: 0, speed: 7 },
-    tags: { vibe_tag: ['HIPSTER SLED'], board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], fin_setup: ['TWIN'] },
+    tags: { board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], fin_setup: ['TWIN'] },
   });
 
 describe('a member', () => {
@@ -30,7 +30,6 @@ describe('a member', () => {
     const { user } = renderApp(`/board/${FLAT_TRACKER}`);
     await user.press(await screen.findByTestId('star-4'));
     await user.press(await screen.findByTestId('buy-yes'));
-    await user.press(screen.getByTestId('pick-HIPSTER SLED'));
     await user.press(screen.getByTestId('more-ride'));
     await user.press(screen.getByTestId('Speed-7'));
     await user.press(screen.getByTestId('more-waves'));
@@ -47,7 +46,7 @@ describe('a member', () => {
     expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({
       scores: { overall_rating: 4, buy_again: 1, speed: 7 },
       tags: {
-        vibe_tag: ['HIPSTER SLED'], wave_size: ['HEAD HIGH'], wave_quality: ['FUN ONES'], fin_setup: ['TWIN'], quiver_role: ['DAILY DRIVER'],
+        wave_size: ['HEAD HIGH'], wave_quality: ['FUN ONES'], fin_setup: ['TWIN'], quiver_role: ['DAILY DRIVER'],
         board_length: [`6'4½"`], board_width: [`20 1/4"`], board_thickness: [`2 5/8"`], board_volume: ['33.8L'],
       },
     });
@@ -73,6 +72,11 @@ describe('a member', () => {
     await user.type(await screen.findByTestId('find-board'), name);
     await user.press(await screen.findByTestId('add-board'));
     await user.type(await screen.findByTestId('new-shaper'), 'Christenson');
+    await user.clear(screen.getByTestId('new-model'));
+    await user.type(screen.getByTestId('new-model'), 'tracker');
+    expect(await screen.findByTestId(`pick-${FLAT_TRACKER}`)).toBeTruthy();
+    await user.clear(screen.getByTestId('new-model'));
+    await user.type(screen.getByTestId('new-model'), name);
     await user.press(screen.getByTestId('pick-GUN'));
     await user.press(screen.getByTestId('add-it'));
 

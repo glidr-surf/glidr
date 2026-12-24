@@ -12,6 +12,8 @@ importers:
 
   .: {}
 
+  apps/ios: {}
+
   apps/mobile:
     dependencies:
       '@expo/metro-runtime':

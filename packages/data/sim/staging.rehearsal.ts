@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import {
-  Client, deleteAccount, deleteOpinion, getBoardPage, getBoards, getComparison, getOpinions, getShaper, getSurferPage, join,
-  savePhoto, submitBoard, submitOpinion, submitShaper, updateSurfer, voteOnOpinion,
+  addBoard, Client, deleteAccount, deleteOpinion, getBoardPage, getBoards, getComparison, getOpinions, getShaper, getSurferPage, join,
+  savePhoto, submitOpinion, updateSurfer, voteOnOpinion,
 } from '../src/index.ts';
 
 const { STAGING_URL, STAGING_KEY, STAGING_SERVICE_KEY } = process.env as Record<string, string>;
@@ -37,8 +37,7 @@ it('a surfer signs up, posts, meets a forger, and leaves without a trace', async
     const [board, rival] = await getBoards(surfer.client, { limit: 2 });
     expect((await getBoards(surfer.client, { search: `${board.shaper} ${board.name}` })).map(({ id }) => id)).toContain(board.id);
     expect((await getShaper(surfer.client, board.shaperId))?.name).toBe(board.shaper);
-    expect(await submitShaper(surfer.client, { name: board.shaper.toUpperCase() })).toBe(board.shaperId);
-    expect(await submitBoard(surfer.client, { ...board, name: board.name.toLowerCase() })).toBe(board.id);
+    expect(await addBoard(surfer.client, { name: ` ${board.name.toLowerCase()}`, shaper: board.shaper.toUpperCase(), type: board.type })).toBe(board.id);
 
     await expect(submitOpinion(surfer.client, { boardId: board.id, scores: { overall_rating: 9 }, tags: {} })).rejects.toBeTruthy();
     const opinionId = await submitOpinion(surfer.client, { boardId: board.id, text: '100% "magic"', scores: { overall_rating: 5, buy_again: 1 }, tags: { fin_setup: ['2+1'] } });

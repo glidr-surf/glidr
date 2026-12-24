@@ -1,0 +1,9 @@
+{
+  "cli": { "version": ">= 12.0.0", "appVersionSource": "remote" },
+  "build": {
+    "production": { "autoIncrement": true, "config": "testflight.yml", "ios": { "image": "latest" } }
+  },
+  "submit": {
+    "production": { "ios": { "ascAppId": "6780462169" } }
+  }
+}

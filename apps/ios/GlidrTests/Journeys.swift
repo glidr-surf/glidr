@@ -1,0 +1,194 @@
+import XCTest
+
+@MainActor
+final class Journeys: XCTestCase {
+  private static let backend = "http://127.0.0.1:54321"
+  private static let key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImV4cCI6NDEwMjQ0NDgwMH0.f94_6WVcGNDRIGLY5SP1DbnPsThGrUe7VBQPvcKDM8A"
+  private let hypto = "20000000-0000-0000-0000-000000000001"
+  private let ghost = "20000000-0000-0000-0000-000000000008"
+  private let hyptoOpinion = "30000000-0000-0000-0000-000000000001"
+  private let app = XCUIApplication()
+
+  override func setUp() async throws {
+    continueAfterFailure = false
+    app.launchArguments = ["-GlidrBackend", Self.backend, "-GlidrKey", Self.key, "-GlidrSignedOut", "YES"]
+    app.launch()
+  }
+
+  func testGuestRatesFirstAndSignsInLast() {
+    openHypto()
+    tap("star-4")
+    write("Goes in everything.", into: "opinion-text")
+    tap("post")
+    signIn()
+    let name = "Swift\(Int(Date.now.timeIntervalSince1970) % 100_000)"
+    replace("my-name", with: name)
+    tap("done")
+    app.tabBars.buttons["Your rack"].tap()
+    see(name.uppercased())
+    see("Goes in everything.")
+    tap("badge-Wannabe Corelord")
+    see("1 of 10 so far.")
+  }
+
+  func testMemberChangesTheirMind() {
+    signInFromRack()
+    openHypto()
+    tap("star-2")
+    tap("buy-yes")
+    tap("more-How it rides")
+    tap("Speed-7")
+    tap("more-Your size of it")
+    write("5'10 x 20 1/4 x 2 5/8, 33.8 L", into: "dims")
+    tap("post")
+    tap("done")
+
+    see("You gave it 2 stars")
+    see("5'10\", 33.8L")
+    find("my-opinion").tap()
+    app.buttons["Edit"].firstMatch.tap()
+    see("Meh.")
+    app.buttons.matching(identifier: "star-5").allElementsBoundByIndex.last!.tap()
+    tap("post")
+    see("You gave it 5 stars")
+    see("5'10\", 33.8L")
+
+    find("my-opinion").tap()
+    app.buttons["Delete"].firstMatch.tap()
+    app.buttons["Delete it"].firstMatch.tap()
+    see("Ridden it? Tap a star.")
+  }
+
+  func testVoteCountsAfterSigningIn() {
+    openHypto()
+    tap("up-\(hyptoOpinion)")
+    signIn()
+    waitUntilSelected("up-\(hyptoOpinion)", true)
+    app.terminate()
+    app.launchArguments.removeLast(2)
+    app.launch()
+    openHypto()
+    waitUntilSelected("up-\(hyptoOpinion)", true)
+    tap("up-\(hyptoOpinion)")
+    waitUntilSelected("up-\(hyptoOpinion)", false)
+  }
+
+  func testAddsAMissingBoard() {
+    signInFromRack()
+    let name = "Test Board \(Int(Date.now.timeIntervalSince1970))"
+    app.tabBars.buttons["Rate"].tap()
+    let search = app.searchFields.allElementsBoundByIndex.last!
+    XCTAssertTrue(search.waitForExistence(timeout: 10))
+    search.tap()
+    search.typeText(name)
+    tap("add-board")
+    write("Christenson", into: "new-shaper")
+    tap("pick-GUN")
+    tap("add-it")
+    tap("star-5")
+    tap("post")
+    see("Noted.")
+    tap("done")
+  }
+
+  func testFindsTheBoardWhileAddingIt() {
+    app.tabBars.buttons["Rate"].tap()
+    tap("add-board")
+    write("krypt", into: "new-model")
+    tap("match-\(hypto)")
+    see("Tap a star.")
+  }
+
+  func testComparesByTyping() {
+    let search = app.searchFields.firstMatch
+    XCTAssertTrue(search.waitForExistence(timeout: 10))
+    search.tap()
+    search.typeText("ghost vs hypto")
+    let row = app.buttons.containing(NSPredicate(format: "label BEGINSWITH[c] 'Compare Ghost'")).firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    row.tap()
+    XCTAssertTrue(find("verdict").label.contains("GHOST IS FASTER"))
+  }
+
+  func testFollowsThenDeletesTheAccount() {
+    signInFromRack()
+    openHypto()
+    app.buttons["SaltyDawg"].firstMatch.tapWhenVisible(in: app)
+    tap("follow")
+    XCTAssertTrue(app.buttons["Following"].waitForExistence(timeout: 10))
+    app.tabBars.buttons["Your rack"].tap()
+    tap("settings")
+    tap("delete-account")
+    app.buttons["Delete it all"].firstMatch.tap()
+    XCTAssertTrue(find("sign-in").waitForExistence(timeout: 10))
+  }
+
+  private func openHypto() {
+    app.tabBars.buttons["Boards"].tap()
+    tap("board-\(hypto)")
+    XCTAssertTrue(app.buttons["compare"].waitForExistence(timeout: 10))
+  }
+
+  private func signInFromRack() {
+    app.tabBars.buttons["Your rack"].tap()
+    tap("sign-in")
+    signIn()
+    XCTAssertTrue(find("settings").waitForExistence(timeout: 10))
+  }
+
+  private func signIn() {
+    write("ios-\(UUID().uuidString.prefix(8))@example.com", into: "email", confirm: false)
+    tap("send-code")
+    let code = find("code")
+    XCTAssertTrue(code.waitForExistence(timeout: 10))
+    app.typeText("123456")
+  }
+
+  private func waitUntilSelected(_ id: String, _ isSelected: Bool) {
+    let state = expectation(for: NSPredicate(format: "exists == YES AND isSelected == %@", NSNumber(value: isSelected)), evaluatedWith: find(id))
+    wait(for: [state], timeout: 15)
+  }
+
+  private func find(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+  private func tap(_ id: String) {
+    let element = find(id)
+    XCTAssertTrue(element.waitForExistence(timeout: 15), "\(id) never appeared")
+    element.tapWhenVisible(in: app)
+  }
+
+  private func write(_ text: String, into id: String, confirm: Bool = true) {
+    let field = find(id)
+    XCTAssertTrue(field.waitForExistence(timeout: 15), "\(id) never appeared")
+    if confirm { field.tapWhenVisible(in: app) }
+    (confirm ? field : app).typeText(text)
+  }
+
+  private func replace(_ id: String, with text: String) {
+    let field = find(id)
+    XCTAssertTrue(field.waitForExistence(timeout: 15), "\(id) never appeared")
+    field.tap()
+    let old = (field.value as? String) ?? ""
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
+  }
+
+  private func see(_ text: String) {
+    let match = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+    XCTAssertTrue(match.waitForExistence(timeout: 15), "Never saw “\(text)”")
+  }
+}
+
+private extension XCUIElement {
+  @MainActor
+  func tapWhenVisible(in app: XCUIApplication) {
+    for _ in 0..<8 where !isClear(in: app) { app.swipeUp(velocity: .slow) }
+    tap()
+  }
+
+  @MainActor
+  private func isClear(in app: XCUIApplication) -> Bool {
+    guard exists, isHittable else { return false }
+    let bar = app.tabBars.firstMatch
+    return !(bar.exists && bar.isHittable) || frame.maxY < bar.frame.minY || bar.frame.contains(frame)
+  }
+}

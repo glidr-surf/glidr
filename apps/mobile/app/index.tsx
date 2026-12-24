@@ -62,7 +62,7 @@ export default function Home() {
               <T size={wide ? 20 : 17} style={styles.lead}>What boards actually ride like, from the people riding them.</T>
             </View>
           )}
-          <SearchField testID="search" value={search} onChangeText={setSearch} />
+          <SearchField testID="search" value={search} onChangeText={(text) => { if (!typed) setType(undefined); setSearch(text); }} />
         </View>
         {isGuest && wide && <Quote />}
       </View>

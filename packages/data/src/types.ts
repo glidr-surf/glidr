@@ -1,12 +1,5 @@
 export type BoardType = 'FISH' | 'LOG' | 'MID' | 'SHORT' | 'ALT' | 'GUN';
 
-export type VibeTag =
-  | 'KOOK CANNON'
-  | 'HIPSTER SLED'
-  | 'CORE LORD STICK'
-  | "SOUL SURFER'S ENLIGHTENMENT"
-  | 'THE MIDLIFE GLIDE';
-
 export type WaveSize =
   | 'ANKLE BITERS'
   | 'WAIST-CHEST'
@@ -57,7 +50,6 @@ export interface Board {
   rating: number;
   opinionCount: number;
   buyAgainPercent: number;
-  topVibeTag?: VibeTag;
   verdict?: string;
 }
 
@@ -90,7 +82,6 @@ export interface BoardFacts {
   fins: FinSetup[];
   roles: QuiverRole[];
   conditions: WaveQuality[];
-  vibes: VibeTag[];
 }
 
 export interface BoardPage {
@@ -138,24 +129,16 @@ export interface Shaper {
   boardCount: number;
   avgRating: number;
   opinionCount: number;
-  topVibeTag?: VibeTag;
 }
-
-export type BadgeId =
-  | 'kooks-getting-started'
-  | 'wannabe-corelord'
-  | 'wordsmith'
-  | 'serial-enabler';
 
 export interface Badge {
-  id: BadgeId;
+  id: 'started' | 'corelord' | 'wordsmith' | 'enabler';
   name: string;
-  description: string;
-  howToEarn: string;
-  earned: boolean;
-  progress?: number;
-  target?: number;
+  how: string;
+  count: number;
+  target: number;
 }
+
 export interface SubmitOpinionInput {
   boardId: string;
   text?: string;
@@ -164,18 +147,3 @@ export interface SubmitOpinionInput {
   keepRest?: boolean;
 }
 
-export interface SubmitBoardInput {
-  name: string;
-  shaperId: string;
-  type: BoardType;
-  length?: number;
-  width?: number;
-  thickness?: number;
-  volume?: number;
-}
-
-export interface SubmitShaperInput {
-  name: string;
-  location?: string;
-  bio?: string;
-}

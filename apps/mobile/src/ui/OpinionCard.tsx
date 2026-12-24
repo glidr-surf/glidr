@@ -20,7 +20,6 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
   const { tags, scores, isMine } = opinion;
   const size = describeSize(opinion);
   const details = [
-    tags.vibe_tag && `Calls it a ${sentence(tags.vibe_tag[0]).replace(/^The /, '').toLowerCase()}`,
     [tags.board_length?.[0], tags.board_volume?.[0]].filter(Boolean).join(', '),
     ...[tags.wave_size, tags.fin_setup, tags.quiver_role].flatMap((tag) => tag ?? []).map(sentence),
   ].filter(Boolean).join(' · ');

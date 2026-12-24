@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { getShapers, submitBoard, submitShaper, type BoardType, type Shaper } from '@glidr/data';
+import { addBoard, getShapers, type BoardType, type Shaper } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { refreshScreens } from '../lib/load';
 import { supabase } from '../lib/supabase';
+import { useBoards } from '../lib/useBoards';
 import { BOARD_TYPES } from '../lib/words';
 import { colors } from '../theme';
 import { Button } from '../ui/Button';
 import { Pic } from '../ui/Pic';
 import { Picks } from '../ui/Picks';
-import { Small } from '../ui/T';
+import { Small, T } from '../ui/T';
+import { BoardRow } from './BoardRow';
 import { Ask, Field, Frame } from './Frame';
 import { useSheet } from './SheetContext';
 
 const SUGGESTIONS = 3;
+const ENOUGH_TO_SEARCH = 2;
 
 export function AddBoard({ name: typed }: { name: string }) {
   const { user } = useAuth();
@@ -26,13 +29,14 @@ export function AddBoard({ name: typed }: { name: string }) {
 
   useEffect(() => { getShapers(supabase).then(setShapers, () => undefined); }, []);
 
+  const search = useBoards({ search: `${name} ${maker}`.trim() });
+  const matches = name.trim().length < ENOUGH_TO_SEARCH ? [] : search.boards.slice(0, SUGGESTIONS);
   const wanted = maker.trim().toLowerCase();
   const known = shapers.find((shaper) => shaper.name.toLowerCase() === wanted);
   const suggestions = wanted && !known ? shapers.filter((shaper) => shaper.name.toLowerCase().includes(wanted)).slice(0, SUGGESTIONS) : [];
 
   const add = async () => {
-    const shaperId = known?.id ?? (await submitShaper(supabase, { name: maker.trim() }));
-    const boardId = await submitBoard(supabase, { name: name.trim(), shaperId, type: type! });
+    const boardId = await addBoard(supabase, { name, shaper: maker, type: type! });
     refreshScreens();
     open({ step: 'rate', boardId });
   };
@@ -60,6 +64,12 @@ export function AddBoard({ name: typed }: { name: string }) {
         <Pic board={{ type: type ?? 'SHORT' }} height={168} />
       </View>
       {suggestions.length > 0 && <Picks options={suggestions.map((shaper) => shaper.name)} picked={[]} onPick={setMaker} label={(shaper) => shaper} />}
+      {matches.length > 0 && (
+        <View style={{ marginTop: 24 }}>
+          <T weight="bold" style={{ marginBottom: 12 }}>Is it one of these?</T>
+          {matches.map((board) => <BoardRow key={board.id} board={board} onPress={() => open({ step: 'rate', boardId: board.id })} />)}
+        </View>
+      )}
       <View style={{ height: 18 }} />
       <Ask first title="What kind?"><Picks options={BOARD_TYPES} picked={type ? [type] : []} onPick={setType} /></Ask>
     </Frame>

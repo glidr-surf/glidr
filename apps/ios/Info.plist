@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+  <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+  <key>GlidrBackend</key><string>https://$(BACKEND_HOST)</string>
+  <key>GlidrKey</key><string>$(BACKEND_KEY)</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <key>UIAppFonts</key>
+  <array>
+    <string>BebasNeue_400Regular.ttf</string>
+    <string>DMSans_400Regular.ttf</string>
+    <string>DMSans_500Medium.ttf</string>
+    <string>DMSans_700Bold.ttf</string>
+  </array>
+  <key>UILaunchScreen</key>
+  <dict><key>UIColorName</key><string>Launch</string></dict>
+  <key>NSAppTransportSecurity</key>
+  <dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict>
+</plist>

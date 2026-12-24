@@ -139,7 +139,6 @@ function Facts({ board, facts, opinions }: Page) {
     ['Fins', listed(facts.fins)],
     ['Mostly a', listed(facts.roles)],
     ['Conditions', listed(facts.conditions)],
-    ['They call it a', listed(facts.vibes)],
   ].filter(([, value]) => value);
   const verdict = yes === asked ? (yes === 2 ? 'Both' : `All ${yes}`) : yes === 0 ? 'None' : `${yes} of ${asked}`;
 
