@@ -99,6 +99,15 @@ final class Journeys: XCTestCase {
     see("Tap a star.")
   }
 
+  func testPlaysAReview() {
+    openHypto()
+    let review = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play the Noel Salas review'")).firstMatch
+    XCTAssertTrue(review.waitForExistence(timeout: 10))
+    review.tapWhenVisible(in: app)
+    XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+    XCTAssertFalse(review.exists)
+  }
+
   func testComparesByTyping() {
     let search = app.searchFields.firstMatch
     XCTAssertTrue(search.waitForExistence(timeout: 10))

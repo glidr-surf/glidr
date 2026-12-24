@@ -84,10 +84,18 @@ export interface BoardFacts {
   conditions: WaveQuality[];
 }
 
+export interface Video {
+  youtube: string;
+  critic: string;
+  about: string;
+  minutes: number;
+}
+
 export interface BoardPage {
   board: Board;
   facts: BoardFacts;
   opinions: Opinion[];
+  videos: Video[];
 }
 
 export interface ComparedBoard {

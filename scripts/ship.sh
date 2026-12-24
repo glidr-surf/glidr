@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 
 STAGING=rkndwincilhkdryqanyr
 PRODUCTION=htnmwqaedizexicqvnos
+STAGING_KEY=sb_publishable_Qc-WN8rCvyH3ITThfDOMtA_iLd675sV
+PRODUCTION_KEY="$(sed -n 's/^EXPO_PUBLIC_SUPABASE_ANON_KEY=//p' apps/mobile/.env.production)"
 SUPABASE=(--workdir packages/data)
 
 step() { printf '\n== %s\n' "$1"; }
@@ -37,7 +39,7 @@ for migration in $(pending "$PRODUCTION"); do
   fi
 done
 supabase db push "${SUPABASE[@]}" --remote="$STAGING" --yes >/dev/null
-STAGING_URL="https://$STAGING.supabase.co" STAGING_KEY="$(jq -er .build.preview.env.EXPO_PUBLIC_SUPABASE_ANON_KEY apps/mobile/eas.json)" STAGING_SERVICE_KEY="$(service_key "$STAGING")" \
+STAGING_URL="https://$STAGING.supabase.co" STAGING_KEY="$STAGING_KEY" STAGING_SERVICE_KEY="$(service_key "$STAGING")" \
   pnpm --filter @glidr/data rehearse
 
 step "Pushing to main"
@@ -51,7 +53,7 @@ site="$work/site"
 pnpm --filter @glidr/mobile build --clear --output-dir "$site" >/dev/null
 bundle="$(cd "$site" && ls _expo/static/js/web/entry-*.js)"
 grep -q "$PRODUCTION.supabase.co" "$site/$bundle" || stop "the website was built against the wrong backend"
-node scripts/pages.mts "$site" "https://$PRODUCTION.supabase.co" "$(jq -er .build.production.env.EXPO_PUBLIC_SUPABASE_ANON_KEY apps/mobile/eas.json)"
+node scripts/pages.mts "$site" "https://$PRODUCTION.supabase.co" "$PRODUCTION_KEY"
 touch "$site/.nojekyll"
 git -C "$site" init --quiet --initial-branch site
 git -C "$site" add --all --force

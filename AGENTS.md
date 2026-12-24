@@ -5,7 +5,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 - `apps/iphone`: the iPhone app, plain SwiftUI with no dependencies.
 - `apps/mobile`: glidr.surf, built with Expo for the web.
 - `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
-- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched.
+- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched. `pnpm --filter @glidr/data videos` does the same for the YouTube reviews in `videos.json`: only exact models, and only videos that may play on other sites.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
 
 ## Work
@@ -70,7 +70,7 @@ Two things carry it: board photos cut out and stood on a rack, and one loud post
 - Every tap target is at least 44pt. No emoji: icons come from Phosphor and live in `src/ui/Icon.tsx`.
 - Rating, comparing, signing in and settings are steps of one sheet (`src/sheet`). Ask for the sign-in last, then carry on with what the surfer tapped: use `asMember`.
 - A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
-- `src/lib/cutout` lifts the board out of a photo: Apple's Vision on iPhone (`modules/board-cutout`), U²-Net in the browser (`cutout.web.ts`). Keep their shape checks the same.
+- Both apps lift the board out of a photo: Apple's Vision on iPhone (`API/Cutout.swift`), U²-Net in the browser (`src/lib/cutout.ts`). Keep their shape checks the same.
 - After a write call `refreshScreens()`, and every open screen reloads.
 - Pages come from the database in one request: `board_page`, `compare_page`, `surfer_page`, `find_boards`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
 - Check both a phone and a laptop width before shipping.

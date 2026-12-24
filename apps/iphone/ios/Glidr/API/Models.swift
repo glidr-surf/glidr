@@ -67,10 +67,19 @@ struct BoardFacts: Decodable, Hashable, Sendable {
   let lengths, fins, roles, conditions: [String]
 }
 
+struct Video: Decodable, Hashable, Identifiable, Sendable {
+  let youtube, critic, about: String
+  let minutes: Int
+
+  var id: String { youtube }
+  var thumbnail: URL? { URL(string: "https://i.ytimg.com/vi/\(youtube)/mqdefault.jpg") }
+}
+
 struct BoardPage: Decodable, Sendable {
   let board: Board
   let facts: BoardFacts
   let opinions: [Opinion]
+  let videos: [Video]
 }
 
 struct Comparison: Decodable, Sendable {

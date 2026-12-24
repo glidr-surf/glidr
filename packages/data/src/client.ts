@@ -58,9 +58,9 @@ export class Client {
     return this.rest(table, filters);
   }
 
-  async upsert(table: string, row: object, options: { onConflict: string; ignoreDuplicates?: boolean }): Promise<void> {
+  async upsert(table: string, rows: object, options: { onConflict: string; ignoreDuplicates?: boolean }): Promise<void> {
     const resolution = options.ignoreDuplicates ? 'ignore-duplicates' : 'merge-duplicates';
-    await this.rest(table, { on_conflict: options.onConflict }, 'POST', row, `return=minimal,resolution=${resolution}`);
+    await this.rest(table, { on_conflict: options.onConflict }, 'POST', rows, `return=minimal,resolution=${resolution}`);
   }
 
   async update(table: string, filters: Filters, changes: object): Promise<void> {

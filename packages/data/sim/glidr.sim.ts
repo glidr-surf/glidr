@@ -75,6 +75,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
       const authors = page!.opinions.map(({ userId }) => slotOf(userId));
       expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).sort());
       expect(ranksInOrder(model, reader, board, authors), `${reader} sees ${board} in the wrong order, ${authors}:${story()}`).toBe(true);
+      expect(page!.videos.map(({ youtube }) => youtube), `A board page shows the wrong videos:${story()}`).toEqual([...model.boards[board].videos].sort());
     }
 
     const comparison = await getComparison(world.anon, boardIds[board], boardIds[rival]);
@@ -118,7 +119,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
         return {
           name: `${slot} adds board ${name} by ${shaper}`,
           run: async () => { boardIds[key] = await addBoard(me.client, { name: ` ${name}`, shaper: `${shaper} `, type }); },
-          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [] }, m),
+          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [], videos: [] }, m),
         };
       },
       () => {
@@ -156,7 +157,22 @@ it.each(SEEDS)('seed %i', async (seed) => {
           },
         };
       };
-      steps.push(rate, rate, rate);
+      steps.push(rate, rate, rate, () => {
+        const board = pick(boards);
+        const youtube = `review${history.length}`.padEnd(11, '_');
+        return pick<Step>([
+          {
+            name: `we add video ${youtube} to ${board}`,
+            run: () => world.addVideo(boardIds[board], youtube),
+            apply: (m) => (m.boards[board].videos.push(youtube), m),
+          },
+          {
+            name: `${slot} sneaks video ${youtube} onto ${board}`,
+            run: () => me.client.upsert('board_videos', { board_id: boardIds[board], youtube, critic: slot, about: 'My shop', minutes: 1 }, { onConflict: 'board_id,youtube' }),
+            apply: () => null,
+          },
+        ]);
+      });
     }
 
     if (opinions.length) steps.push(

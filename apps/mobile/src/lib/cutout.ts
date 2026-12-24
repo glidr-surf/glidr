@@ -1,5 +1,6 @@
 import type { Ink } from '@glidr/data';
-import type { Cutout } from './cutout';
+
+export type Cutout = { ok: true; uri: string; ink: Ink } | { ok: false; why: 'edge' | 'shape' | 'none' };
 
 const MODEL_SIZE = 320;
 const MAX_PHOTO = 2000;

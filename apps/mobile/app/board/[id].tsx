@@ -22,6 +22,7 @@ import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
 import { Pic } from '../../src/ui/Pic';
 import { Stars, TapStars } from '../../src/ui/Stars';
 import { Display, Heading, Small, T } from '../../src/ui/T';
+import { Watch } from '../../src/ui/Watch';
 import { useLayout } from '../../src/ui/useLayout';
 
 const REPORT = 'mailto:dominik.harz@gmail.com?subject=';
@@ -125,7 +126,7 @@ function Poster({ board }: { board: Board }) {
   );
 }
 
-function Facts({ board, facts, opinions }: Page) {
+function Facts({ board, facts, opinions, videos }: Page) {
   const { user } = useAuth();
   const { open } = useSheet();
   const [allSizes, setAllSizes] = useState(false);
@@ -179,6 +180,8 @@ function Facts({ board, facts, opinions }: Page) {
         <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="back" size={16} color={colors.mid} /></View>
       </Pressable>
 
+      {opinions.length === 0 && <Watch videos={videos} />}
+
       {rides.length > 0 && (
         <Section title="How it rides">
           {rides.map(({ key, name, low, high }) => (
@@ -221,6 +224,8 @@ function Facts({ board, facts, opinions }: Page) {
           ))}
         </Section>
       )}
+
+      {opinions.length > 0 && <Watch videos={videos} />}
     </>
   );
 }

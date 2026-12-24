@@ -1,7 +1,5 @@
-import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { AuthProvider } from '../src/context/AuthContext';
 import { SheetProvider } from '../src/sheet/SheetProvider';
@@ -15,15 +13,8 @@ const FONTS = {
   DMSans_700Bold: require('../assets/fonts/DMSans_700Bold.ttf'),
 };
 
-void SplashScreen.preventAutoHideAsync();
-
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(FONTS);
-
-  useEffect(() => {
-    if (fontsLoaded) void SplashScreen.hideAsync();
-  }, [fontsLoaded]);
-
   if (!fontsLoaded) return null;
 
   return (

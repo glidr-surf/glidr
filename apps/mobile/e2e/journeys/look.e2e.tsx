@@ -39,6 +39,13 @@ describe('looking around', () => {
     expect(await screen.findByTestId('verdict')).toHaveTextContent('HYPTO KRYPTO is looser.');
   });
 
+  it('plays a review from YouTube', async () => {
+    const { user } = renderApp(`/board/${HYPTO_KRYPTO}`);
+    await user.press(await screen.findByLabelText(/^Play the Noel Salas review/));
+    expect(await screen.findByTestId(/^player-/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Play the Wooly TV review/)).toBeTruthy();
+  });
+
   it("shows a shaper's boards", async () => {
     renderApp(`/shaper/${CHRISTENSON}`);
     expect(await screen.findByText('FLAT TRACKER')).toBeTruthy();

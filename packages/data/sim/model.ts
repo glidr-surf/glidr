@@ -28,7 +28,7 @@ export interface OpinionModel {
 export interface Model {
   surfers: Record<string, { username: string; height?: string; weight?: string }>;
   shapers: Record<string, { name: string }>;
-  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[] }>;
+  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; videos: string[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
 }

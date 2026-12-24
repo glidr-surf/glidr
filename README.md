@@ -22,7 +22,9 @@ pnpm install
 pnpm dev
 ```
 
-Press `w` for the website, or open the app in Expo Go on your phone. Both use a local backend with placeholder boards. Sign in with any email and the code `123456`.
+Press `w` for the website. It uses a local backend with placeholder boards. Sign in with any email and the code `123456`.
+
+The iPhone app is `apps/iphone/ios/Glidr.xcodeproj`. Open it in Xcode 26 or newer and press run; it uses our staging backend.
 
 ## Change it
 

@@ -1,6 +1,6 @@
 import { badgesFor } from '../badges.ts';
 import type { Client } from '../client.ts';
-import type { Board, BoardFacts, BoardPage, ComparedBoard, Comparison, SurferPage } from '../types.ts';
+import type { Board, BoardFacts, BoardPage, ComparedBoard, Comparison, SurferPage, Video } from '../types.ts';
 import { toBoard, type BoardRow } from './boards.ts';
 import { toOpinion, type OpinionRow } from './opinions.ts';
 import { toSurfer, type SurferRow } from './surfers.ts';
@@ -11,11 +11,12 @@ type SideRow = { board: BoardRow; facts: FactsRow; best: OpinionRow | null; my_r
 const toFacts = ({ buy_again, ...facts }: FactsRow): BoardFacts => ({ ...facts, buyAgain: buy_again });
 
 export async function getBoardPage(client: Client, boardId: string): Promise<BoardPage | null> {
-  const page = await client.read<{ board: BoardRow; facts: FactsRow; opinions: OpinionRow[] } | null>('board_page', { p_board_id: boardId });
+  const page = await client.read<{ board: BoardRow; facts: FactsRow; opinions: OpinionRow[]; videos: Video[] } | null>('board_page', { p_board_id: boardId });
   return page && {
     board: toBoard(client, page.board),
     facts: toFacts(page.facts),
     opinions: page.opinions.map((row) => toOpinion(client, row)),
+    videos: page.videos,
   };
 }
 

@@ -17,6 +17,7 @@ export type {
   SurferPage,
   Shaper,
   Badge,
+  Video,
   SubmitOpinionInput,
 } from './types.ts';
 export { Client, RequestError, type Session, type SessionStore } from './client.ts';

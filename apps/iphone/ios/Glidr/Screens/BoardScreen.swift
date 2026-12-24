@@ -124,6 +124,7 @@ private struct Facts: View {
         .font(.copy).frame(minHeight: 60).contentShape(.rect)
       }
       .buttonStyle(.plain).overlay(alignment: .top) { Rule() }.accessibilityIdentifier("compare")
+      if page.opinions.isEmpty && !page.videos.isEmpty { Watch(videos: page.videos) }
       if !facts.rides.isEmpty {
         Section("How it rides") {
           VStack(alignment: .leading, spacing: 0) {
@@ -170,6 +171,7 @@ private struct Facts: View {
         } content: {
           VStack(spacing: 0) { ForEach(page.opinions) { OpinionCard(opinion: $0, board: page.board) } }
         }
+        if !page.videos.isEmpty { Watch(videos: page.videos) }
       }
     }
     .foregroundStyle(Color.ink)

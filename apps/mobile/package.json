@@ -7,7 +7,6 @@
     "dev": "pnpm cutout && expo start",
     "cutout": "cp node_modules/onnxruntime-web/dist/ort.wasm.min.js node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm public/cutout/",
     "build": "pnpm cutout && expo export --platform web",
-    "eas-build-post-install": "cd ../.. && pnpm --filter @glidr/data build",
     "typecheck": "tsc --noEmit",
     "journeys": "jest --runInBand"
   },
@@ -24,7 +23,6 @@
     "expo-image-picker": "~17.0.11",
     "expo-linking": "~8.0.12",
     "expo-router": "~6.0.24",
-    "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "react": "19.1.0",
     "react-dom": "19.1.0",

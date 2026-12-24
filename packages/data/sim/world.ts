@@ -44,6 +44,10 @@ export class World {
     return { id, client };
   }
 
+  addVideo(boardId: string, youtube: string): Promise<void> {
+    return this.admin.upsert('board_videos', { board_id: boardId, youtube, critic: 'Noel Salas', about: 'Surf n Show', minutes: 14 }, { onConflict: 'board_id,youtube' });
+  }
+
   async download(url: string): Promise<string> {
     const response = await this.platform.handle(new Request(url));
     return response.ok ? response.text() : 'BROKEN';

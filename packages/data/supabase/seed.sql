@@ -676,3 +676,7 @@ insert into opinion_votes (opinion_id, user_id, vote) values
   ('30000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000002', -1),
   ('30000000-0000-0000-0000-000000000026', '00000000-0000-0000-0000-000000000004', -1),
   ('30000000-0000-0000-0000-000000000028', '00000000-0000-0000-0000-00000000000a', 1);
+
+insert into board_videos (board_id, youtube, critic, about, minutes) values
+  ('20000000-0000-0000-0000-000000000001', 'MO73vfk2MKk', 'Noel Salas', 'Surf n Show', 14),
+  ('20000000-0000-0000-0000-000000000001', 'xuewmWJ96pA', 'Wooly TV', 'Owns a surf shop, Star Surf', 32);
