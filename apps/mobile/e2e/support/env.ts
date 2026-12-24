@@ -7,11 +7,11 @@ const running = globalThis as { glidrBackend?: ChildProcess };
 export default async function start() {
   const backend = spawn('node', [path.resolve(__dirname, '../../../../packages/data/sim/serve.ts')], {
     env: { ...process.env, PORT: '0' },
-    stdio: ['ignore', 'pipe', 'inherit'],
+    stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
   });
   running.glidrBackend = backend;
   const [line] = await Promise.race([
-    once(backend.stdout, 'data'),
+    once(backend.stdout!, 'data'),
     once(backend, 'exit').then(() => { throw new Error('The simulated backend did not start'); }),
   ]);
   const { url, anonKey, serviceKey, otp } = JSON.parse(String(line));
