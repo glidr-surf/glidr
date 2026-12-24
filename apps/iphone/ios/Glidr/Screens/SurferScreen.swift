@@ -12,7 +12,7 @@ struct SurferScreen: View {
         VStack(alignment: .leading, spacing: 0) {
           header(page)
           if page.rack.isEmpty {
-            Text(isMe ? "Nothing on it yet. Tap Rate and start with the board you ride most." : "Nothing on the rack yet. Probably still waxing up.").font(.copy)
+            if isMe { EmptyShelf() } else { Text("Nothing on the rack yet. Probably still waxing up.").font(.copy) }
           }
           Rack(slots: page.rack.map { .init(board: $0.board, opinion: $0.opinion) }.sorted { $0.board.drawnLength < $1.board.drawnLength })
           ForEach(page.rack) { OpinionCard(opinion: $0.opinion, board: $0.board, showsBoard: true) }
@@ -76,18 +76,34 @@ private struct EmptyRack: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    Loading(key: "popular") { try await Glidr.boards() } content: { boards in
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          Headline("Your rack\nis empty", size: 58)
-          Text("Tap a board you've ridden and give it some stars. That's your rack started.").font(.copy).padding(.top, 8)
-          Button("Been here before? Sign in") { app.sheet = .signIn { _ in app.refresh() } }.buttonStyle(.link).font(.copy).accessibilityIdentifier("sign-in")
-          Rack(slots: boards.map { .init(board: $0) }).padding(.top, 28)
-        }
-        .foregroundStyle(Color.ink)
-        .padding(.horizontal, 20)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        Headline("Your rack\nis empty", size: 58)
+        Text("Every board you rate goes on here.").font(.copy).padding(.top, 8).padding(.bottom, 32)
+        EmptyShelf()
+        Button("Been here before? Sign in") { app.sheet = .signIn { _ in app.refresh() } }
+          .buttonStyle(.link).font(.copy).frame(maxWidth: .infinity).padding(.top, 12).accessibilityIdentifier("sign-in")
       }
+      .foregroundStyle(Color.ink)
+      .padding(.horizontal, 20)
     }
+    .background(Color.paper.ignoresSafeArea())
     .navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+private struct EmptyShelf: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(alignment: .bottom) {
+        ForEach([BoardKind.fish, .mid, .log], id: \.self) { kind in
+          BoardPicture(kind: kind, height: kind.typicalLength * 1.95).opacity(0.22).frame(maxWidth: .infinity)
+        }
+      }
+      Color.ink.frame(height: 1.5)
+      Button("Rate your first board") { app.sheet = .rate(nil) }.buttonStyle(.big).padding(.top, 28).accessibilityIdentifier("rate-first")
+    }
   }
 }

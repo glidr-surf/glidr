@@ -2,7 +2,7 @@
 
 Community-owned surfboard opinions. Shapers say every board "paddles like a log and turns like a shortie"; Glidr is where surfers say what boards actually ride like.
 
-- `apps/ios`: the iPhone app, plain SwiftUI with no dependencies.
+- `apps/iphone`: the iPhone app, plain SwiftUI with no dependencies.
 - `apps/mobile`: glidr.surf, built with Expo for the web.
 - `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
@@ -12,7 +12,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 ```
 pnpm dev                                     # website, app and a seeded backend; sign-in code is 123456
 pnpm verify                                  # types, simulation and app journeys in under a minute
-pnpm --filter @glidr/ios journeys            # the iPhone app in the simulator, about six minutes
+pnpm --filter @glidr/iphone journeys         # the iPhone app in the simulator, about six minutes
 pnpm ship                                    # verify, rehearse on staging, push main, update production, publish glidr.surf
 SEED=42 pnpm --filter @glidr/data sim        # replay one failure exactly
 SEEDS=1000 pnpm --filter @glidr/data sim     # hunt wider
@@ -20,7 +20,7 @@ SEEDS=1000 pnpm --filter @glidr/data sim     # hunt wider
 
 There are no pull requests and no CI. Work in your own worktree, commit, then `pnpm ship`. Every step is safe to repeat, so if it stops, fix the cause and run it again. No Docker, accounts or secrets are needed until you ship; shipping needs `supabase login`.
 
-App releases: `pnpm ship` first, because the app may need the new migration. Then `pnpm --filter @glidr/ios journeys` and `pnpm --filter @glidr/ios release`, which builds on EAS and hands the result to TestFlight. EAS holds the signing certificates and counts the build number. Debug builds use staging, release builds use production; to use another backend, launch a debug build with `-GlidrBackend <url> -GlidrKey <key>`.
+App releases: `pnpm ship` first, because the app may need the new migration. Then `pnpm --filter @glidr/iphone journeys` and `pnpm --filter @glidr/iphone release`, which builds on EAS and hands the result to TestFlight. EAS holds the signing certificates and counts the build number. Debug builds use staging, release builds use production; to use another backend, launch a debug build with `-GlidrBackend <url> -GlidrKey <key>`.
 
 ## Simulation
 
@@ -53,7 +53,7 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 
 ## iPhone app
 
-- New files in `Glidr/` join the target by themselves.
+- New files in `ios/Glidr/` join the target by themselves.
 - `API/Backend.swift` owns the session and every request. `API/Glidr.swift` has one function per thing a surfer can do.
 - Use what iOS already has: `NavigationStack`, `TabView`, `.searchable`, sheets, `PhotosPicker`, `ShareLink`, SF Symbols.
 - Swift leaves `nil` out of JSON, and the database refuses a call with a missing argument. Mark those `@SentAsNull`.

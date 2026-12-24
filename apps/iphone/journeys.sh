@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/ios"
 
 SIMULATOR="${SIMULATOR:-iPhone 17}"
 
 pnpm --filter @glidr/data build >/dev/null
 log="$(mktemp)"
-node ../../packages/data/sim/serve.ts >"$log" &
+node ../../../packages/data/sim/serve.ts >"$log" &
 backend=$!
 trap 'kill $backend 2>/dev/null; rm -f "$log"' EXIT
 until grep -q anonKey "$log"; do

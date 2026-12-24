@@ -2,12 +2,6 @@ build:
   name: TestFlight
   steps:
     - eas/checkout
-    - run:
-        name: Put the Xcode project where EAS looks for it
-        command: |
-          mkdir ios
-          mv Glidr Glidr.xcodeproj GlidrTests Info.plist ios/
-          xcodebuild -version
     - eas/resolve_build_config
     - eas/configure_ios_credentials
     - eas/configure_ios_version

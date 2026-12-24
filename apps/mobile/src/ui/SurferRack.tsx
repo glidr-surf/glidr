@@ -11,6 +11,7 @@ import { plural } from '../lib/words';
 import { useSheet } from '../sheet/SheetContext';
 import { Badges } from './Badges';
 import { Button, IconButton } from './Button';
+import { EmptyShelf } from './EmptyShelf';
 import { OpinionCard } from './OpinionCard';
 import { Foot, Top, Trouble } from './Page';
 import { Rack } from './Rack';
@@ -46,7 +47,7 @@ export function SurferRack({ surferId }: { surferId: string }) {
     <Rack
       boards={rack.map(({ board }) => board).sort((a, b) => drawnLength(a) - drawnLength(b))}
       mine={new Map(rack.map(({ board, opinion }) => [board.id, opinion]))}
-      empty={<T style={{ paddingBottom: 24 }}>{isMe ? 'Nothing on it yet. Tap Rate and start with the board you ride most.' : 'Nothing on the rack yet. Probably still waxing up.'}</T>}
+      empty={isMe ? <EmptyShelf /> : <T style={{ paddingBottom: 24 }}>Nothing on the rack yet. Probably still waxing up.</T>}
       foot={(
         <>
           <View style={{ maxWidth: 680, marginTop: 8 }}>

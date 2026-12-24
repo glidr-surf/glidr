@@ -12,7 +12,7 @@ importers:
 
   .: {}
 
-  apps/ios: {}
+  apps/iphone: {}
 
   apps/mobile:
     dependencies:
