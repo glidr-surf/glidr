@@ -5,6 +5,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 - `apps/iphone`: the iPhone app, plain SwiftUI with no dependencies.
 - `apps/mobile`: glidr.surf, built with Expo for the web.
 - `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
+- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
 
 ## Work

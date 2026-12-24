@@ -15,7 +15,8 @@
     "sim": "vitest run --config sim/vitest.config.ts",
     "rehearse": "vitest run --config sim/vitest.config.ts",
     "dev": "node sim/serve.ts",
-    "catalogue": "node scripts/import-catalogue.ts"
+    "catalogue": "node scripts/import-catalogue.ts",
+    "photos": "node scripts/import-photos.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
