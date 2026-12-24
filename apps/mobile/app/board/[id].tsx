@@ -16,6 +16,7 @@ import { useSheet } from '../../src/sheet/SheetContext';
 import { colors, PAD, textOn, TOUCH } from '../../src/theme';
 import { Button, IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
+import { Icon } from '../../src/ui/Icon';
 import { OpinionCard } from '../../src/ui/OpinionCard';
 import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
 import { Pic } from '../../src/ui/Pic';
@@ -116,10 +117,9 @@ function Poster({ board }: { board: Board }) {
           </View>
         )}
       </View>
-      <View style={[styles.actions, { top: wide ? 16 : top + 8, left: wide ? 32 : PAD }]}>
+      <View style={[styles.actions, { top: wide ? 16 : top + 8, left: wide ? 32 : PAD, right: wide ? 32 : PAD }]}>
         {!wide && router.canGoBack() && <IconButton name="back" label="Back" color={color} onPress={() => router.back()} style={{ marginLeft: -14 }} />}
-        <Button testID="compare" small look="line" color={color} label="Compare" onPress={() => open({ step: 'compare', board, side: 1 })} />
-        <IconButton name="share" label="Share this board" color={color} onPress={tell} />
+        <IconButton name="share" label="Share this board" color={color} onPress={tell} style={{ marginLeft: 'auto', marginRight: -14 }} />
       </View>
     </View>
   );
@@ -173,6 +173,11 @@ function Facts({ board, facts, opinions }: Page) {
           </>
         )}
       </Section>
+
+      <Pressable testID="compare" role="button" onPress={() => open({ step: 'compare', board, side: 1 })} style={styles.compare}>
+        <T style={{ flex: 1 }}>Torn between two? Compare it</T>
+        <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="back" size={16} color={colors.mid} /></View>
+      </Pressable>
 
       {rides.length > 0 && (
         <Section title="How it rides">
@@ -234,6 +239,7 @@ const styles = StyleSheet.create({
   ruler: { justifyContent: 'center', paddingLeft: 10, borderLeftWidth: 1.5 },
   tick: { position: 'absolute', left: -5, width: 9, height: 1.5 },
   actions: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, zIndex: 2 },
+  compare: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderTopWidth: 1, borderTopColor: colors.line },
   score: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingBottom: 24 },
   mine: { flexDirection: 'row', alignItems: 'center' },
   detail: { flexDirection: 'row', paddingVertical: 3 },

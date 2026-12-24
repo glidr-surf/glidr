@@ -22,13 +22,13 @@ struct SignInScreen: View {
     VStack(alignment: .leading, spacing: 16) {
       switch step {
       case .email:
-        Text("\(reason == .post ? "Where do we send the code to post it?" : "Pop your email in and we'll send a code.") No passwords, no faff.").font(.copy)
+        Text("\(reason == .post ? "Your rating is ready. " : "")Enter your email and we'll send you a six-digit code. No password.").font(.copy)
         Field("Email", text: $email, prompt: "you@example.com")
           .keyboardType(.emailAddress).textContentType(.emailAddress).textInputAutocapitalization(.never)
           .focused($focus, equals: .email).onAppear { focus = .email }.submitLabel(.send).onSubmit { Task { await send() } }.accessibilityIdentifier("email")
-        if reason == .welcome { Text("New here? Same thing. We'll sort you a name.").font(.small).foregroundStyle(Color.mid) }
+        Text("New here? The same code sets up your account.").font(.small).foregroundStyle(Color.mid)
       case .code:
-        Text("Six digits, sent to \(address).").font(.copy)
+        Text("Enter the six digits we sent to \(address).").font(.copy)
         TextField("Six digit code", text: $code, prompt: Text(verbatim: "")).font(.display(44)).kerning(12).multilineTextAlignment(.center)
           .keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focus, equals: .code).onAppear { focus = .code }.disabled(isBusy)
           .frame(height: 72).modifier(Well()).accessibilityIdentifier("code")
@@ -43,12 +43,12 @@ struct SignInScreen: View {
     .padding(20)
     .safeAreaInset(edge: .bottom) {
       if step == .email {
-        Footer(problem: nil) { Button(isBusy ? "Sending" : "Send code") { Task { await send() } }.buttonStyle(.big).disabled(isBusy).accessibilityIdentifier("send-code") }
+        Footer(problem: nil) { Button(isBusy ? "Sending" : "Email me a code") { Task { await send() } }.buttonStyle(.big).disabled(isBusy).accessibilityIdentifier("send-code") }
       } else if step == .unfinished {
         Footer(problem: nil) { Button("Try again") { Task { await finish() } }.buttonStyle(.big) }
       }
     }
-    .navigationTitle(step == .code ? "Check your email" : reason == .post ? "Last thing" : "Welcome in")
+    .navigationTitle(step == .code ? "Check your email" : reason == .post ? "Sign in to post" : "Sign in or join")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { if reason == .welcome { CloseButton() } }
     .background(Color.paper.ignoresSafeArea())

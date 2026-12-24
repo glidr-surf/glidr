@@ -14,9 +14,6 @@ struct BoardScreen: View {
       }
       .ignoresSafeArea(edges: .top)
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Compare") { app.sheet = .compare(with: page.board, side: 1) }.accessibilityIdentifier("compare")
-        }
         ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Page.board(id).link) }
       }
     }
@@ -118,6 +115,15 @@ private struct Facts: View {
           }
         }
       }
+      Button { app.sheet = .compare(with: page.board, side: 1) } label: {
+        HStack {
+          Text("Torn between two? Compare it")
+          Spacer()
+          Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.mid)
+        }
+        .font(.copy).frame(minHeight: 60).contentShape(.rect)
+      }
+      .buttonStyle(.plain).overlay(alignment: .top) { Rule() }.accessibilityIdentifier("compare")
       if !facts.rides.isEmpty {
         Section("How it rides") {
           VStack(alignment: .leading, spacing: 0) {

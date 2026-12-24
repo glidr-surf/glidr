@@ -61,7 +61,7 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
   if (login.step === 'code') {
     return (
       <Frame title="Check your email">
-        <T style={{ marginBottom: 16 }}>Six digits, sent to {address}.</T>
+        <T style={{ marginBottom: 16 }}>Enter the six digits we sent to {address}.</T>
         <Field
           testID="code"
           aria-label="Six digit code"
@@ -83,11 +83,11 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
 
   return (
     <Frame
-      title={why === 'post' ? 'Last thing' : 'Welcome in'}
-      foot={<Button testID="send-code" label={login.status === 'sending' ? 'Sending' : 'Send code'} disabled={login.status === 'sending'} onPress={send} />}
+      title={why === 'post' ? 'Sign in to post' : 'Sign in or join'}
+      foot={<Button testID="send-code" label={login.status === 'sending' ? 'Sending' : 'Email me a code'} disabled={login.status === 'sending'} onPress={send} />}
     >
       <T style={{ marginBottom: 16 }}>
-        {why === 'post' ? 'Where do we send the code to post it?' : "Pop your email in and we'll send a code."} No passwords, no faff.
+        {why === 'post' && 'Your rating is ready. '}Enter your email and we'll send you a six-digit code. No password.
       </T>
       <Field
         testID="email"
@@ -103,7 +103,7 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
         autoCorrect={false}
         autoFocus
       />
-      {why === 'return' && <Small style={{ marginTop: 12 }} color={colors.mid}>New here? Same thing. We'll sort you a name.</Small>}
+      <Small style={{ marginTop: 12 }} color={colors.mid}>New here? The same code sets up your account.</Small>
     </Frame>
   );
 }
