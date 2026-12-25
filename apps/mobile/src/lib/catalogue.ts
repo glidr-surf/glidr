@@ -5,6 +5,7 @@ import {
 } from '@glidr/data';
 import { readDisk, writeDisk } from './disk';
 import { refreshScreens } from './load';
+import { publishedBoard } from './published';
 import { supabase } from './supabase';
 
 const NAME = 'catalogue';
@@ -51,7 +52,7 @@ export function useCatalogue(): Catalogue | null {
 
 export function useKnownBoards(ids: string[]): (Board | undefined)[] {
   const boards = useCatalogue()?.boards;
-  return ids.map((id) => boards?.find((board) => board.id === id));
+  return ids.map((id) => boards?.find((board) => board.id === id) ?? publishedBoard(id));
 }
 
 export const knownBoard = (id: string): Board | undefined => catalogue?.boards.find((board) => board.id === id);

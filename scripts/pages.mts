@@ -1,40 +1,45 @@
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { Client, getBoards, getFins, getShapers, type Board } from '../packages/data/dist/index.js';
+import { Client, getBoards, getFins, getHomePage, getShapers, type Board } from '../packages/data/dist/index.js';
 
 const PAGE = 1000;
 const [site, url, key] = process.argv.slice(2);
 const client = new Client(url, key);
 const fonts = globSync('assets/**/*.ttf', { cwd: site });
 const HINT = 6;
+const HOMES = 6;
 const shell = readFileSync(path.join(site, 'index.html'), 'utf8')
   .replace('</head>', `${fonts.map((font) => `  <link rel="preload" as="font" type="font/ttf" crossorigin href="/${font}">\n`).join('')}  <link rel="preconnect" crossorigin href="${url}">\n</head>`);
 
-function start({ requests, pictures }: Early): string {
-  const hints = pictures.map((picture) => `  <link rel="preload" as="image" href="${picture}">\n`).join('');
-  const script = `<script>
+const address = (request: string) => client.openAddress(`/rest/v1/rpc/${request}`);
+const headStart = `  <script>
     window.glidrSeed = String(Math.random()).slice(2);
     window.glidrEarly = {};
-    if (!Object.keys(localStorage).some((name) => name.startsWith('sb-'))) for (const request of ${JSON.stringify(requests.map((request) => client.openAddress(`/rest/v1/rpc/${request}`)))}) {
-      const address = request.replace('SEED', window.glidrSeed);
-      window.glidrEarly[address] = fetch(address);
+    if (!Object.keys(localStorage).some((name) => name.startsWith('sb-'))) {
+      const [, page, id] = location.pathname.split('/');
+      const early = page === '' ? '${address('home_page?p_seed=SEED')}'.replace('SEED', window.glidrSeed)
+        : page === 'board' ? '${address('board_page?p_board_id=ID')}'.replace('ID', id)
+        : page === 'fin' ? '${address('fin_page?p_fin_id=ID')}'.replace('ID', id) : '';
+      if (early) window.glidrEarly[early] = fetch(early);
+      if (page === '') window.glidrEarly[early].then((home) => home.clone().json()).then(({ highlight }) => {
+        if (highlight) new Image().src = '${client.fileUrl('')}' + highlight.board.image_path + '?v=' + highlight.board.image_id;
+      }).catch(() => undefined);
     }
-    window.glidrEarly[Object.keys(window.glidrEarly).find((address) => address.includes('/home_page?'))]?.then((home) => home.clone().json()).then(({ highlight }) => {
-      if (highlight) new Image().src = '${client.fileUrl('')}' + highlight.board.image_path + '?v=' + highlight.board.image_id;
-    }).catch(() => undefined);
     if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
-  </script>`;
-  return shell.replace('</head>', `${hints}  ${script}\n</head>`);
-}
+  </script>
+`;
+
+const publish = (name: string, value: unknown): string => `  <script>window.${name} = ${JSON.stringify(value).replaceAll('<', '\\u003c')};</script>\n`;
+
+const start = (pictures: (string | undefined)[] = [], published = ''): string => shell.replace('</head>', () =>
+  `${pictures.flatMap((picture) => (picture ? `  <link rel="preload" as="image" href="${picture}">\n` : [])).join('')}${headStart}${published}</head>`);
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
-interface Early { requests: string[]; pictures: string[] }
-
-function write(route: string, title: string, description: string, { request, pictures = [] }: { request?: string; pictures?: (string | undefined)[] } = {}) {
+function write(route: string, title: string, description: string, pictures?: (string | undefined)[], published?: string) {
   const file = path.join(site, `${route}.html`);
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, start({ requests: request ? [request] : [], pictures: pictures.flatMap((picture) => picture ?? []) })
+  writeFileSync(file, start(pictures, published)
     .replace(/<title>[^<]*/, `<title>${escape(title)} | Glidr`)
     .replace(/(og:title" content=")[^"]*/, `$1${escape(title)}`)
     .replace(/((?:name="|og:)description" content=")[^"]*/g, `$1${escape(description)}`));
@@ -56,11 +61,12 @@ const boards = await all((page) => getBoards(client, page));
 const shapers = await getShapers(client);
 const fins = await all((page) => getFins(client, page));
 
-for (const board of boards) write(`board/${board.id}`, `${board.name} by ${board.shaper}`, describe(board), { request: `board_page?p_board_id=${board.id}`, pictures: [board.photo?.url] });
+for (const board of boards) write(`board/${board.id}`, `${board.name} by ${board.shaper}`, describe(board), [board.photo?.url], publish('glidrBoard', board));
 for (const { id, name, boardCount } of shapers) write(`shaper/${id}`, name, `${boardCount} boards by ${name}, and what surfers say they actually ride like.`);
 write('shapers', 'Shapers', `${shapers.length} shapers and what their boards actually ride like.`);
-for (const { id, maker, name, photo } of fins) write(`fin/${id}`, `${maker} ${name}`, `What surfers make of the ${name} by ${maker}, and the boards they ride it in.`, { request: `fin_page?p_fin_id=${id}`, pictures: [photo] });
-write('fins', 'Fins', 'Fins rated by the surfers riding them, and the boards they go best in.', { pictures: fins.slice(0, HINT).map(({ photo }) => photo) });
-writeFileSync(path.join(site, 'index.html'), start({ requests: ['home_page?p_seed=SEED'], pictures: [] }));
-writeFileSync(path.join(site, '404.html'), start({ requests: [], pictures: [] }));
+for (const { id, maker, name, photo } of fins) write(`fin/${id}`, `${maker} ${name}`, `What surfers make of the ${name} by ${maker}, and the boards they ride it in.`, [photo]);
+write('fins', 'Fins', 'Fins rated by the surfers riding them, and the boards they go best in.', fins.slice(0, HINT).map(({ photo }) => photo));
+const homes = await Promise.all(Array.from({ length: HOMES }, (_, seed) => getHomePage(client, `${Date.now()}${seed}`)));
+writeFileSync(path.join(site, 'index.html'), start([], publish('glidrHomes', homes)));
+writeFileSync(path.join(site, '404.html'), start());
 console.log(`${boards.length} boards, ${shapers.length} shapers, ${fins.length} fins`);

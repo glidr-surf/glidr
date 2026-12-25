@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getHomePage, type HomePage } from '@glidr/data';
 import { ask, lastKnown, onRefresh, type Source } from './load';
+import { publishedHome } from './published';
 import { supabase } from './supabase';
 
 export type Home = { status: 'loading' | 'failed' } | { status: 'ready'; data: HomePage };
@@ -9,7 +10,7 @@ let seed = (globalThis as { glidrSeed?: string }).glidrSeed ?? String(Math.rando
 const next = (): Source<HomePage> => ({ key: 'home', load: () => { const now = seed; seed = String(Math.random()); return getHomePage(supabase, now); }, keeps: true });
 
 export function useHome(): Home & { shuffle: () => void } {
-  const [home, setHome] = useState<Home>(() => { const data = lastKnown(next()); return data ? { status: 'ready', data } : { status: 'loading' }; });
+  const [home, setHome] = useState<Home>(() => { const data = lastKnown(next()) ?? publishedHome; return data ? { status: 'ready', data } : { status: 'loading' }; });
   const upcoming = useRef<HomePage | undefined>(undefined);
 
   const fetchNext = () => ask(next()).then(

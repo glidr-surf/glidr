@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import type { Board, BoardSort } from '@glidr/data';
 import { useAuth } from '../src/context/AuthContext';
 import { bestMatch } from '../src/lib/catalogue';
-import { useLoad } from '../src/lib/load';
-import { shapers as allShapers } from '../src/lib/pages';
+import { getReady, useLoad } from '../src/lib/load';
+import { shapers as allShapers, surferPage } from '../src/lib/pages';
 import { describeSizes } from '../src/lib/sizes';
 import { useBoards } from '../src/lib/useBoards';
 import { useFins } from '../src/lib/useFins';
@@ -33,10 +33,11 @@ const VERSUS = /^(.+?)\s+(?:vs?\.?|or)\s+(.+)$/i;
 const EVERYTHING: Narrowing = { sizes: {} };
 const ENOUGH_FOR_FINS = 2;
 const FINS_SHOWN = 3;
+const SETTLED_MS = 1500;
 
 export default function Home() {
   useTitle();
-  const { auth } = useAuth();
+  const { auth, user } = useAuth();
   const { open } = useSheet();
   const { wide } = useLayout();
   const [search, setSearch] = useState('');
@@ -50,6 +51,12 @@ export default function Home() {
   const shapers = useLoad(allShapers);
   const isGuest = auth.status === 'guest';
   const home = useHome();
+  const seen = home.status === 'ready' ? home.data.latest.map(({ opinion }) => opinion.userId).join() : '';
+  useEffect(() => {
+    if (!seen) return;
+    const timer = setTimeout(() => { for (const id of new Set(seen.split(','))) getReady(surferPage(id, user?.id)); }, SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [seen, user?.id]);
   const showsFeed = !typed && !type && !size && home.status !== 'failed';
   const pair = useLoad({
     key: `pair/${versus ? typed : ''}`,
