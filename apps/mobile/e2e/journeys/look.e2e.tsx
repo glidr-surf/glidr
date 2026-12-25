@@ -40,6 +40,14 @@ describe('looking around', () => {
     });
   });
 
+  it('finds boards and their shaper despite a typo', async () => {
+    const { user } = renderApp('/');
+    await user.type(await screen.findByTestId('search'), 'cristensen');
+    expect(await screen.findByText('2 boards')).toBeTruthy();
+    expect(screen.getByText('FLAT TRACKER')).toBeTruthy();
+    expect(screen.queryByText('SPROUT')).toBeNull();
+  });
+
   it('filters by size and clears it again', async () => {
     const { user } = renderApp('/');
     await user.press(await screen.findByTestId('filter'));

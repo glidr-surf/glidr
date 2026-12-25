@@ -60,8 +60,11 @@ export default function Home() {
   const fins = useLoad(() => (typed.length < ENOUGH_FOR_FINS || versus ? Promise.resolve([]) : getFins(supabase, { search: typed, limit: FINS_SHOWN })), [typed]);
   const makers = useMemo(() => {
     if (!typed || shapers.status !== 'ready') return [];
-    return shapers.data.filter(({ name }) => name.toLowerCase().includes(typed.toLowerCase()));
-  }, [typed, shapers]);
+    const named = shapers.data.filter(({ name }) => name.toLowerCase().includes(typed.toLowerCase()));
+    const [found] = boards;
+    if (named.length > 0 || !found || boards.some(({ shaperId }) => shaperId !== found.shaperId)) return named;
+    return shapers.data.filter(({ id }) => id === found.shaperId);
+  }, [typed, shapers, boards]);
 
   const head = (
     <View>

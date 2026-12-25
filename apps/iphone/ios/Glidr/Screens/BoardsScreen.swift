@@ -18,7 +18,12 @@ struct BoardsScreen: View {
 
   private var typed: String { query.text.trimmingCharacters(in: .whitespaces) }
   private var showsFeed: Bool { typed.isEmpty && query.type == nil && query.sizes.isEmpty }
-  private var makers: [Shaper] { typed.isEmpty ? [] : shapers.filter { $0.name.localizedStandardContains(typed) } }
+  private var makers: [Shaper] {
+    guard !typed.isEmpty else { return [] }
+    let named = shapers.filter { $0.name.localizedStandardContains(typed) }
+    guard named.isEmpty, let found = boards.first, boards.allSatisfy({ $0.shaperId == found.shaperId }) else { return named }
+    return shapers.filter { $0.id == found.shaperId }
+  }
   private var versus: [String]? {
     typed.wholeMatch(of: /(.+?)\s+(?:vs?\.?|or)\s+(.+)/.ignoresCase()).map { [String($0.1), String($0.2)] }
   }

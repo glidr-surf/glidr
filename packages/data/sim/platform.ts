@@ -8,6 +8,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { postgrestBinary } from './postgrest.ts';
 
@@ -58,7 +59,7 @@ export class Platform {
   }
 
   static async start(options: { seed?: boolean } = {}): Promise<Platform> {
-    const db = await PGlite.create();
+    const db = await PGlite.create({ extensions: { fuzzystrmatch } });
     await db.exec(readFileSync(path.join(HERE, 'platform.sql'), 'utf8'));
     for (const file of readdirSync(path.join(SUPABASE, 'migrations')).sort()) {
       await db.exec(readFileSync(path.join(SUPABASE, 'migrations', file), 'utf8'));

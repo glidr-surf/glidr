@@ -7,7 +7,7 @@ import {
   type Angle, type BoardType, type Client, type Sizes, type StockSize,
 } from '../src/index.ts';
 import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
-import { pickFrom, randomFrom, SEEDS } from './random.ts';
+import { misspell, pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
 
 const STEPS = Number(process.env.STEPS ?? 60);
@@ -392,6 +392,11 @@ it.each(SEEDS)('seed %i', async (seed) => {
     model = after ?? before;
     if (random() < 0.2) world.dropOneRead();
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
+    if (Object.keys(model.fins).length > 0) {
+      const { maker, name } = pick(Object.values(model.fins));
+      const typo = misspell(random, `${maker} ${name}`);
+      expect((await getFins(world.anon, { search: typo })).map((fin) => fin.name), `Searching "${typo}" misses ${maker} ${name}:${story()}`).toContain(name);
+    }
     if (Object.keys(model.boards).length > 0) {
       await checkHome(story);
       await checkList(story);
@@ -401,6 +406,8 @@ it.each(SEEDS)('seed %i', async (seed) => {
       const search = pick([`${name} ${maker}`, `${maker}  ${name}`.toUpperCase(), `${name}${maker}`.replace(/ /g, ''), name.split(' ').reverse().join('-')]);
       const found = await getBoards(world.anon, { search, type });
       expect(found.map((board) => board.name), `Searching "${search}" misses it:${story()}`).toContain(name);
+      const typo = misspell(random, `${name} ${maker}`);
+      expect((await getBoards(world.anon, { search: typo })).map((board) => board.name), `Searching "${typo}" misses ${name}:${story()}`).toContain(name);
     }
   }
 });

@@ -11,6 +11,18 @@ export function randomFrom(seed: number): () => number {
   };
 }
 
+export function misspell(random: () => number, name: string): string {
+  const words = name.split(' ');
+  const long = words.flatMap((word, index) => (word.length > 3 ? [index] : []));
+  const index = long[Math.floor(random() * long.length)]!;
+  const word = words[index]!;
+  const at = 1 + Math.floor(random() * (word.length - 2));
+  const [head, tail] = [word.slice(0, at), word.slice(at)];
+  const slips = [head + tail.slice(1), `${head}x${tail}`, `${head}x${tail.slice(1)}`, head + tail[1] + tail[0] + tail.slice(2)];
+  words[index] = slips[Math.floor(random() * slips.length)]!;
+  return words.join(' ');
+}
+
 export function pickFrom(random: () => number): <T>(items: readonly T[]) => T {
   return (items) => items[Math.floor(random() * items.length)];
 }
