@@ -59,6 +59,6 @@ struct FinLink: View {
   let fin: Fin
 
   var body: some View {
-    NavigationLink(value: Page.fin(fin.id)) { FinRow(fin: fin) }.buttonStyle(.plain).accessibilityIdentifier("fin-\(fin.id)")
+    NavigationLink(value: Page.fin(fin.id)) { FinRow(fin: fin) }.buttonStyle(Opens(page: .fin(fin.id))).accessibilityIdentifier("fin-\(fin.id)")
   }
 }

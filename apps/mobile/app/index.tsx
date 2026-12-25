@@ -1,12 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import { getBoards, getFins, getHomePage, getShapers, type Board, type BoardSort } from '@glidr/data';
+import type { Board, BoardSort } from '@glidr/data';
 import { useAuth } from '../src/context/AuthContext';
-import { refreshScreens, useLoad } from '../src/lib/load';
-import { supabase } from '../src/lib/supabase';
+import { bestMatch } from '../src/lib/catalogue';
+import { useLoad } from '../src/lib/load';
+import { shapers as allShapers } from '../src/lib/pages';
 import { describeSizes } from '../src/lib/sizes';
 import { useBoards } from '../src/lib/useBoards';
+import { useFins } from '../src/lib/useFins';
+import { useHome } from '../src/lib/useHome';
 import { useTitle } from '../src/lib/useTitle';
 import { BOARD_TYPES, plural, sentence } from '../src/lib/words';
 import { SearchField } from '../src/sheet/Frame';
@@ -30,7 +33,6 @@ const VERSUS = /^(.+?)\s+(?:vs?\.?|or)\s+(.+)$/i;
 const EVERYTHING: Narrowing = { sizes: {} };
 const ENOUGH_FOR_FINS = 2;
 const FINS_SHOWN = 3;
-const newSeed = () => String(Math.random());
 
 export default function Home() {
   useTitle();
@@ -45,19 +47,22 @@ export default function Home() {
   const typed = search.trim();
   const versus = typed.match(VERSUS);
   const { boards, status, more, retry, ...rest } = useBoards({ search: versus ? versus[1] : typed, type, sizes, sort });
-  const shapers = useLoad(() => getShapers(supabase), []);
+  const shapers = useLoad(allShapers);
   const isGuest = auth.status === 'guest';
-  const seed = useRef(newSeed());
-  const home = useLoad(() => getHomePage(supabase, seed.current), []);
-  const shuffle = () => { seed.current = newSeed(); refreshScreens(); };
+  const home = useHome();
   const showsFeed = !typed && !type && !size && home.status !== 'failed';
-  const pair = useLoad(async () => {
-    if (!versus) return null;
-    const [[left], [right]] = await Promise.all([versus[1], versus[2]].map((name) => getBoards(supabase, { search: name, limit: 1 })));
-    return left && right && left.id !== right.id ? [left, right] : null;
-  }, [typed]);
+  const pair = useLoad({
+    key: `pair/${versus ? typed : ''}`,
+    load: async () => {
+      if (!versus) return null;
+      const [left, right] = await Promise.all([bestMatch(versus[1]), bestMatch(versus[2])]);
+      return left && right && left.id !== right.id ? [left, right] : null;
+    },
+  });
 
-  const fins = useLoad(() => (typed.length < ENOUGH_FOR_FINS || versus ? Promise.resolve([]) : getFins(supabase, { search: typed, limit: FINS_SHOWN })), [typed]);
+  const showsFins = typed.length >= ENOUGH_FOR_FINS && !versus;
+  const found = useFins({ search: showsFins ? typed : '', page: FINS_SHOWN });
+  const fins = showsFins ? found.fins : [];
   const makers = useMemo(() => {
     if (!typed || shapers.status !== 'ready') return [];
     const named = shapers.data.filter(({ name }) => name.toLowerCase().includes(typed.toLowerCase()));
@@ -100,7 +105,7 @@ export default function Home() {
         <Link href="/shapers" style={styles.tab}><T weight="medium" color={colors.mid}>Shapers</T></Link>
         <Link href="/fins" style={styles.tab}><T weight="medium" color={colors.mid}>Fins</T></Link>
       </ScrollView>
-      {showsFeed && (home.status === 'ready' ? <HomeFeed home={home.data} onShuffle={shuffle} /> : <View style={styles.loading} aria-busy aria-label="Loading" />)}
+      {showsFeed && (home.status === 'ready' ? <HomeFeed home={home.data} onShuffle={home.shuffle} /> : <View style={styles.loading} aria-busy aria-label="Loading" />)}
       {showsFeed && <Heading style={{ marginTop: 28 }}>Every board</Heading>}
       {size !== '' && (
         <View style={styles.size}>
@@ -123,12 +128,12 @@ export default function Home() {
           <T color={colors.mid}>{plural(boardCount, 'board')}</T>
         </Row>
       ))}
-      {fins.status === 'ready' && fins.data.map((fin) => <FinRow key={fin.id} fin={fin} />)}
+      {fins.map((fin) => <FinRow key={fin.id} fin={fin} />)}
       <View style={{ height: 28 }} />
     </View>
   );
 
-  const hasFins = fins.status === 'ready' && fins.data.length > 0;
+  const hasFins = fins.length > 0;
   const empty = hasFins && status === 'ready' ? <View /> : status === 'loading' ? <View style={styles.loading} aria-busy aria-label="Loading" /> : (
     <View style={{ paddingVertical: 28 }}>
       <Heading>{status === 'failed' ? "Couldn't load the boards." : typed ? `No “${typed}” yet.` : size ? 'Nothing that size.' : 'None of those yet.'}</Heading>

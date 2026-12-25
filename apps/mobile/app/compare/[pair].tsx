@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { getComparison, type Board, type Ink } from '@glidr/data';
+import type { Board, Comparison, Ink } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
 import { drawnLength, feet, fraction, range } from '../../src/lib/dims';
 import { verdict, waveShares } from '../../src/lib/insights';
+import { useKnownBoards } from '../../src/lib/catalogue';
 import { useLoad } from '../../src/lib/load';
+import { comparison } from '../../src/lib/pages';
 import { share } from '../../src/lib/share';
-import { supabase } from '../../src/lib/supabase';
 import { describeSize } from '../../src/lib/surfer';
 import { useTitle } from '../../src/lib/useTitle';
 import { plural, RIDE } from '../../src/lib/words';
@@ -17,7 +18,7 @@ import { colors, PAD, PAGE, stroke } from '../../src/theme';
 import { IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
 import { OpinionCard } from '../../src/ui/OpinionCard';
-import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
+import { Foot, Rest, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
 import { Pic } from '../../src/ui/Pic';
 import { Stars, TapStars } from '../../src/ui/Stars';
 import { Display, Small, T } from '../../src/ui/T';
@@ -25,22 +26,28 @@ import { useLayout } from '../../src/ui/useLayout';
 
 const SIDES = [0, 1] as const;
 
+const SILENT: Comparison['sides'][0]['facts'] = { buyAgain: { yes: 0, asked: 0 }, rides: {}, waves: {}, lengths: [], fins: [], roles: [], conditions: [] };
+
+const outlineOf = (left: Board, right: Board): Comparison => ({
+  sides: [{ board: left, facts: SILENT, wins: [] }, { board: right, facts: SILENT, wins: [] }],
+  isCallable: false, averages: { speed: null, manoeuvrability: null, paddle_power: null }, riddenBoth: [],
+});
+
 export default function ComparePage() {
   const { pair } = useLocalSearchParams<{ pair: string }>();
   const { user } = useAuth();
   const { open, say } = useSheet();
   const { wide, width, height, clearBar } = useLayout();
-  const loaded = useLoad(async () => {
-    const [left, right] = pair.split('-vs-');
-    return right ? getComparison(supabase, left, right) : null;
-  }, [pair, user?.id]);
-  const title = loaded.status === 'ready' ? loaded.data?.sides.map(({ board }) => board.name).join(' vs ') : undefined;
+  const loaded = useLoad(comparison(pair, user?.id));
+  const [left, right] = useKnownBoards(pair.split('-vs-'));
+  const page = loaded.status === 'ready' ? loaded.data : left && right && left !== right ? outlineOf(left, right) : undefined;
+  const title = page?.sides.map(({ board }) => board.name).join(' vs ');
   useTitle(title);
 
-  if (loaded.status !== 'ready') return <Trouble state={loaded} />;
-  if (!loaded.data) return <Trouble state={null} missing />;
+  if (page === undefined && loaded.status !== 'ready') return <Trouble state={loaded} />;
+  if (!page) return <Trouble state={null} missing />;
 
-  const { sides, averages, riddenBoth, sameLitres } = loaded.data;
+  const { sides, averages, riddenBoth, sameLitres } = page;
   const boards = sides.map(({ board }) => board);
   const inks: [Ink, Ink] = boards[0].photo?.ink === 'blue' && boards[1].photo?.ink !== 'blue' ? ['blue', 'red'] : ['red', 'blue'];
   const tints = inks.map((ink) => colors[ink]);
@@ -83,8 +90,8 @@ export default function ComparePage() {
           ))}
         </View>
 
-        <View style={styles.notes}>
-          <Display size={wide ? 'xl' : 'l'} role="heading" testID="verdict">{verdict(loaded.data)}</Display>
+        {loaded.status !== 'ready' ? <View style={styles.notes}><Rest state={loaded} /></View> : <View style={styles.notes}>
+          <Display size={wide ? 'xl' : 'l'} role="heading" testID="verdict">{verdict(page)}</Display>
           <Small style={{ marginTop: 8, marginBottom: 28 }}>
             {boards.some(({ opinionCount }) => opinionCount)
               ? `Going by ${plural(boards[0].opinionCount, 'opinion')} on the left and ${boards[1].opinionCount} on the right.`
@@ -161,7 +168,7 @@ export default function ComparePage() {
             })}
           </Section>
           <Foot />
-        </View>
+        </View>}
       </ScrollView>
       <UnderClock />
     </View>

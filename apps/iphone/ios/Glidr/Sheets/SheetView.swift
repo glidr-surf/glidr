@@ -35,6 +35,7 @@ struct BoardFinder<Row: View, Foot: View>: View {
   var without: String?
   @ViewBuilder let row: (Board) -> Row
   @ViewBuilder let foot: (String) -> Foot
+  @Environment(AppModel.self) private var app
   @State private var text = ""
   @State private var boards: [Board] = []
   @State private var hasFailed = false
@@ -56,7 +57,8 @@ struct BoardFinder<Row: View, Foot: View>: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { CloseButton() }
     .task(id: typed) {
-      if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
+      if let known = app.shelf?.boards(search: typed, type: typed.isEmpty ? type : nil), !known.isEmpty || typed.isEmpty { boards = Array(known.prefix(Glidr.pageSize)); return }
+      if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
       do {
         boards = try await Glidr.boards(search: typed, type: typed.isEmpty ? type : nil)
         hasFailed = false

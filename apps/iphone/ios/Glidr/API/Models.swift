@@ -29,6 +29,7 @@ struct Board: Decodable, Hashable, Identifiable, Sendable {
   let sourceUrl: String?
   let avgRating: Double?
   let opinionCount: Int
+  let controversy: Double?
   let imageId, imagePath: String?
   let imageInk: Ink?
   let imageBy, imageByName: String?
@@ -154,7 +155,7 @@ struct Comparison: Decodable, Sendable {
   let sameLitres: SameLitres?
 }
 
-struct Surfer: Decodable, Hashable, Identifiable, Sendable {
+struct Surfer: Codable, Hashable, Identifiable, Sendable {
   let id, username: String
   let height, weight: String?
 }

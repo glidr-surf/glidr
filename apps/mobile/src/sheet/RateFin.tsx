@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { TextInput } from 'react-native';
-import { addFin, getFinPage, rateFin, type Surfer } from '@glidr/data';
+import { addFin, rateFin, type Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
-import { refreshScreens } from '../lib/load';
+import { refreshEverything } from '../lib/catalogue';
+import { ask } from '../lib/load';
+import { finPage } from '../lib/pages';
 import { supabase } from '../lib/supabase';
 import { FIN_QUIPS } from '../lib/words';
 import { colors } from '../theme';
@@ -24,7 +26,7 @@ export function RateFin({ fin, rating, text = '', failed }: { fin: FinChoice; ra
 
   useEffect(() => {
     if (!user || !fin.id) return;
-    getFinPage(supabase, fin.id).then((page) => {
+    ask(finPage(fin.id, user.id), { within: 60_000 }).then((page) => {
       const mine = page?.opinions.find(({ userId }) => userId === user.id);
       setForm({ rating: rating ?? (mine?.rating as Rating | undefined), text: text || (mine?.text ?? ''), status: failed ? 'failed' : 'open', isEdit: Boolean(mine) });
     }, close);
@@ -33,7 +35,7 @@ export function RateFin({ fin, rating, text = '', failed }: { fin: FinChoice; ra
   const save = async (surfer: Surfer, keepText: boolean) => {
     const finId = fin.id ?? await addFin(supabase, fin);
     await rateFin(supabase, surfer.id, { finId, rating: form.rating!, text: form.text.trim() || undefined, keepText });
-    refreshScreens();
+    refreshEverything();
     close();
     say('Noted.');
   };

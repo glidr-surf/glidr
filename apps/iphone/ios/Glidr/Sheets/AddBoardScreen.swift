@@ -56,7 +56,8 @@ struct AddBoardScreen: View {
       let typed = name.trimmingCharacters(in: .whitespaces)
       try? await Task.sleep(for: .milliseconds(200))
       guard !Task.isCancelled else { return }
-      let found = typed.count < 2 ? [] : try? await Glidr.boards(search: "\(typed) \(maker)", limit: 3)
+      let known = typed.count < 2 ? [] : app.shelf?.boards(search: "\(typed) \(maker)").prefix(3) ?? []
+      let found = typed.count < 2 || !known.isEmpty ? Array(known) : try? await Glidr.boards(search: "\(typed) \(maker)", limit: 3)
       if !Task.isCancelled { matches = found ?? [] }
     }
     .task { shapers = (try? await Glidr.shapers()) ?? [] }

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
-  addBoard, addFin, deleteAccount, deleteFinOpinion, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShapers, getSurferPage, join,
+  addBoard, addFin, getCatalogue, openCatalogue, searchBoards, searchFins, deleteAccount, deleteFinOpinion, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShapers, getSurferPage, join,
   rateFin, removePhoto, savePhoto, submitOpinion, unfollow, updateSurfer, voteOnOpinion,
   type Angle, type BoardType, type Client, type Sizes, type StockSize,
 } from '../src/index.ts';
@@ -134,6 +134,26 @@ it.each(SEEDS)('seed %i', async (seed) => {
     expect(comparison!.sides.map((side) => side.board.name)).toEqual([model.boards[board].name, model.boards[rival].name]);
     expect(comparison!.riddenBoth.map(({ userId }) => slotOf(userId)).sort())
       .toEqual(Object.keys(model.opinions[board] ?? {}).filter((author) => model.opinions[rival]?.[author]).sort());
+  }
+
+  async function checkCatalogue(story: () => string): Promise<void> {
+    const saved = (await getCatalogue(world.anon))!;
+    expect(await getCatalogue(world.anon, saved.version), `An unchanged catalogue was sent again:${story()}`).toBeNull();
+    const { boards, fins } = openCatalogue(world.anon, saved);
+    const names = (found: { name: string }[]) => found.map(({ name }) => name).sort();
+    const sizes = pick(WANTED);
+    const sort = pick(['talked', 'rated', 'controversial'] as const);
+    const type = pick<BoardType | undefined>([undefined, 'FISH', 'LOG']);
+    const search = pick([undefined, 'lost', 'PYZEL fish', 'christensonlog', 'fi']);
+    const [here, there] = [searchBoards(boards, { sizes, sort, type, search }), await getBoards(world.anon, { sizes, sort, type, search })];
+    if (here.length > 0 || !search) {
+      expect(names(here), `The phone and the server find different boards for ${JSON.stringify({ sizes, type, search })}:${story()}`).toEqual(names(there));
+      const rank = ({ rating, opinionCount, controversy }: typeof here[number]) => (sort === 'talked' ? [opinionCount, rating] : [sort === 'rated' ? rating : controversy, opinionCount]);
+      expect(here.map(rank), `The phone and the server sort by ${sort} differently:${story()}`).toEqual(there.map(rank));
+    }
+    const wanted = pick([undefined, 'fcs', 'futures KEEL', 'perf']);
+    const found = searchFins(fins, { search: wanted });
+    if (found.length > 0 || !wanted) expect(names(found), `The phone and the server find different fins for ${wanted}:${story()}`).toEqual(names(await getFins(world.anon, { search: wanted })));
   }
 
   async function checkList(story: () => string): Promise<void> {
@@ -393,6 +413,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     model = after ?? before;
     if (random() < 0.2) world.dropOneRead();
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
+    await checkCatalogue(story);
     if (Object.keys(model.fins).length > 0) {
       const { maker, name } = pick(Object.values(model.fins));
       const typo = misspell(random, `${maker} ${name}`);

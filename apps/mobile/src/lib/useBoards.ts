@@ -1,14 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
-import { getBoards, type Board, type BoardFilter } from '@glidr/data';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getBoards, searchBoards, type Board, type BoardFilter } from '@glidr/data';
+import { useCatalogue } from './catalogue';
 import { onRefresh } from './load';
 import { supabase } from './supabase';
 
 const PAGE = 60;
-const TYPING_PAUSE_MS = 200;
+const TYPING_PAUSE_MS = 120;
 
-type Boards = { status: 'loading' | 'failed'; boards: Board[] } | { status: 'ready' | 'loading-more'; boards: Board[]; hasMore: boolean };
+type Filter = Pick<BoardFilter, 'search' | 'type' | 'sizes' | 'sort'>;
+type Boards = { status: 'loading' | 'failed'; boards: Board[] } | { status: 'ready' | 'loading-more'; boards: Board[]; hasMore: boolean; total?: number };
 
-export function useBoards({ search = '', type, sizes, sort }: Pick<BoardFilter, 'search' | 'type' | 'sizes' | 'sort'>) {
+export function useBoards(filter: Filter): Boards & { retry: () => void; more: () => void } {
+  const catalogue = useCatalogue();
+  const question = JSON.stringify(filter);
+  const here = useMemo(() => catalogue && searchBoards(catalogue.boards, filter), [catalogue, question]);
+  const [shown, setShown] = useState({ question, count: PAGE });
+  const count = shown.question === question ? shown.count : PAGE;
+  const knowsBetter = here !== null && (here.length > 0 || !filter.search);
+  const there = useServer(filter, question, !knowsBetter);
+  if (!knowsBetter) return there;
+  return {
+    status: 'ready', boards: here.slice(0, count), hasMore: here.length > count, total: here.length,
+    retry: there.retry, more: () => setShown({ question, count: count + PAGE }),
+  };
+}
+
+function useServer(filter: Filter, question: string, isNeeded: boolean) {
   const [state, setState] = useState<Boards>({ status: 'loading', boards: [] });
   const latest = useRef(0);
   const shown = useRef(PAGE);
@@ -16,7 +33,7 @@ export function useBoards({ search = '', type, sizes, sort }: Pick<BoardFilter, 
   const load = async (before: Board[], limit: number) => {
     const attempt = ++latest.current;
     try {
-      const page = await getBoards(supabase, { search, type, sizes, sort, offset: before.length, limit });
+      const page = await getBoards(supabase, { ...filter, offset: before.length, limit });
       if (attempt !== latest.current) return;
       const boards = [...before, ...page.filter(({ id }) => !before.some((board) => board.id === id))];
       shown.current = Math.max(PAGE, boards.length);
@@ -27,11 +44,12 @@ export function useBoards({ search = '', type, sizes, sort }: Pick<BoardFilter, 
   };
 
   useEffect(() => {
+    if (!isNeeded) return;
     setState((now) => ({ status: 'loading', boards: now.boards }));
-    const timer = setTimeout(() => void load([], PAGE), search ? TYPING_PAUSE_MS : 0);
+    const timer = setTimeout(() => void load([], PAGE), filter.search ? TYPING_PAUSE_MS : 0);
     const stop = onRefresh(() => void load([], shown.current));
     return () => { clearTimeout(timer); stop(); latest.current++; };
-  }, [search, type, JSON.stringify(sizes), sort]);
+  }, [question, isNeeded]);
 
   return {
     ...state,

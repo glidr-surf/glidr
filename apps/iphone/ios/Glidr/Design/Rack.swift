@@ -16,7 +16,7 @@ struct Rack: View {
     LazyVGrid(columns: columns, spacing: 28) {
       ForEach(slots) { slot in
         NavigationLink(value: Page.board(slot.board.id)) { RackSlot(slot: slot) }
-          .buttonStyle(Lifted())
+          .buttonStyle(Opens(page: .board(slot.board.id), lifts: true))
           .accessibilityIdentifier("board-\(slot.id)")
           .onAppear { if slot.id == slots.last?.id { onEnd() } }
       }
@@ -50,11 +50,5 @@ private struct RackSlot: View {
     .foregroundStyle(Color.ink)
     .contentShape(.rect)
     .accessibilityElement(children: .combine)
-  }
-}
-
-private struct Lifted: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.offset(y: configuration.isPressed ? -6 : 0).animation(.snappy(duration: 0.2), value: configuration.isPressed)
   }
 }

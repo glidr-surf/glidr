@@ -73,6 +73,7 @@ export function toBoard(client: Client, row: BoardRow): Board {
     rating: row.avg_rating ?? 0,
     opinionCount: row.opinion_count,
     buyAgainPercent: row.buy_again_percent ?? 0,
+    controversy: row.controversy ?? 0,
     verdict: row.verdict ?? undefined,
   };
 }

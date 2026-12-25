@@ -1,12 +1,16 @@
 import {
-  addFin, getOpinions, removePhoto, savePhoto, submitOpinion,
+  addFin, removePhoto, savePhoto, submitOpinion,
   type FinSetup, type Ink, type Opinion, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
 } from '@glidr/data';
 import type { FinChoice } from '../sheet/PickFin';
 import type { Rating } from '../ui/Stars';
 import { feet, inches, parseDims } from './dims';
-import { refreshScreens } from './load';
+import { refreshEverything } from './catalogue';
+import { ask } from './load';
+import { boardPage } from './pages';
 import { supabase } from './supabase';
+
+const MINUTE_MS = 60_000;
 
 export type DraftPhoto = { kind: 'none' | 'removed' } | { kind: 'saved'; photo: Photo } | { kind: 'new'; uri: string; ink: Ink };
 
@@ -44,7 +48,7 @@ export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags
 }
 
 export async function myOpinion(boardId: string, userId: string): Promise<Opinion | undefined> {
-  return (await getOpinions(supabase, { boardId, userId, limit: 1 }))[0];
+  return (await ask(boardPage(boardId, userId), { within: MINUTE_MS }))?.opinions.find(({ isMine }) => isMine);
 }
 
 export async function postDraft(boardId: string, draft: Draft, { keepRest = false } = {}): Promise<void> {
@@ -75,5 +79,5 @@ export async function postDraft(boardId: string, draft: Draft, { keepRest = fals
     await savePhoto(supabase, opinionId, { file: await (await fetch(draft.photo.uri)).blob(), ink: draft.photo.ink });
   }
   if (draft.photo.kind === 'removed') await removePhoto(supabase, opinionId);
-  refreshScreens();
+  refreshEverything();
 }

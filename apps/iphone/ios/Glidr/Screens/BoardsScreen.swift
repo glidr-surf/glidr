@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct BoardsScreen: View {
-  private struct Query: Equatable { var text = ""; var type: BoardKind?; var sizes: Sizes = [:]; var order = BoardOrder.talked; var changes = 0 }
+  private struct Query: Equatable { var text = ""; var type: BoardKind?; var sizes: Sizes = [:]; var order = BoardOrder.talked; var changes = 0; var stock: String? }
   private enum Status { case loading, failed, ready(hasMore: Bool) }
 
   @Environment(AppModel.self) private var app
@@ -9,12 +9,13 @@ struct BoardsScreen: View {
   @State private var isFiltering = false
   @State private var position = ScrollPosition(edge: .top)
   @State private var boards: [Board] = []
+  @State private var all: [Board] = []
   @State private var status = Status.loading
   @State private var shapers: [Shaper] = []
   @State private var pair: [Board] = []
   @State private var fins: [Fin] = []
   @State private var home: HomePage?
-  @State private var seed = UUID().uuidString
+  @State private var upcoming: HomePage?
 
   private var typed: String { query.text.trimmingCharacters(in: .whitespaces) }
   private var showsFeed: Bool { typed.isEmpty && query.type == nil && query.sizes.isEmpty }
@@ -36,7 +37,7 @@ struct BoardsScreen: View {
           Text("What boards actually ride like, from the people riding them.").font(.copy).padding(.top, 8).padding(.bottom, 12)
         }
         kinds
-        if showsFeed, let home { HomeFeed(home: home) { seed = UUID().uuidString } }
+        if showsFeed, let home { HomeFeed(home: home) { shuffle() } }
         if !query.sizes.isEmpty {
           HStack(spacing: 16) {
             Text(Measure.describe(query.sizes)).font(.copyMedium)
@@ -85,17 +86,31 @@ struct BoardsScreen: View {
       }
     }
     .sheet(isPresented: $isFiltering) { FilterScreen(type: $query.type, sizes: $query.sizes, found: found?.count, hasMore: found?.hasMore ?? false) }
-    .refreshable { seed = UUID().uuidString; await search() }
-    .task(id: Query(text: typed, type: query.type, sizes: query.sizes, order: query.order, changes: app.changes)) {
-      if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
-      if !Task.isCancelled { await search() }
+    .refreshable { shuffle(); await app.stock() }
+    .task(id: Query(text: typed, type: query.type, sizes: query.sizes, order: query.order, changes: app.changes, stock: app.shelf?.version)) {
+      await search()
     }
-    .task(id: "\(seed) \(app.changes)") { if let page = try? await Glidr.home(seed: seed) { withAnimation { home = page } } }
-    .task { shapers = (try? await Glidr.shapers()) ?? [] }
+    .task(id: app.changes) { await prepareHome() }
+    .task {
+      shapers = (try? await Reads.$now.withValue(.saved) { try await Glidr.shapers() }) ?? []
+      shapers = (try? await Glidr.shapers()) ?? shapers
+    }
+  }
+
+  private func shuffle() {
+    if let upcoming { withAnimation { home = upcoming } }
+    Task { await prepareHome() }
+  }
+
+  private func prepareHome() async {
+    if home == nil { home = try? await Reads.$now.withValue(.saved) { try await Glidr.home(seed: "") } }
+    guard let fresh = try? await Glidr.home(seed: UUID().uuidString) else { return }
+    upcoming = fresh
+    home = home.map { HomePage(highlight: $0.highlight, picks: $0.picks, latest: fresh.latest) } ?? fresh
   }
 
   private var found: (count: Int, hasMore: Bool)? {
-    if case .ready(let hasMore) = status { (boards.count, hasMore) } else { nil }
+    if case .ready(let hasMore) = status { all.isEmpty ? (boards.count, hasMore) : (all.count, false) } else { nil }
   }
 
   private var order: some View {
@@ -162,7 +177,18 @@ struct BoardsScreen: View {
   }
 
   private func search() async {
+    if versus == nil, let shelf = app.shelf {
+      let known = shelf.boards(search: typed, type: query.type, sizes: query.sizes, order: query.order)
+      if !known.isEmpty || typed.isEmpty {
+        (all, boards, pair, status) = (known, Array(known.prefix(Glidr.pageSize)), [], .ready(hasMore: known.count > Glidr.pageSize))
+        fins = typed.count < 2 ? [] : Array(shelf.fins(search: typed).prefix(3))
+        return
+      }
+    }
+    all = []
     if isFiltering { status = .loading }
+    if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
+    guard !Task.isCancelled else { return }
     do {
       if let versus {
         async let left = Glidr.boards(search: versus[0], limit: 1)
@@ -181,6 +207,11 @@ struct BoardsScreen: View {
 
   private func more() {
     guard case .ready(hasMore: true) = status else { return }
+    if !all.isEmpty {
+      boards = Array(all.prefix(boards.count + Glidr.pageSize))
+      status = .ready(hasMore: boards.count < all.count)
+      return
+    }
     status = .loading
     Task {
       do {

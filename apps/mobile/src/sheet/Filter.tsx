@@ -17,7 +17,8 @@ export function Filter({ search, narrowing, onChange }: { search: string; narrow
   const { boards, status, ...rest } = useBoards({ search, ...now });
   const { type, sizes } = now;
   const isNarrowed = Boolean(type) || Object.keys(sizes).length > 0;
-  const hasMore = 'hasMore' in rest && rest.hasMore;
+  const total = 'total' in rest ? rest.total : undefined;
+  const hasMore = total === undefined && 'hasMore' in rest && rest.hasMore;
 
   const change = (next: Narrowing) => { setNow(next); onChange(next); };
   const measure = ({ measure: key }: Scale, span: Span) => {
@@ -27,7 +28,7 @@ export function Filter({ search, narrowing, onChange }: { search: string; narrow
 
   const label = status !== 'ready' ? 'Show boards'
     : boards.length === 0 ? 'Nothing fits'
-      : hasMore ? `Show ${boards.length}+ boards` : `Show ${plural(boards.length, 'board')}`;
+      : hasMore ? `Show ${boards.length}+ boards` : `Show ${plural(total ?? boards.length, 'board')}`;
 
   return (
     <Frame

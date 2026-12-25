@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { deleteFinOpinion, getFinPage, type Fin, type FinOpinion } from '@glidr/data';
-import { refreshScreens, useLoad } from '../../src/lib/load';
+import { deleteFinOpinion, type Fin, type FinOpinion } from '@glidr/data';
+import { useAuth } from '../../src/context/AuthContext';
+import { refreshEverything, useCatalogue } from '../../src/lib/catalogue';
+import { useLoad } from '../../src/lib/load';
+import { finPage } from '../../src/lib/pages';
 import { share } from '../../src/lib/share';
 import { supabase } from '../../src/lib/supabase';
 import { describeSize } from '../../src/lib/surfer';
@@ -12,7 +15,7 @@ import { useSheet } from '../../src/sheet/SheetContext';
 import { colors, stroke } from '../../src/theme';
 import { Button, IconButton, TextButton } from '../../src/ui/Button';
 import { FinPic } from '../../src/ui/Fins';
-import { Page, Section, Trouble } from '../../src/ui/Page';
+import { Page, Rest, Section, Trouble } from '../../src/ui/Page';
 import { Shelf } from '../../src/ui/Rack';
 import { Stars, TapStars } from '../../src/ui/Stars';
 import { Display, Heading, Headline, Small, T } from '../../src/ui/T';
@@ -20,15 +23,18 @@ import { useLayout } from '../../src/ui/useLayout';
 
 export default function FinPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
   const { open, say } = useSheet();
   const { wide } = useLayout();
-  const loaded = useLoad(() => getFinPage(supabase, id), [id]);
-  useTitle(loaded.status === 'ready' && loaded.data ? `${loaded.data.fin.maker} ${loaded.data.fin.name}` : undefined);
+  const loaded = useLoad(finPage(id, user?.id));
+  const known = useCatalogue()?.fins.find((one) => one.id === id);
+  const page = loaded.status === 'ready' ? loaded.data : known && { fin: known, opinions: [], boards: [] };
+  useTitle(page ? `${page.fin.maker} ${page.fin.name}` : undefined);
 
-  if (loaded.status !== 'ready') return <Trouble state={loaded} />;
-  if (!loaded.data) return <Trouble state={null} missing />;
+  if (page === undefined && loaded.status !== 'ready') return <Trouble state={loaded} />;
+  if (!page) return <Trouble state={null} missing />;
 
-  const { fin, opinions, boards } = loaded.data;
+  const { fin, opinions, boards } = page;
   const mine = opinions.find(({ isMine }) => isMine);
   const tell = async () => { if ((await share(`/fin/${id}`, `${fin.maker} ${fin.name}`)) === 'copied') say('Link copied'); };
 
@@ -44,17 +50,17 @@ export default function FinPage() {
         </View>
       </View>
 
-      {opinions.length > 0 ? (
+      {fin.opinionCount > 0 ? (
         <View style={styles.score}>
           <Display size="xxl" testID="fin-rating">{fin.rating.toFixed(1)}</Display>
           <View>
             <Stars rating={fin.rating} size="m" />
-            <T>{opinions.length === 1 ? 'One opinion so far' : plural(opinions.length, 'opinion')}</T>
+            <T>{fin.opinionCount === 1 ? 'One opinion so far' : plural(fin.opinionCount, 'opinion')}</T>
           </View>
         </View>
       ) : <Heading size="title" style={{ paddingBottom: 28 }}>Nobody's rated these yet.</Heading>}
 
-      <Section>
+      {(loaded.status === 'ready' || !user) && <Section>
         {mine ? (
           <View style={styles.mine}>
             <Heading style={{ flex: 1 }}>You gave them {plural(mine.rating, 'star')}</Heading>
@@ -66,13 +72,16 @@ export default function FinPage() {
             <TapStars onRate={(rating) => open({ step: 'rate-fin', fin, rating })} />
           </>
         )}
-      </Section>
+      </Section>}
+      {loaded.status !== 'ready' && <Rest state={loaded} />}
+      {loaded.status === 'ready' && <>
 
       <Section title="Boards they go in">
         {boards.length > 0 ? <Shelf boards={boards} /> : <T color={colors.mid}>Nobody's paired them up yet. Rate a board and pick these as your favourites in it.</T>}
       </Section>
 
       {opinions.length > 0 && <Section title="Opinions">{opinions.map((opinion) => <FinOpinionCard key={opinion.id} opinion={opinion} />)}</Section>}
+      </>}
     </Page>
   );
 }
@@ -86,7 +95,7 @@ function FinOpinionCard({ opinion }: { opinion: FinOpinion }) {
   const [isAsking, setAsking] = useState(false);
   const { isMine, userId, username, rating, text } = opinion;
   const remove = () => deleteFinOpinion(supabase, opinion.id).then(
-    () => { refreshScreens(); say('Gone. Like it never happened.'); },
+    () => { refreshEverything(); say('Gone. Like it never happened.'); },
     () => { setAsking(false); say("Couldn't delete that. Try again in a sec."); },
   );
 

@@ -6,7 +6,15 @@ struct Session: Codable, Sendable {
   let expiresAt: Date
 }
 
+enum Reads: Sendable {
+  case fresh, saved
+  case within(TimeInterval)
+
+  @TaskLocal static var now = fresh
+}
+
 enum BackendError: Error {
+  case notSaved
   case refused(status: Int, code: String)
   case unreachable
 }
@@ -20,6 +28,8 @@ actor Backend {
 
   private var session: Session?
   private var refreshing: Task<Session?, Error>?
+  private var answers: [URL: (data: Data, at: Date)] = [:]
+  private var asked: [URL: Task<Data, Error>] = [:]
 
   private init() {
     #if DEBUG
@@ -43,7 +53,60 @@ actor Backend {
 
   func read<Result: Decodable & Sendable>(_ path: String, _ query: [String: String?] = [:]) async throws -> Result {
     let request = makeRequest("rest/v1/\(path)", query)
-    do { return try decode(await send(request)) } catch BackendError.unreachable { return try decode(await send(request)) }
+    let url = request.url!
+    switch Reads.now {
+    case .saved:
+      guard let data = answers[url]?.data ?? Self.savedFile(url, for: session).flatMap({ try? Data(contentsOf: $0) }) else { throw BackendError.notSaved }
+      return try decode(data)
+    case .within(let age):
+      if let answer = answers[url], answer.at.timeIntervalSinceNow > -age { return try decode(answer.data) }
+    case .fresh: break
+    }
+    return try decode(await ask(request, url))
+  }
+
+  private func ask(_ request: URLRequest, _ url: URL) async throws -> Data {
+    if let task = asked[url] { return try await task.value }
+    let task = Task { do { return try await send(request) } catch BackendError.unreachable { return try await send(request) } }
+    asked[url] = task
+    defer { if asked[url] == task { asked[url] = nil } }
+    let data = try await task.value
+    if asked[url] == task {
+      answers[url] = (data, .now)
+      if let file = Self.savedFile(url, for: session) { try? data.write(to: file, options: .atomic) }
+    }
+    return data
+  }
+
+  func forgetAnswers() {
+    (answers, asked) = ([:], [:])
+    try? FileManager.default.removeItem(at: Self.folder.appending(path: "surfer_page"))
+  }
+
+  private static let folder: URL = {
+    let folder = URL.cachesDirectory.appending(path: "answers")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+  }()
+
+  private static func savedFile(_ url: URL, for session: Session?) -> URL? {
+    switch url.lastPathComponent {
+    case "home_page", "shapers", "shaper_stats": folder.appending(path: url.lastPathComponent)
+    case "surfer_page" where url.query()?.contains(session?.userId ?? "nobody") == true: folder.appending(path: "surfer_page")
+    default: nil
+    }
+  }
+
+  func shelf(known: String?) async throws -> Shelf? {
+    let data = try await send(makeRequest("rest/v1/rpc/catalogue", ["p_known": known]))
+    guard let shelf = Shelf(try decode(data) as Shelf.Reply) else { return nil }
+    try? data.write(to: Self.folder.appending(path: "catalogue"), options: .atomic)
+    return shelf
+  }
+
+  nonisolated static func savedShelf() async -> Shelf? {
+    guard let data = try? Data(contentsOf: folder.appending(path: "catalogue")), let reply: Shelf.Reply = try? decode(data) else { return nil }
+    return Shelf(reply)
   }
 
   func run(_ name: String, _ arguments: some Encodable & Sendable) async throws {
@@ -96,6 +159,7 @@ actor Backend {
   func signOut() async {
     let old = session
     keep(nil)
+    forgetAnswers()
     if let old { _ = try? await deliver(makeRequest("auth/v1/logout", ["scope": "local"], method: "POST"), as: old) }
   }
 
@@ -171,7 +235,9 @@ actor Backend {
     throw BackendError.refused(status: status, code: "\(reply?["error_code"] ?? reply?["code"] ?? "")")
   }
 
-  private func decode<Result: Decodable>(_ data: Data) throws -> Result {
+  private func decode<Result: Decodable>(_ data: Data) throws -> Result { try Self.decode(data) }
+
+  private static func decode<Result: Decodable>(_ data: Data) throws -> Result {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
     return try decoder.decode(Result.self, from: data)

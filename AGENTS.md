@@ -51,6 +51,8 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 - When deleting an account, remove photo files before the login. Afterwards nobody has permission to.
 - Rating a board again edits your existing opinion. If that lookup fails, never open a blank form: posting it would wipe the old one. A guest's draft is merged into what they said before.
 - Expo caches the backend address in builds. `ship.sh` builds with `--clear` for that reason.
+- glidr.surf runs behind `public/sw.js`: returning visitors get the version they already have and the new one on their next visit. The development server doesn't use it.
+- Guests' reads carry the public key in the address, not in a header, because a header costs an extra round trip per request.
 - In a journey, wait on what the screen shows. Polling the database starves the event loop and stalls uploads.
 
 ## iPhone app
@@ -81,7 +83,9 @@ Two things carry it: board photos cut out and stood on a rack, and one loud post
 - Bottoms and rockers lie flat under the poster, deck up, turned to face the same way. Never mirror a photo: the logos would read backwards.
 - A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
 - Both apps lift the board out of a photo: Apple's Vision on iPhone (`API/Cutout.swift`), U²-Net in the browser (`src/lib/cutout.ts`). Keep their shape checks the same.
-- After a write call `refreshScreens()`, and every open screen reloads.
+- After a write that changes a board or fin call `refreshEverything()` on the website, `refreshScreens()` for votes and follows, and `app.refresh()` on the iPhone. Every open screen reloads.
+- Nobody waits for what the device already knows. `catalogue()` sends every board and fin once, both apps keep it, and lists, search, sorting, filters and posters come from it. Pages show their last answer and refresh behind it. A new screen starts from the catalogue and asks for the rest.
+- Exact search, sorting and size filters exist three times: `find_boards`, `packages/data/src/catalogue.ts` and the iPhone's `API/Shelf.swift`. Change them together; the simulation compares the first two. Typos are only forgiven by the database, when the device finds nothing.
 - A size filter fits one stock size, not a mix of several, and snaps to sixteenths because shapers round (2.63 for 2 5/8).
 - An opinion on a board names one favourite set of fins, saved as its `fin` tag. A board's favourites are the sets most of its surfers named. Stars for the fins themselves live in `fin_opinions`.
 - Pages come from the database in one request: `home_page`, `board_page`, `fin_page`, `compare_page`, `surfer_page`, `find_boards`, `find_fins`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.

@@ -195,7 +195,7 @@ struct RateScreen: View {
     if app.member == .restoring || app.member == .unreachable { await app.enter() }
     guard app.member != .unreachable else { status = .missing; return }
     do {
-      let mine = app.surfer == nil ? nil : try await Glidr.boardPage(board.id)?.opinions.first(where: \.isMine)
+      let mine = app.surfer == nil ? nil : try await Reads.$now.withValue(.within(60)) { [id = board.id] in try await Glidr.boardPage(id) }?.opinions.first(where: \.isMine)
       var saved = app.drafts[draftKey] ?? mine.map { Draft($0) } ?? Draft()
       if stars > 0 { saved.rating = stars }
       (draft, isEdit, status) = (saved, mine != nil, .open)

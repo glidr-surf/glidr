@@ -50,6 +50,7 @@ export interface Board {
   rating: number;
   opinionCount: number;
   buyAgainPercent: number;
+  controversy: number;
   verdict?: string;
 }
 

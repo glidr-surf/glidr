@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { join, type Surfer } from '@glidr/data';
+import { readDisk, writeDisk } from '../lib/disk';
 import { supabase } from '../lib/supabase';
 
 export type Auth = { status: 'restoring' | 'guest' | 'unreachable' } | { status: 'member'; user: Surfer; isNew: boolean };
@@ -13,12 +14,18 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
 }
 
+const ME = 'me';
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function identify(): Promise<Auth> {
   try {
-    if (!(await supabase.session())) return { status: 'guest' };
+    if (!(await supabase.session())) {
+      writeDisk(ME, undefined);
+      return { status: 'guest' };
+    }
     const { surfer, isNew } = await join(supabase);
+    writeDisk(ME, surfer);
     return { status: 'member', user: surfer, isNew };
   } catch {
     return { status: 'unreachable' };
@@ -26,7 +33,10 @@ async function identify(): Promise<Auth> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [auth, setAuth] = useState<Auth>({ status: 'restoring' });
+  const [auth, setAuth] = useState<Auth>(() => {
+    const me = readDisk<Surfer>(ME);
+    return me ? { status: 'member', user: me, isNew: false } : { status: 'restoring' };
+  });
   const latest = useRef(0);
 
   const enter = useCallback(async (): Promise<Auth> => {
@@ -41,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stopListening = supabase.onSession((session) => {
       if (session) return;
+      writeDisk(ME, undefined);
       latest.current++;
       setAuth({ status: 'guest' });
     });

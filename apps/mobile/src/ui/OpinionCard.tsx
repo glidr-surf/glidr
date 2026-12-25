@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import { deleteOpinion, voteOnOpinion, type Board, type Opinion } from '@glidr/data';
-import { refreshScreens } from '../lib/load';
+import { refreshEverything } from '../lib/catalogue';
 import { supabase } from '../lib/supabase';
 import { describeSize } from '../lib/surfer';
 import { sentence } from '../lib/words';
@@ -27,7 +27,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
     setDeleting('going');
     try {
       await deleteOpinion(supabase, opinion.id);
-      refreshScreens();
+      refreshEverything();
       say('Gone. Like it never happened.');
     } catch {
       setDeleting('no');

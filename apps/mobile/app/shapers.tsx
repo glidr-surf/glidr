@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { getShapers } from '@glidr/data';
 import { useLoad } from '../src/lib/load';
-import { supabase } from '../src/lib/supabase';
+import { shapers as allShapers } from '../src/lib/pages';
 import { useTitle } from '../src/lib/useTitle';
 import { colors } from '../src/theme';
 import { Page, Row, Trouble } from '../src/ui/Page';
@@ -11,7 +10,7 @@ import { useLayout } from '../src/ui/useLayout';
 export default function ShapersPage() {
   useTitle('Shapers');
   const { wide } = useLayout();
-  const loaded = useLoad(() => getShapers(supabase), []);
+  const loaded = useLoad(allShapers);
   if (loaded.status !== 'ready') return <Trouble state={loaded} />;
 
   const shapers = [...loaded.data].sort((a, b) => a.name.localeCompare(b.name));

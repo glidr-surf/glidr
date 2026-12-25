@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { getBoardPage, type Board, type BoardPage as Page } from '@glidr/data';
+import type { Board, BoardPage as Page } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
 import { describe, drawnLength, feet, fraction, range } from '../../src/lib/dims';
 import { listed, waveShares } from '../../src/lib/insights';
-import { useLoad } from '../../src/lib/load';
+import { useKnownBoards } from '../../src/lib/catalogue';
+import { useLoad, type Loaded } from '../../src/lib/load';
+import { boardPage } from '../../src/lib/pages';
 import { share } from '../../src/lib/share';
-import { supabase } from '../../src/lib/supabase';
 import { useTitle } from '../../src/lib/useTitle';
 import { plural, RIDE, sentence } from '../../src/lib/words';
 import { useSheet } from '../../src/sheet/SheetContext';
@@ -18,7 +19,7 @@ import { Angles } from '../../src/ui/Angles';
 import { FinRow, surfers } from '../../src/ui/Fins';
 import { Icon } from '../../src/ui/Icon';
 import { OpinionCard } from '../../src/ui/OpinionCard';
-import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
+import { Foot, Rest, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
 import { Pic } from '../../src/ui/Pic';
 import { Stars, TapStars } from '../../src/ui/Stars';
 import { Display, Heading, Small, T } from '../../src/ui/T';
@@ -35,19 +36,22 @@ export default function BoardPage() {
   const { user } = useAuth();
   const { wide, clearBar } = useLayout();
   const [isPastPoster, setIsPastPoster] = useState(false);
-  const loaded = useLoad(() => getBoardPage(supabase, id), [id, user?.id]);
-  useTitle(loaded.status === 'ready' ? loaded.data?.board.name : undefined);
+  const loaded = useLoad(boardPage(id, user?.id));
+  const [known] = useKnownBoards([id]);
+  const board = loaded.status === 'ready' ? loaded.data?.board : known;
+  useTitle(board?.name);
 
-  if (loaded.status !== 'ready') return <Trouble state={loaded} />;
-  if (!loaded.data) return <Trouble state={null} missing />;
+  if (!board) return loaded.status === 'ready' ? <Trouble state={null} missing /> : <Trouble state={loaded} />;
 
-  const facts = <><Angles {...loaded.data} /><Facts {...loaded.data} /></>;
+  const facts = loaded.status === 'ready' && loaded.data
+    ? <><Angles {...loaded.data} /><Facts {...loaded.data} /></>
+    : loaded.status !== 'ready' && <Outline board={board} rest={loaded} />;
   if (wide) {
     return (
       <View style={styles.screen}>
         <View style={styles.top}><Top /></View>
         <View style={styles.split}>
-          <Poster board={loaded.data.board} />
+          <Poster board={board} />
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.column}>{facts}</ScrollView>
         </View>
       </View>
@@ -60,7 +64,7 @@ export default function BoardPage() {
         scrollEventThrottle={32}
         onScroll={({ nativeEvent }) => setIsPastPoster(nativeEvent.contentOffset.y > POSTER)}
       >
-        <Poster board={loaded.data.board} />
+        <Poster board={board} />
         <View style={{ padding: PAD, paddingTop: 28 }}>{facts}<Foot /></View>
       </ScrollView>
       {isPastPoster && <UnderClock />}
@@ -125,6 +129,63 @@ function Poster({ board }: { board: Board }) {
   );
 }
 
+function Outline({ board, rest }: { board: Board; rest: Exclude<Loaded<unknown>, { status: 'ready' }> }) {
+  const { user } = useAuth();
+  return (
+    <>
+      <Score board={board} />
+      {!user && <Ridden board={board} />}
+      <Rest state={rest} />
+    </>
+  );
+}
+
+function Score({ board, again }: { board: Board; again?: string }) {
+  if (board.opinionCount === 0) {
+    return (
+      <View style={{ paddingBottom: 28 }}>
+        <Heading size="title">Nobody's owned up to riding this yet.</Heading>
+        <T color={colors.mid}>First one in sets the tone.</T>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.score}>
+      <Display size="xxl" testID="rating">{board.rating.toFixed(1)}</Display>
+      <View>
+        <Stars rating={board.rating} size="m" />
+        <T>{board.opinionCount === 1 ? 'One opinion so far' : plural(board.opinionCount, 'opinion')}</T>
+        {again && <T>{again} would buy it again</T>}
+      </View>
+    </View>
+  );
+}
+
+function Ridden({ board, mine }: { board: Board; mine?: Page['opinions'][number] }) {
+  const { open } = useSheet();
+  return (
+    <>
+      <Section>
+        {mine ? (
+          <View style={styles.mine}>
+            <Heading style={{ flex: 1 }}>You gave it {plural(mine.scores.overall_rating, 'star')}</Heading>
+            <Button small look="quiet" label="Edit" onPress={() => open({ step: 'rate', boardId: board.id })} />
+          </View>
+        ) : (
+          <>
+            <Heading>Ridden it? Tap a star.</Heading>
+            <TapStars onRate={(rating) => open({ step: 'rate', boardId: board.id, rating })} />
+          </>
+        )}
+      </Section>
+      <Pressable testID="compare" role="button" onPress={() => open({ step: 'compare', board, side: 1 })} style={styles.compare}>
+        <T style={{ flex: 1 }}>Torn between two? Compare it</T>
+        <Icon name="forward" size="xs" color={colors.mid} />
+      </Pressable>
+    </>
+  );
+}
+
 function Facts({ board, facts, favouriteFins, opinions, videos }: Page) {
   const { user } = useAuth();
   const { open } = useSheet();
@@ -144,40 +205,8 @@ function Facts({ board, facts, favouriteFins, opinions, videos }: Page) {
 
   return (
     <>
-      {opinions.length > 0 ? (
-        <View style={styles.score}>
-          <Display size="xxl" testID="rating">{board.rating.toFixed(1)}</Display>
-          <View>
-            <Stars rating={board.rating} size="m" />
-            <T>{opinions.length === 1 ? 'One opinion so far' : plural(opinions.length, 'opinion')}</T>
-            {asked > 1 && <T>{verdict} would buy it again</T>}
-          </View>
-        </View>
-      ) : (
-        <View style={{ paddingBottom: 28 }}>
-          <Heading size="title">Nobody's owned up to riding this yet.</Heading>
-          <T color={colors.mid}>First one in sets the tone.</T>
-        </View>
-      )}
-
-      <Section>
-        {mine ? (
-          <View style={styles.mine}>
-            <Heading style={{ flex: 1 }}>You gave it {plural(mine.scores.overall_rating, 'star')}</Heading>
-            <Button small look="quiet" label="Edit" onPress={() => open({ step: 'rate', boardId: board.id })} />
-          </View>
-        ) : (
-          <>
-            <Heading>Ridden it? Tap a star.</Heading>
-            <TapStars onRate={(rating) => open({ step: 'rate', boardId: board.id, rating })} />
-          </>
-        )}
-      </Section>
-
-      <Pressable testID="compare" role="button" onPress={() => open({ step: 'compare', board, side: 1 })} style={styles.compare}>
-        <T style={{ flex: 1 }}>Torn between two? Compare it</T>
-        <Icon name="forward" size="xs" color={colors.mid} />
-      </Pressable>
+      <Score board={board} again={asked > 1 ? verdict : undefined} />
+      <Ridden board={board} mine={mine} />
 
       {opinions.length === 0 && <Watch videos={videos} />}
 

@@ -11,7 +11,7 @@ describe('looking around', () => {
     await user.press(await screen.findByTestId(`board-${FLAT_TRACKER}`));
     expect(await screen.findByText('FLAT\nTRACKER')).toBeTruthy();
     expect(screen.getByText('Christenson')).toBeTruthy();
-    expect(screen.getByText('WaxedPoetic')).toBeTruthy();
+    expect(await screen.findByText('WaxedPoetic')).toBeTruthy();
     expect(screen.getByTestId('rating')).toHaveTextContent('4.5');
   });
 
@@ -26,7 +26,7 @@ describe('looking around', () => {
       await waitFor(() => expect(shown()).not.toBe(before), { timeout: 2000 }).catch(press);
     };
     await press();
-    await user.press(screen.getByTestId('type-Log'));
+    await user.press(screen.getByTestId('type-Mid'));
     expect(screen.queryByTestId('highlight')).toBeNull();
     expect(await screen.findByTestId(`board-${FLAT_TRACKER}`)).toBeTruthy();
   });

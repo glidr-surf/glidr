@@ -8,7 +8,7 @@ struct HomeFeed: View {
     VStack(alignment: .leading, spacing: 0) {
       if let highlight = home.highlight {
         NavigationLink(value: Page.board(highlight.board.id)) { Poster(highlight: highlight) }
-          .buttonStyle(.plain).accessibilityIdentifier("highlight").padding(.top, 16)
+          .buttonStyle(Opens(page: .board(highlight.board.id))).accessibilityIdentifier("highlight").padding(.top, 16)
       }
       if !home.picks.isEmpty {
         HStack {

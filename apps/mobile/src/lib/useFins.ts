@@ -1,29 +1,36 @@
-import { useEffect, useState } from 'react';
-import { getFins, type Fin, type FinSetup } from '@glidr/data';
+import { useEffect, useMemo, useState } from 'react';
+import { getFins, searchFins, type Fin, type FinSetup } from '@glidr/data';
+import { useCatalogue } from './catalogue';
 import { onRefresh } from './load';
 import { supabase } from './supabase';
 
 const PAGE = 60;
-const TYPING_PAUSE_MS = 200;
+const TYPING_PAUSE_MS = 120;
 
 type Fins = { status: 'loading' | 'failed'; fins: Fin[] } | { status: 'ready'; fins: Fin[]; hasMore: boolean };
 
-export function useFins({ search, setup }: { search: string; setup?: FinSetup }): Fins & { more: () => void } {
-  const [state, setState] = useState<Fins>({ status: 'loading', fins: [] });
-  const [limit, setLimit] = useState(PAGE);
+export function useFins({ search, setup, page = PAGE }: { search: string; setup?: FinSetup; page?: number }): Fins & { more: () => void } {
+  const catalogue = useCatalogue();
+  const question = `${search}/${setup}`;
+  const [shown, setShown] = useState({ question, count: page });
+  const count = shown.question === question ? shown.count : page;
+  const here = useMemo(() => catalogue && searchFins(catalogue.fins, { search, setup }), [catalogue, question]);
+  const knowsBetter = here !== null && (here.length > 0 || !search);
+  const [there, setThere] = useState<Fins>({ status: 'loading', fins: [] });
 
-  useEffect(() => setLimit(PAGE), [search, setup]);
   useEffect(() => {
+    if (knowsBetter) return;
     let isCurrent = true;
-    const load = () => getFins(supabase, { search, setup, limit }).then(
-      (fins) => { if (isCurrent) setState({ status: 'ready', fins, hasMore: fins.length === limit }); },
-      () => { if (isCurrent) setState(({ fins }) => ({ status: 'failed', fins })); },
+    const load = () => getFins(supabase, { search, setup, limit: count }).then(
+      (fins) => { if (isCurrent) setThere({ status: 'ready', fins, hasMore: fins.length === count }); },
+      () => { if (isCurrent) setThere(({ fins }) => ({ status: 'failed', fins })); },
     );
-    setState(({ fins }) => ({ status: 'loading', fins }));
+    setThere(({ fins }) => ({ status: 'loading', fins }));
     const timer = setTimeout(() => void load(), search ? TYPING_PAUSE_MS : 0);
     const stop = onRefresh(() => void load());
     return () => { isCurrent = false; clearTimeout(timer); stop(); };
-  }, [search, setup, limit]);
+  }, [question, count, knowsBetter]);
 
-  return { ...state, more: () => setLimit(limit + PAGE) };
+  const more = () => setShown({ question, count: count + page });
+  return knowsBetter ? { status: 'ready', fins: here.slice(0, count), hasMore: here.length > count, more } : { ...there, more };
 }

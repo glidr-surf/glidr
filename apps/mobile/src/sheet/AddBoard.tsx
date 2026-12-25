@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { addBoard, getShapers, type BoardType, type Shaper } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
-import { refreshScreens } from '../lib/load';
+import { refreshEverything } from '../lib/catalogue';
 import { supabase } from '../lib/supabase';
 import { useBoards } from '../lib/useBoards';
 import { BOARD_TYPES } from '../lib/words';
@@ -37,7 +37,7 @@ export function AddBoard({ name: typed }: { name: string }) {
 
   const add = async () => {
     const boardId = await addBoard(supabase, { name, shaper: maker, type: type! });
-    refreshScreens();
+    refreshEverything();
     open({ step: 'rate', boardId });
   };
   const submit = async () => {

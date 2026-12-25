@@ -73,6 +73,16 @@ export function Trouble({ state, missing }: { state: Exclude<Loaded<unknown>, { 
   );
 }
 
+export function Rest({ state }: { state: Exclude<Loaded<unknown>, { status: 'ready' }> }) {
+  if (state.status === 'loading') return <View style={{ height: 280 }} aria-busy aria-label="Loading" />;
+  return (
+    <View style={styles.trouble}>
+      <Heading>Couldn't load the rest.</Heading>
+      <TextButton onPress={state.retry}>Try again</TextButton>
+    </View>
+  );
+}
+
 export function Section({ title, end, children }: { title?: string; end?: ReactNode; children: ReactNode }) {
   return (
     <View style={styles.section}>

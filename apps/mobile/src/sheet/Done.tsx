@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { getNextBoards, getSurferPage, type Surfer } from '@glidr/data';
+import { getNextBoards, type Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
-import { useLoad } from '../lib/load';
+import { ask, useLoad } from '../lib/load';
+import { surferPage } from '../lib/pages';
 import { share } from '../lib/share';
 import { supabase } from '../lib/supabase';
 import { plural } from '../lib/words';
@@ -23,10 +24,13 @@ export function Done({ boardId, isNew }: { boardId: string; isNew: boolean }) {
 function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user: Surfer }) {
   const { open, close, say } = useSheet();
   const { save, nameField, sizeFields } = useMe(user);
-  const loaded = useLoad(async () => {
-    const [page, next] = await Promise.all([getSurferPage(supabase, user.id), getNextBoards(supabase)]);
-    return { ...page!.rack.find(({ board }) => board.id === boardId)!, count: page!.rack.length, next };
-  }, [boardId, user.id]);
+  const loaded = useLoad({
+    key: `done/${boardId}/${user.id}`,
+    load: async () => {
+      const [page, next] = await Promise.all([ask(surferPage(user.id, user.id)), getNextBoards(supabase)]);
+      return { ...page!.rack.find(({ board }) => board.id === boardId)!, count: page!.rack.length, next };
+    },
+  });
 
   const leave = async () => { if (await save()) close(); };
   const tell = async () => { if ((await share(`/board/${boardId}`, 'My opinion on Glidr')) === 'copied') { close(); say('Link copied'); } };

@@ -1,8 +1,10 @@
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { getBoards, getShaper } from '@glidr/data';
+import { getBoards, searchBoards } from '@glidr/data';
+import { useCatalogue } from '../../src/lib/catalogue';
 import { drawnLength } from '../../src/lib/dims';
-import { useLoad } from '../../src/lib/load';
+import { lastKnown, useLoad } from '../../src/lib/load';
+import { shaper as oneShaper, shapers } from '../../src/lib/pages';
 import { share } from '../../src/lib/share';
 import { supabase } from '../../src/lib/supabase';
 import { useTitle } from '../../src/lib/useTitle';
@@ -20,16 +22,17 @@ export default function ShaperPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { say } = useSheet();
   const { wide } = useLayout();
-  const loaded = useLoad(async () => {
-    const [shaper, boards] = await Promise.all([getShaper(supabase, id), getBoards(supabase, { shaperId: id, limit: MOST_BOARDS })]);
-    return shaper && { shaper, boards: boards.sort((a, b) => drawnLength(a) - drawnLength(b)) };
-  }, [id]);
-  useTitle(loaded.status === 'ready' ? loaded.data?.shaper.name : undefined);
+  const catalogue = useCatalogue();
+  const known = lastKnown(shapers)?.find((shaper) => shaper.id === id);
+  const fresh = useLoad(oneShaper(id));
+  const listed = useLoad({ key: `shaper/${id}/boards/${catalogue !== null}`, load: async () => (catalogue ? [] : getBoards(supabase, { shaperId: id, limit: MOST_BOARDS })) });
+  const shaper = fresh.status === 'ready' && fresh.data ? fresh.data : known;
+  useTitle(shaper?.name);
 
-  if (loaded.status !== 'ready') return <Trouble state={loaded} />;
-  if (!loaded.data) return <Trouble state={null} missing />;
-
-  const { shaper, boards } = loaded.data;
+  if (!shaper) return fresh.status === 'ready' ? <Trouble state={null} missing /> : <Trouble state={fresh} />;
+  if (!catalogue && listed.status !== 'ready') return <Trouble state={listed} />;
+  const boards = (catalogue ? searchBoards(catalogue.boards, { shaperId: id }) : listed.status === 'ready' ? [...listed.data] : [])
+    .sort((a, b) => drawnLength(a) - drawnLength(b));
   const numbers = [
     plural(boards.length, 'board'),
     ...(shaper.opinionCount ? [plural(shaper.opinionCount, 'opinion'), `${shaper.avgRating.toFixed(1)} average`] : []),

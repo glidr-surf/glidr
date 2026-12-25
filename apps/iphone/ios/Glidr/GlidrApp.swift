@@ -10,6 +10,7 @@ struct GlidrApp: App {
         .environment(app)
         .tint(.ink)
         .task { await app.enter() }
+        .task { await app.stock() }
     }
   }
 }

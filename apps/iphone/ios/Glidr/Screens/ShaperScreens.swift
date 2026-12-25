@@ -18,13 +18,14 @@ struct ShapersScreen: View {
 }
 
 struct ShaperScreen: View {
+  @Environment(AppModel.self) private var app
   let id: String
 
   var body: some View {
-    Loading(key: id) { [id] in
+    Loading(key: "\(id) \(app.shelf?.version ?? "")") { [id, shelf = app.shelf] in
       async let shapers = Glidr.shapers()
-      async let boards = Glidr.boards(shaperId: id, limit: 300)
-      let (all, theirs) = try await (shapers, boards)
+      let theirs = if let shelf { shelf.boards(shaperId: id) } else { try await Glidr.boards(shaperId: id, limit: 300) }
+      let all = try await shapers
       return all.first { $0.id == id }.map { ($0, theirs.sorted { $0.drawnLength < $1.drawnLength }) }
     } content: { shaper, boards in
       ScrollView {

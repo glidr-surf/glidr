@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { getBoard, type Board } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
+import { knownBoard } from '../lib/catalogue';
 import { asDims, describe, feet, parseDims } from '../lib/dims';
 import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft';
 import { pickPhoto } from '../lib/pickPhoto';
@@ -46,7 +47,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
       const now = auth.status === 'guest' || auth.status === 'member' ? auth : await enter();
       if (now.status === 'unreachable') throw new Error('unreachable');
       const [board, existing] = await Promise.all([
-        getBoard(supabase, boardId),
+        knownBoard(boardId) ?? getBoard(supabase, boardId),
         now.status === 'member' ? myOpinion(boardId, now.user.id) : undefined,
       ]);
       if (!board) throw new Error('missing');

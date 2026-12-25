@@ -79,7 +79,7 @@ describe('a member', () => {
     await user.type(await screen.findByTestId('new-shaper'), 'Christenson');
     await user.clear(screen.getByTestId('new-model'));
     await user.type(screen.getByTestId('new-model'), 'tracker');
-    expect(await screen.findByTestId(`pick-${FLAT_TRACKER}`)).toBeTruthy();
+    expect((await screen.findAllByTestId(`pick-${FLAT_TRACKER}`)).length).toBeGreaterThan(0);
     await user.clear(screen.getByTestId('new-model'));
     await user.type(screen.getByTestId('new-model'), name);
     await user.press(screen.getByTestId('pick-GUN'));

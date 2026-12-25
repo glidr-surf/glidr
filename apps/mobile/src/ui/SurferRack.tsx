@@ -1,8 +1,9 @@
 import { View } from 'react-native';
-import { follow, getSurferPage, unfollow } from '@glidr/data';
+import { follow, unfollow } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { drawnLength } from '../lib/dims';
 import { refreshScreens, useLoad } from '../lib/load';
+import { surferPage } from '../lib/pages';
 import { share } from '../lib/share';
 import { supabase } from '../lib/supabase';
 import { describeSize } from '../lib/surfer';
@@ -23,7 +24,7 @@ export function SurferRack({ surferId }: { surferId: string }) {
   const { open, say, asMember } = useSheet();
   const { wide, width } = useLayout();
   const isMe = surferId === user?.id;
-  const loaded = useLoad(() => getSurferPage(supabase, surferId), [surferId, user?.id]);
+  const loaded = useLoad(surferPage(surferId, user?.id));
   useTitle(isMe ? 'Your rack' : loaded.status === 'ready' ? loaded.data?.surfer.username : undefined);
 
   if (loaded.status !== 'ready') return <Trouble state={loaded} />;

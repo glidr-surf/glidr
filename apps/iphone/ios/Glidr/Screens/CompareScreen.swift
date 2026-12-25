@@ -5,8 +5,17 @@ struct CompareScreen: View {
   let left, right: String
 
   var body: some View {
-    Loading(key: "\(left) \(right)") { [left, right] in try await Glidr.comparison(left, right) } content: { comparison in
-      let inks: [Ink] = comparison.sides[0].board.ink == .blue && comparison.sides[1].board.ink != .blue ? [.blue, .red] : [.red, .blue]
+    Loading(key: "\(left) \(right)") { [left, right] in try await Glidr.comparison(left, right) } outline: {
+      ScrollView {
+        if let one = app.shelf?.board(left), let other = app.shelf?.board(right) {
+          let outline = Comparison(one, other)
+          faces(outline, inks(outline))
+        }
+        ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+      }
+      .ignoresSafeArea(edges: .top)
+    } content: { comparison in
+      let inks = inks(comparison)
       ScrollView {
         VStack(spacing: 0) {
           faces(comparison, inks)
@@ -18,6 +27,10 @@ struct CompareScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
     .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .compare(left, right)) } }
+  }
+
+  private func inks(_ comparison: Comparison) -> [Ink] {
+    comparison.sides[0].board.ink == .blue && comparison.sides[1].board.ink != .blue ? [.blue, .red] : [.red, .blue]
   }
 
   private func faces(_ comparison: Comparison, _ inks: [Ink]) -> some View {
@@ -125,6 +138,14 @@ struct CompareScreen: View {
     if values.contains(where: { $0 != nil }) {
       Versus { Text(values[0] ?? "–").font(.copy) } middle: { label(name) } right: { Text(values[1] ?? "–").font(.copy).multilineTextAlignment(.trailing) }
     }
+  }
+}
+
+private extension Comparison {
+  init(_ one: Board, _ other: Board) {
+    let silent = BoardFacts(buyAgain: .init(yes: 0, asked: 0), rides: [:], waves: [:], lengths: [], fins: [], roles: [], conditions: [])
+    let sides = [one, other].map { Side(board: $0, facts: silent, best: nil, myRating: nil, wins: []) }
+    self.init(sides: sides, isCallable: false, averages: [:], riddenBoth: [], sameLitres: nil)
   }
 }
 

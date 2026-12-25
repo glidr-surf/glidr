@@ -3,7 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { Link } from 'expo-router';
 import type { Board, Opinion } from '@glidr/data';
 import { drawnLength } from '../lib/dims';
-import { refreshScreens } from '../lib/load';
+import { refreshEverything } from '../lib/catalogue';
 import { colors, PAD, PAGE, stroke } from '../theme';
 import { Icon } from './Icon';
 import { UnderClock } from './Page';
@@ -72,7 +72,7 @@ export function Rack({ boards, mine, head, foot, empty, onMore }: {
         keyboardDismissMode="on-drag"
         onEndReached={onMore}
         onEndReachedThreshold={0.6}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={refreshScreens} tintColor={colors.red} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={refreshEverything} tintColor={colors.red} />}
       />
       <UnderClock />
     </View>

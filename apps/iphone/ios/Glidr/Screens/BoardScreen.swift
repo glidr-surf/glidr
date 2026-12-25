@@ -5,7 +5,24 @@ struct BoardScreen: View {
   let id: String
 
   var body: some View {
-    Loading(key: id) { [id] in try await Glidr.boardPage(id) } content: { page in
+    Loading(key: id) { [id] in try await Glidr.boardPage(id) } outline: {
+      if let board = app.shelf?.board(id) {
+        ScrollView {
+          VStack(spacing: 0) {
+            Poster(board: board)
+            VStack(alignment: .leading, spacing: 0) {
+              Score(board: board).padding(.bottom, 28)
+              if app.surfer == nil { Ridden(board: board) }
+              ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+            }
+            .foregroundStyle(Color.ink).padding(.horizontal, 20).padding(.top, 28)
+          }
+        }
+        .ignoresSafeArea(edges: .top)
+      } else {
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+    } content: { page in
       ScrollView {
         VStack(spacing: 0) {
           Poster(board: page.board)
@@ -121,6 +138,62 @@ private struct Ruler: View {
   }
 }
 
+private struct Score: View {
+  let board: Board
+  var again: String?
+
+  var body: some View {
+    if let rating = board.avgRating {
+      HStack(spacing: 20) {
+        Text(rating.oneDecimal).font(.display(.xxl)).accessibilityIdentifier("rating")
+        VStack(alignment: .leading, spacing: 4) {
+          Stars(rating: rating, size: .m)
+          Text(board.opinionCount == 1 ? "One opinion so far" : plural(board.opinionCount, "opinion"))
+          if let again { Text("\(again) would buy it again") }
+        }
+        .font(.copy)
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Nobody's owned up to riding this yet.").font(.title)
+        Text("First one in sets the tone.").font(.copy).foregroundStyle(Color.mid)
+      }
+    }
+  }
+}
+
+private struct Ridden: View {
+  @Environment(AppModel.self) private var app
+  let board: Board
+  var mine: Opinion?
+
+  var body: some View {
+    Section {
+      if let mine {
+        HStack {
+          Text("You gave it \(plural(mine.rating, "star"))").font(.copyBold)
+          Spacer()
+          Button("Edit") { app.sheet = .rate(board) }.buttonStyle(.outline)
+        }
+      } else {
+        VStack(alignment: .leading, spacing: 0) {
+          Text("Ridden it? Tap a star.").font(.copyBold)
+          TapStars { app.sheet = .rate(board, stars: $0) }
+        }
+      }
+    }
+    Button { app.sheet = .compare(with: board, side: 1) } label: {
+      HStack {
+        Text("Torn between two? Compare it")
+        Spacer()
+        Icon(.forward, size: .xs).foregroundStyle(Color.mid)
+      }
+      .font(.copy).frame(minHeight: 60).contentShape(.rect)
+    }
+    .buttonStyle(.plain).overlay(alignment: .top) { Rule() }.accessibilityIdentifier("compare")
+  }
+}
+
 private struct Facts: View {
   @Environment(AppModel.self) private var app
   let page: BoardPage
@@ -130,30 +203,8 @@ private struct Facts: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      score.padding(.bottom, 28)
-      Section {
-        if let mine = page.opinions.first(where: \.isMine) {
-          HStack {
-            Text("You gave it \(plural(mine.rating, "star"))").font(.copyBold)
-            Spacer()
-            Button("Edit") { app.sheet = .rate(page.board) }.buttonStyle(.outline)
-          }
-        } else {
-          VStack(alignment: .leading, spacing: 0) {
-            Text("Ridden it? Tap a star.").font(.copyBold)
-            TapStars { app.sheet = .rate(page.board, stars: $0) }
-          }
-        }
-      }
-      Button { app.sheet = .compare(with: page.board, side: 1) } label: {
-        HStack {
-          Text("Torn between two? Compare it")
-          Spacer()
-          Icon(.forward, size: .xs).foregroundStyle(Color.mid)
-        }
-        .font(.copy).frame(minHeight: 60).contentShape(.rect)
-      }
-      .buttonStyle(.plain).overlay(alignment: .top) { Rule() }.accessibilityIdentifier("compare")
+      Score(board: page.board, again: facts.buyAgain.asked > 1 ? again : nil).padding(.bottom, 28)
+      Ridden(board: page.board, mine: page.opinions.first(where: \.isMine))
       if page.opinions.isEmpty && !page.videos.isEmpty { Watch(videos: page.videos) }
       if !facts.rides.isEmpty {
         Section("How it rides") {
@@ -213,25 +264,6 @@ private struct Facts: View {
       }
     }
     .foregroundStyle(Color.ink)
-  }
-
-  @ViewBuilder private var score: some View {
-    if let rating = page.board.avgRating {
-      HStack(spacing: 20) {
-        Text(rating.oneDecimal).font(.display(.xxl)).accessibilityIdentifier("rating")
-        VStack(alignment: .leading, spacing: 4) {
-          Stars(rating: rating, size: .m)
-          Text(page.opinions.count == 1 ? "One opinion so far" : plural(page.opinions.count, "opinion"))
-          if facts.buyAgain.asked > 1 { Text("\(again) would buy it again") }
-        }
-        .font(.copy)
-      }
-    } else {
-      VStack(alignment: .leading, spacing: 4) {
-        Text("Nobody's owned up to riding this yet.").font(.title)
-        Text("First one in sets the tone.").font(.copy).foregroundStyle(Color.mid)
-      }
-    }
   }
 
   private var again: String {

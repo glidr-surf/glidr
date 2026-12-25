@@ -4,6 +4,7 @@ struct PickFinScreen: View {
   let title: String
   var closes = false
   let pick: (FinChoice) -> Void
+  @Environment(AppModel.self) private var app
   @State private var text = ""
   @State private var fins: [Fin] = []
   @State private var hasFailed = false
@@ -32,7 +33,8 @@ struct PickFinScreen: View {
     .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     .toolbar { if closes { CloseButton() } }
     .task(id: typed) {
-      if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
+      if let known = app.shelf?.fins(search: typed), !known.isEmpty || typed.isEmpty { fins = Array(known.prefix(Glidr.pageSize)); return }
+      if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
       do { (fins, hasFailed) = (try await Glidr.fins(search: typed), false) } catch where !Task.isCancelled { hasFailed = true } catch {}
     }
   }
@@ -139,7 +141,7 @@ struct RateFinScreen: View {
     status = .loading
     if app.member == .restoring || app.member == .unreachable { await app.enter() }
     do {
-      let mine = if let id = fin.id, app.surfer != nil { try await Glidr.finPage(id)?.opinions.first(where: \.isMine) } else { FinOpinion?.none }
+      let mine = if let id = fin.id, app.surfer != nil { try await Reads.$now.withValue(.within(60)) { try await Glidr.finPage(id) }?.opinions.first(where: \.isMine) } else { FinOpinion?.none }
       (rating, text, isEdit, status) = (stars > 0 ? stars : mine?.rating ?? 0, mine?.text ?? "", mine != nil, .open)
     } catch { status = .missing }
   }

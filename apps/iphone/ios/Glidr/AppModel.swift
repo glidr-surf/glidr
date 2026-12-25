@@ -25,7 +25,8 @@ final class AppModel {
     case surfer(Surfer)
   }
 
-  private(set) var member = Member.restoring
+  private(set) var member = Member.restoring { didSet { remember() } }
+  private(set) var shelf: Shelf?
   private(set) var changes = 0
   private(set) var toast: String?
   var sheet: Sheet?
@@ -40,6 +41,7 @@ final class AppModel {
   @discardableResult
   func enter() async -> Newcomer? {
     guard await Backend.shared.isSignedIn else { member = .guest; return nil }
+    if member == .restoring, let me = UserDefaults.standard.data(forKey: Self.me).flatMap({ try? JSONDecoder().decode(Surfer.self, from: $0) }) { member = .surfer(me) }
     do {
       let newcomer = try await Glidr.join()
       member = .surfer(newcomer.surfer)
@@ -56,7 +58,28 @@ final class AppModel {
     refresh()
   }
 
-  func refresh() { changes += 1 }
+  func refresh() {
+    Task {
+      await Backend.shared.forgetAnswers()
+      changes += 1
+      await stock()
+    }
+  }
+
+  func stock() async {
+    if shelf == nil { shelf = await Backend.savedShelf() }
+    if let news = try? await Backend.shared.shelf(known: shelf?.version) { shelf = news }
+  }
+
+  private static let me = "me"
+
+  private func remember() {
+    switch member {
+    case .surfer(let surfer): UserDefaults.standard.set(try? JSONEncoder().encode(surfer), forKey: Self.me)
+    case .guest: UserDefaults.standard.removeObject(forKey: Self.me)
+    case .restoring, .unreachable: break
+    }
+  }
 
   func say(_ message: String) {
     toast = message

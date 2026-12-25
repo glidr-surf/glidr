@@ -83,6 +83,10 @@ export class Client {
     return this.json(`/functions/v1/${name}`, 'POST', body);
   }
 
+  openAddress(path: string): string {
+    return `${this.url}${path}${path.includes('?') ? '&' : '?'}apikey=${this.key}`;
+  }
+
   fileUrl(path: string): string {
     return `${this.url}/storage/v1/object/public/images/${path}`;
   }
@@ -205,10 +209,10 @@ export class Client {
 
   private async deliver(path: string, init: { method: string; headers?: Record<string, string>; body?: BodyInit }, token?: string): Promise<Response> {
     const bearer = token ?? (this.key.startsWith('eyJ') ? this.key : undefined);
-    const response = await this.send(`${this.url}${path}`, {
-      ...init,
-      headers: { ...init.headers, apikey: this.key, ...(bearer && { authorization: `Bearer ${bearer}` }) },
-    });
+    const skipsPreflight = init.method === 'GET' && !bearer;
+    const response = await (skipsPreflight
+      ? this.send(this.openAddress(path))
+      : this.send(`${this.url}${path}`, { ...init, headers: { ...init.headers, apikey: this.key, ...(bearer && { authorization: `Bearer ${bearer}` }) } }));
     if (response.ok) return response;
     const text = await response.text();
     let failure: { code?: string | number; error_code?: string; message?: string; msg?: string } = {};

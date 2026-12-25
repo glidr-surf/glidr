@@ -1,12 +1,13 @@
 import SwiftUI
 
 struct FinsScreen: View {
-  private struct Query: Equatable { var text = ""; var setup: String?; var changes = 0 }
+  private struct Query: Equatable { var text = ""; var setup: String?; var changes = 0; var stock: String? }
   private enum Status { case loading, failed, ready(hasMore: Bool) }
 
   @Environment(AppModel.self) private var app
   @State private var query = Query()
   @State private var fins: [Fin] = []
+  @State private var all: [Fin] = []
   @State private var status = Status.loading
 
   private var typed: String { query.text.trimmingCharacters(in: .whitespaces) }
@@ -30,9 +31,8 @@ struct FinsScreen: View {
     .autocorrectionDisabled()
     .navigationTitle("Fins")
     .refreshable { await load() }
-    .task(id: Query(text: typed, setup: query.setup, changes: app.changes)) {
-      if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
-      if !Task.isCancelled { await load() }
+    .task(id: Query(text: typed, setup: query.setup, changes: app.changes, stock: app.shelf?.version)) {
+      await load()
     }
   }
 
@@ -59,6 +59,13 @@ struct FinsScreen: View {
   }
 
   private func load() async {
+    if let known = app.shelf?.fins(search: typed, setup: query.setup), !known.isEmpty || typed.isEmpty {
+      (all, fins, status) = (known, Array(known.prefix(Glidr.pageSize)), .ready(hasMore: known.count > Glidr.pageSize))
+      return
+    }
+    all = []
+    if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
+    guard !Task.isCancelled else { return }
     do {
       fins = try await Glidr.fins(search: typed, setup: query.setup)
       status = .ready(hasMore: fins.count == Glidr.pageSize)
@@ -67,6 +74,11 @@ struct FinsScreen: View {
 
   private func more() {
     guard case .ready(hasMore: true) = status else { return }
+    if !all.isEmpty {
+      fins = Array(all.prefix(fins.count + Glidr.pageSize))
+      status = .ready(hasMore: fins.count < all.count)
+      return
+    }
     status = .loading
     Task {
       do {
@@ -85,11 +97,22 @@ struct FinScreen: View {
   let id: String
 
   var body: some View {
-    Loading(key: id) { [id] in try await Glidr.finPage(id) } content: { page in
+    Loading(key: id) { [id] in try await Glidr.finPage(id) } outline: {
+      ScrollView {
+        if let fin = app.shelf?.fin(id) {
+          VStack(alignment: .leading, spacing: 0) {
+            head(fin).padding(.bottom, 28)
+            score(fin).padding(.bottom, 28)
+          }
+          .foregroundStyle(Color.ink).padding(.horizontal, 20)
+        }
+        ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+      }
+    } content: { page in
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           head(page.fin).padding(.bottom, 28)
-          score(page).padding(.bottom, 28)
+          score(page.fin).padding(.bottom, 28)
           Section { mine(page) }
           Section("Boards they go in") {
             if page.boards.isEmpty {
@@ -127,13 +150,13 @@ struct FinScreen: View {
       .filter { !$0.isEmpty }.joined(separator: "\n")
   }
 
-  @ViewBuilder private func score(_ page: FinPage) -> some View {
-    if let rating = page.fin.avgRating {
+  @ViewBuilder private func score(_ fin: Fin) -> some View {
+    if let rating = fin.avgRating {
       HStack(spacing: 20) {
         Text(rating.oneDecimal).font(.display(.xxl)).accessibilityIdentifier("fin-rating")
         VStack(alignment: .leading, spacing: 4) {
           Stars(rating: rating, size: .m)
-          Text(page.opinions.count == 1 ? "One opinion so far" : plural(page.opinions.count, "opinion")).font(.copy)
+          Text(fin.opinionCount == 1 ? "One opinion so far" : plural(fin.opinionCount, "opinion")).font(.copy)
         }
       }
     } else {
