@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>M Mix by Chemistry | Glidr</title>
+  <meta name="description" content="Ridden the M Mix by Chemistry? Be the first to say what it actually rides like.">
+  <meta property="og:title" content="M Mix by Chemistry">
+  <meta property="og:description" content="Ridden the M Mix by Chemistry? Be the first to say what it actually rides like.">
+  <meta property="og:image" content="https://glidr.surf/og.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F2E6CE">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    html, body { height: 100%; margin: 0; background: #F2E6CE; -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    #root { display: flex; height: 100%; flex: 1; }
+    :focus-visible { outline: 3px solid #2A5CA8; outline-offset: 2px; }
+    input:focus-visible, textarea:focus-visible { outline: none; }
+  </style>
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/BebasNeue_400Regular.b2b293064f557c41411aac04d6f6710d.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_400Regular.74f9bb7405caec741a24db735b2c5733.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_500Medium.7da0c1626a365ce0164d2ae4ebb0573b.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_700Bold.7a6c1a2c6196d4d0e617b57adb997b3b.ttf">
+  <link rel="preconnect" crossorigin href="https://htnmwqaedizexicqvnos.supabase.co">
+  <link rel="preload" as="image" href="https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/236001fa-7f5d-5aa9-aa9a-6946763e986e/cutout.webp?v=37d694ec-c5d9-4b82-8b71-7c0b05da2ff0">
+  <script>
+    window.glidrSeed = String(Math.random()).slice(2);
+    window.glidrEarly = {};
+    if (!Object.keys(localStorage).some((name) => name.startsWith('sb-'))) {
+      const [, page, id] = location.pathname.split('/');
+      const early = page === '' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/home_page?p_seed=SEED&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('SEED', window.glidrSeed)
+        : page === 'board' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/board_page?p_board_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id)
+        : page === 'fin' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/fin_page?p_fin_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id) : '';
+      if (early) window.glidrEarly[early] = fetch(early);
+      if (page === '') window.glidrEarly[early].then((home) => home.clone().json()).then(({ highlight }) => {
+        if (highlight) new Image().src = 'https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/' + highlight.board.image_path + '?v=' + highlight.board.image_id;
+      }).catch(() => undefined);
+    }
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  </script>
+  <script>window.glidrBoard = {"id":"236001fa-7f5d-5aa9-aa9a-6946763e986e","name":"M Mix","shaper":"Chemistry","shaperId":"6eb192cb-5576-5808-acdb-1d954e006612","type":"SHORT","photo":{"url":"https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/236001fa-7f5d-5aa9-aa9a-6946763e986e/cutout.webp?v=37d694ec-c5d9-4b82-8b71-7c0b05da2ff0","ink":"blue"},"length":69,"width":18.75,"thickness":2.3125,"volume":26.1,"stockSizes":[[60,16.75,1.875,16.6],[61,17,2,18.3],[62,17.25,2,18.8],[63,17.625,2.0625,20],[64,17.875,2.125,21.3],[65,18.125,2.125,21.9],[66,18.375,2.1875,23.2],[67,18.5,2.25,24.4],[68,18.625,2.25,24.9],[69,18.75,2.3125,26.1],[70,18.875,2.3125,26.7],[71,19.125,2.375,28.2],[72,19.375,2.4375,29.7],[73,19.625,2.5,31.3],[74,19.75,2.5,31.9],[75,20,2.5625,33.6],[76,20.375,2.625,35.5],[77,20.75,2.75,38.3],[78,21,3,42.8]],"sourceUrl":"https://www.chemistrysurfboards.com/the-m-mix","rating":0,"opinionCount":0,"buyAgainPercent":0,"controversy":0};</script>
+</head>
+<body>
+  <noscript>Glidr needs JavaScript to run.</noscript>
+  <div id="root"></div>
+<script src="/_expo/static/js/web/entry-2ecef7060f7bedce0f73d214940783ea.js" defer></script>
+</body>
+</html>

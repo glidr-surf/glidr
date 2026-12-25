@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ante Up by Proctor | Glidr</title>
+  <meta name="description" content="Ridden the Ante Up by Proctor? Be the first to say what it actually rides like.">
+  <meta property="og:title" content="Ante Up by Proctor">
+  <meta property="og:description" content="Ridden the Ante Up by Proctor? Be the first to say what it actually rides like.">
+  <meta property="og:image" content="https://glidr.surf/og.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F2E6CE">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    html, body { height: 100%; margin: 0; background: #F2E6CE; -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    #root { display: flex; height: 100%; flex: 1; }
+    :focus-visible { outline: 3px solid #2A5CA8; outline-offset: 2px; }
+    input:focus-visible, textarea:focus-visible { outline: none; }
+  </style>
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/BebasNeue_400Regular.b2b293064f557c41411aac04d6f6710d.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_400Regular.74f9bb7405caec741a24db735b2c5733.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_500Medium.7da0c1626a365ce0164d2ae4ebb0573b.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_700Bold.7a6c1a2c6196d4d0e617b57adb997b3b.ttf">
+  <link rel="preconnect" crossorigin href="https://htnmwqaedizexicqvnos.supabase.co">
+  <script>
+    window.glidrSeed = String(Math.random()).slice(2);
+    window.glidrEarly = {};
+    if (!Object.keys(localStorage).some((name) => name.startsWith('sb-'))) {
+      const [, page, id] = location.pathname.split('/');
+      const early = page === '' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/home_page?p_seed=SEED&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('SEED', window.glidrSeed)
+        : page === 'board' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/board_page?p_board_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id)
+        : page === 'fin' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/fin_page?p_fin_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id) : '';
+      if (early) window.glidrEarly[early] = fetch(early);
+      if (page === '') window.glidrEarly[early].then((home) => home.clone().json()).then(({ highlight }) => {
+        if (highlight) new Image().src = 'https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/' + highlight.board.image_path + '?v=' + highlight.board.image_id;
+      }).catch(() => undefined);
+    }
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  </script>
+  <script>window.glidrBoard = {"id":"bf334075-4907-52bc-ab9e-04cd78c39b78","name":"Ante Up","shaper":"Proctor","shaperId":"9b9b7cc3-08d6-5396-acf3-61bdadc78b29","type":"GUN","length":77,"width":19.625,"thickness":2.75,"volume":35.5,"stockSizes":[[69,18.375,2,24],[70,18.375,2,25],[71,18,2.25,23.8],[72,18.75,2.4375,28],[73,19.25,2.625,32],[74,17.625,2.3125,24],[74,18.75,2.375,28.2],[74,19,2.5625,29],[75,18.125,2.375,26.8],[75,18.875,2.4375,29.4],[75,19.375,2.6875,34],[75,19.625,2.75,36],[76,18.5,2.25,26.4],[76,18.625,2.375,28],[76,18.75,2.5,30],[76,18.875,2.4375,28.5],[76,18.875,2.625,32],[76,19,2.5,30],[76,19,2.75,32],[76,19.25,2.6875,null],[76,19.5,2.6875,32.8],[76,19.875,3,40],[77,19.625,2.75,35.5],[78,18.125,2.3125,27.5],[78,18.375,2.5,29],[78,18.625,2.4375,29.5],[78,18.75,2.5,30.7],[78,18.875,2.4375,30],[78,19,2.5625,31.7],[78,19.375,2.625,32.8],[78,19.5,2.75,35],[78,19.875,2.6875,34.8],[78,22,3.125,45],[80,18.75,2.5,32.37],[80,18.875,2.5625,33.63],[80,19,2.625,33.5],[80,19.5,2.5,34],[80,20.5,2.75,39.4],[82,18.75,2.4375,35.2],[82,19,2.75,36.7],[82,19.25,2.625,35.3],[82,19.5,2.5,33.35],[84,19.5,2.625,36.3],[88,20.25,3,45.9]],"sourceUrl":"https://proctorsurf.com/board-models/guns/ante-up/","rating":0,"opinionCount":0,"buyAgainPercent":0,"controversy":0};</script>
+</head>
+<body>
+  <noscript>Glidr needs JavaScript to run.</noscript>
+  <div id="root"></div>
+<script src="/_expo/static/js/web/entry-2ecef7060f7bedce0f73d214940783ea.js" defer></script>
+</body>
+</html>

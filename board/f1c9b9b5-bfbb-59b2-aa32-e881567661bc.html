@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hideojet by Proctor | Glidr</title>
+  <meta name="description" content="Ridden the Hideojet by Proctor? Be the first to say what it actually rides like.">
+  <meta property="og:title" content="Hideojet by Proctor">
+  <meta property="og:description" content="Ridden the Hideojet by Proctor? Be the first to say what it actually rides like.">
+  <meta property="og:image" content="https://glidr.surf/og.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F2E6CE">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    html, body { height: 100%; margin: 0; background: #F2E6CE; -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    #root { display: flex; height: 100%; flex: 1; }
+    :focus-visible { outline: 3px solid #2A5CA8; outline-offset: 2px; }
+    input:focus-visible, textarea:focus-visible { outline: none; }
+  </style>
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/BebasNeue_400Regular.b2b293064f557c41411aac04d6f6710d.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_400Regular.74f9bb7405caec741a24db735b2c5733.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_500Medium.7da0c1626a365ce0164d2ae4ebb0573b.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_700Bold.7a6c1a2c6196d4d0e617b57adb997b3b.ttf">
+  <link rel="preconnect" crossorigin href="https://htnmwqaedizexicqvnos.supabase.co">
+  <link rel="preload" as="image" href="https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/f1c9b9b5-bfbb-59b2-aa32-e881567661bc/cutout.webp?v=e4e06ee8-b1c8-4ee7-a250-4f5bf17ff22c">
+  <script>
+    window.glidrSeed = String(Math.random()).slice(2);
+    window.glidrEarly = {};
+    if (!Object.keys(localStorage).some((name) => name.startsWith('sb-'))) {
+      const [, page, id] = location.pathname.split('/');
+      const early = page === '' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/home_page?p_seed=SEED&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('SEED', window.glidrSeed)
+        : page === 'board' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/board_page?p_board_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id)
+        : page === 'fin' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/fin_page?p_fin_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id) : '';
+      if (early) window.glidrEarly[early] = fetch(early);
+      if (page === '') window.glidrEarly[early].then((home) => home.clone().json()).then(({ highlight }) => {
+        if (highlight) new Image().src = 'https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/' + highlight.board.image_path + '?v=' + highlight.board.image_id;
+      }).catch(() => undefined);
+    }
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  </script>
+  <script>window.glidrBoard = {"id":"f1c9b9b5-bfbb-59b2-aa32-e881567661bc","name":"Hideojet","shaper":"Proctor","shaperId":"9b9b7cc3-08d6-5396-acf3-61bdadc78b29","type":"SHORT","photo":{"url":"https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/f1c9b9b5-bfbb-59b2-aa32-e881567661bc/cutout.webp?v=e4e06ee8-b1c8-4ee7-a250-4f5bf17ff22c","ink":"yellow"},"length":72,"width":20.75,"thickness":2.5625,"volume":35.5,"stockSizes":[[62,19.5,2.125,24.5],[64,19.75,2.3125,26.5],[65,19.25,2.1875,25.7],[65,19.75,2.3125,28.5],[66,19.875,2.3125,28.7],[67,20,2.4375,null],[68,20,2.5,31],[68,20,2.5625,32],[68,20.25,2.5,32.9],[69,20,2.4375,31.5],[70,20.25,2.5,33.4],[70,20.25,2.5625,34],[72,20.5,2.75,37.6],[72,20.75,2.5625,35.5],[74,20.5,2.875,42.7],[74,21.75,2.625,39.2],[74,21.75,3,46],[75,22.5,3.125,50],[76,21,2.75,40.5],[76,22,2.75,45],[76,22.5,3,49],[76,22.5,3.25,55],[78,23,3.25,56],[78,23,3.75,63],[78,24,3.625,63.6],[80,23,3.625,62],[88,23.625,3.5,67]],"sourceUrl":"https://proctorsurf.com/board-models/grovelers/hideoscillous/","rating":0,"opinionCount":0,"buyAgainPercent":0,"controversy":0};</script>
+</head>
+<body>
+  <noscript>Glidr needs JavaScript to run.</noscript>
+  <div id="root"></div>
+<script src="/_expo/static/js/web/entry-2ecef7060f7bedce0f73d214940783ea.js" defer></script>
+</body>
+</html>
