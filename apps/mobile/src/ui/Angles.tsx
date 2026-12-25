@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Photo } from './Photo';
 import type { Angle, BoardPage } from '@glidr/data';
 import { lifted } from './Pic';
 import { Heading, Small } from './T';
@@ -28,7 +28,7 @@ function Lying({ url, name, ratio }: { url: string; name: string; ratio: number 
   const [shape, setShape] = useState(ratio);
   return (
     <View style={[{ width: '100%', aspectRatio: shape }, lifted('shelf')]}>
-      <Image source={{ uri: url }} style={{ flex: 1 }} contentFit="contain" alt={name} onLoad={({ source }) => setShape(source.width / source.height)} />
+      <Photo url={url} alt={name} onLoad={setShape} />
     </View>
   );
 }

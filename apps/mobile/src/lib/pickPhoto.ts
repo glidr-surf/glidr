@@ -7,6 +7,6 @@ export async function pickPhoto(): Promise<string | null> {
 }
 
 export async function flipPhoto(uri: string): Promise<string> {
-  const flipped = await (await ImageManipulator.manipulate(uri).rotate(180).renderAsync()).saveAsync({ format: SaveFormat.PNG });
+  const flipped = await (await ImageManipulator.manipulate(uri).rotate(180).renderAsync()).saveAsync({ format: SaveFormat.WEBP, compress: 0.85 });
   return flipped.uri;
 }

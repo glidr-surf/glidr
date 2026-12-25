@@ -165,8 +165,9 @@ it.each(SEEDS)('seed %i', async (seed) => {
     const file = `photo-${history.length}`;
     const opinionId = async (o: { board: string; author: string }) =>
       (await getOpinions(world.anon, { boardId: boardIds[o.board], userId: people[o.author]!.id }))[0].id;
+    const format = history.length % 2 ? 'webp' : 'png';
     const upload = (o: { board: string; author: string }) => async () =>
-      savePhoto(me.client, await opinionId(o), { file: new TextEncoder().encode(file).buffer as ArrayBuffer, ink: pick(['red', 'blue', 'yellow']) });
+      savePhoto(me.client, await opinionId(o), { file: new Blob([file], { type: `image/${format}` }), ink: pick(['red', 'blue', 'yellow']) });
 
     const steps: (() => Step)[] = [
       () => {
@@ -315,7 +316,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
           {
             name: `${slot} adds photo ${file} to ${target.author}'s ${board}`,
             run: upload(target),
-            apply: (m) => mine ? (forgetPhotos(m, slot, board).boards[board].photos.push({ by: slot, file }), m) : null,
+            apply: (m) => mine ? (forgetPhotos(m, slot, board).boards[board].photos.push({ by: slot, file: `${file}.${format}` }), m) : null,
           },
           {
             name: `${slot} removes the photo from ${target.author}'s ${board}`,

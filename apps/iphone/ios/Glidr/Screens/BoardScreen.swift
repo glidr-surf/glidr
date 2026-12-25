@@ -96,7 +96,8 @@ private struct AnglesView: View {
           Text("Photo: \(shaper)").font(.small).foregroundStyle(Color.mid)
         }
         ForEach(shown, id: \.name) { name, picture, ratio in
-          RemoteImage(url: picture.url, placeholder: ratio).aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
+          RemoteImage(url: picture.url) { Color.clear.aspectRatio(ratio, contentMode: .fit) }
+            .frame(maxWidth: .infinity)
             .shadow(color: .ink.opacity(0.22), radius: 3, y: 5)
             .accessibilityElement().accessibilityLabel(name).accessibilityIdentifier(name.lowercased()).accessibilityAddTraits(.isImage)
         }

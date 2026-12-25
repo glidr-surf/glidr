@@ -18,12 +18,8 @@ struct FinPicture: View {
   let size: CGFloat
 
   var body: some View {
-    Group {
-      if let photo = fin.photo {
-        RemoteImage(url: photo, placeholder: 1).aspectRatio(contentMode: .fit)
-      } else {
-        FinShape().fill(Color.blank).overlay { FinShape().stroke(Color.ink, lineWidth: .inkLine) }
-      }
+    RemoteImage(url: fin.photo) {
+      FinShape().fill(Color.blank).overlay { FinShape().stroke(Color.ink, lineWidth: .inkLine) }
     }
     .frame(width: size, height: size)
     .shadow(color: .ink.opacity(0.18), radius: 3, y: 4)

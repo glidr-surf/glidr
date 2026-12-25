@@ -57,7 +57,12 @@ export class World {
 
   async download(url: string): Promise<string> {
     const response = await this.platform.handle(new Request(url));
-    return response.ok ? response.text() : 'BROKEN';
+    if (!response.ok) return 'BROKEN';
+    const path = new URL(url).pathname;
+    if (!path.includes('/images/opinion/')) return response.text();
+    const format = path.split('.').pop();
+    if (response.headers.get('content-type') !== `image/${format}`) return 'WRONG FORMAT';
+    return `${await response.text()}.${format}`;
   }
 
   dropOneRead(): void {

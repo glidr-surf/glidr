@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { Image } from 'expo-image';
+import { Photo } from './Photo';
 import Svg, { Path } from 'react-native-svg';
 import type { Board, BoardType } from '@glidr/data';
 import { colors } from '../theme';
@@ -25,26 +25,22 @@ export function lifted(lift: keyof typeof LIFT): ViewStyle {
 }
 
 export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; photo?: string; height: number; lift?: keyof typeof LIFT }) {
-  const { nose, wide, tail, notch, width, pin } = SHAPES[board.type];
+  const { width } = SHAPES[board.type];
   const half = (LONG * (board.width ?? width)) / drawnLength(board) / 2;
-  const [ratio, setRatio] = useState((2 * half) / LONG);
-
-  if (photo) {
-    return (
-      <View style={[{ height, width: height * ratio, maxWidth: '100%' }, lifted(lift)]}>
-        <Image
-          source={{ uri: photo }}
-          style={{ flex: 1 }}
-          contentFit="contain"
-          contentPosition="bottom"
-          alt=""
-          onLoad={({ source }) => setRatio(source.width / source.height)}
-        />
-      </View>
-    );
-  }
-
+  const [loaded, setLoaded] = useState<{ url: string; ratio: number }>();
+  const ready = loaded && loaded.url === photo;
   const centre = half + 3;
+  const ratio = ready ? loaded.ratio : (2 * centre) / (LONG + 3);
+  return (
+    <View style={[{ height, width: height * ratio, maxWidth: '100%' }, lifted(lift)]}>
+      {photo && <Photo url={photo} eager={lift === 'poster'} ready={!!ready} onLoad={(ratio) => setLoaded({ url: photo, ratio })} />}
+      {!ready && <OutlineDrawing centre={centre} half={half} shape={SHAPES[board.type]} />}
+    </View>
+  );
+}
+
+function OutlineDrawing({ centre, half, shape }: { centre: number; half: number; shape: typeof SHAPES[BoardType] }) {
+  const { nose, wide, tail, notch, pin } = shape;
   const right = (share: number) => centre + half * share;
   const [hip, curve, end, low] = pin ? [0.8, 0.5, 0, 0.985] : [0.74, tail * 1.3, tail, 0.92];
   const outline = [
@@ -58,11 +54,9 @@ export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; 
   ].join(' ');
 
   return (
-    <View style={lifted(lift)}>
-      <Svg width={(height * 2 * centre) / (LONG + 3)} height={height} viewBox={`0 0 ${2 * centre} ${LONG + 3}`}>
-        <Path d={outline} fill={colors.blank} stroke={colors.ink} strokeWidth={2.5} strokeLinejoin="round" />
-        <Path d={`M${centre} 2V${LONG - notch}`} stroke={colors.ink} strokeWidth={1.5} />
-      </Svg>
-    </View>
+    <Svg width="100%" height="100%" viewBox={`0 0 ${2 * centre} ${LONG + 3}`}>
+      <Path d={outline} fill={colors.blank} stroke={colors.ink} strokeWidth={2.5} strokeLinejoin="round" />
+      <Path d={`M${centre} 2V${LONG - notch}`} stroke={colors.ink} strokeWidth={1.5} />
+    </Svg>
   );
 }

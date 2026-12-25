@@ -4,8 +4,9 @@ import type { Ink } from '../types.ts';
 const folder = (opinionId: string) => `opinion/${opinionId}`;
 
 export async function savePhoto(client: Client, opinionId: string, photo: { file: Blob | ArrayBuffer; ink: Ink }): Promise<void> {
-  const path = `${folder(opinionId)}/${Date.now()}.png`;
-  await client.uploadFile(path, photo.file, 'image/png');
+  const format = photo.file instanceof Blob && photo.file.type === 'image/webp' ? 'webp' : 'png';
+  const path = `${folder(opinionId)}/${Date.now()}.${format}`;
+  await client.uploadFile(path, photo.file, `image/${format}`);
   await client.rpc('save_image', { p_owner_type: 'opinion', p_owner_id: opinionId, p_path: path, p_ink: photo.ink });
 }
 

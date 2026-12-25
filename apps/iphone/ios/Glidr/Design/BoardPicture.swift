@@ -21,15 +21,15 @@ struct BoardPicture: View {
     Group {
       if let local {
         Image(uiImage: local).resizable().scaledToFit()
-      } else if let photo {
-        RemoteImage(url: photo).aspectRatio(contentMode: .fit)
       } else {
-        BoardShape(kind: kind, length: length, width: width)
-          .fill(Color.blank)
-          .stroke(Color.ink, style: .init(lineWidth: max(1, height / 120), lineJoin: .round))
-          .overlay { Stringer(notch: kind.shape.notch).stroke(Color.ink, lineWidth: max(0.8, height / 200)) }
-          .aspectRatio(BoardShape.ratio(kind, length, width), contentMode: .fit)
-          .padding(2)
+        RemoteImage(url: photo) {
+          BoardShape(kind: kind, length: length, width: width)
+            .fill(Color.blank)
+            .stroke(Color.ink, style: .init(lineWidth: max(1, height / 120), lineJoin: .round))
+            .overlay { Stringer(notch: kind.shape.notch).stroke(Color.ink, lineWidth: max(0.8, height / 200)) }
+            .aspectRatio(BoardShape.ratio(kind, length, width), contentMode: .fit)
+            .padding(2)
+        }
       }
     }
     .frame(height: height)
@@ -101,27 +101,30 @@ private struct Stringer: Shape {
   }
 }
 
-struct RemoteImage: View {
-  let url: URL
-  let placeholder: CGFloat
-  @State private var image: UIImage?
-
-  init(url: URL, placeholder: CGFloat = 0.29) {
-    (self.url, self.placeholder) = (url, placeholder)
-    _image = State(initialValue: ImageStore.cached(url))
-  }
+struct RemoteImage<Placeholder: View>: View {
+  let url: URL?
+  @ViewBuilder let placeholder: () -> Placeholder
+  @State private var loaded: (url: URL, image: UIImage)?
 
   var body: some View {
-    ZStack {
-      if let image { Image(uiImage: image).resizable() } else { Color.clear.aspectRatio(placeholder, contentMode: .fit) }
+    if let url, let image = loaded?.url == url ? loaded?.image : ImageStore.cached(url) {
+      Image(uiImage: image).resizable().scaledToFit()
+    } else {
+      placeholder().task(id: url) {
+        guard let url, let image = await ImageStore.load(url), !Task.isCancelled else { return }
+        loaded = (url, image)
+      }
     }
-    .task(id: url) { if image == nil || ImageStore.cached(url) == nil { image = await ImageStore.load(url) } }
   }
 }
 
 @MainActor
 private enum ImageStore {
-  private static let cache = NSCache<NSURL, UIImage>()
+  private static let cache: NSCache<NSURL, UIImage> = {
+    let cache = NSCache<NSURL, UIImage>()
+    cache.totalCostLimit = 64 * 1024 * 1024
+    return cache
+  }()
   private static let session: URLSession = {
     let settings = URLSessionConfiguration.default
     settings.urlCache = URLCache(memoryCapacity: 0, diskCapacity: 200_000_000)
@@ -133,8 +136,11 @@ private enum ImageStore {
 
   static func load(_ url: URL) async -> UIImage? {
     if let image = cached(url) { return image }
-    guard let (data, _) = try? await session.data(from: url), let image = await UIImage(data: data)?.byPreparingForDisplay() else { return nil }
-    cache.setObject(image, forKey: url as NSURL)
+    guard let (data, _) = try? await session.data(from: url), !Task.isCancelled,
+          let image = await UIImage(data: data)?.byPreparingForDisplay() else { return nil }
+    if let pixels = image.cgImage {
+      cache.setObject(image, forKey: url as NSURL, cost: pixels.bytesPerRow * pixels.height)
+    }
     return image
   }
 }

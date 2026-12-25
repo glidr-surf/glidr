@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import { Image } from 'expo-image';
+import { Photo } from './Photo';
 import Svg, { Path } from 'react-native-svg';
 import type { Fin } from '@glidr/data';
 import { plural } from '../lib/words';
@@ -11,18 +11,16 @@ import { lifted } from './Pic';
 import { Small, T } from './T';
 
 export function FinPic({ photo, size, name = '' }: { photo?: string; size: number; name?: string }) {
-  if (photo) {
-    return (
-      <View style={[{ width: size, height: size }, lifted('shelf')]}>
-        <Image source={{ uri: photo }} style={{ flex: 1 }} contentFit="contain" alt={name} />
-      </View>
-    );
-  }
+  const [loaded, setLoaded] = useState<string>();
+  const ready = photo !== undefined && loaded === photo;
   return (
     <View style={[{ width: size, height: size }, lifted('shelf')]}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Path d="M10 84C22 50 44 18 84 12C88 11 90 15 87 18C73 33 69 58 76 84Z" fill={colors.blank} stroke={colors.ink} strokeWidth={(stroke.ink * 100) / size} strokeLinejoin="round" />
-      </Svg>
+      {photo && <Photo url={photo} alt={name} eager={!!name} ready={ready} onLoad={() => setLoaded(photo)} />}
+      {!ready && (
+        <Svg width={size} height={size} viewBox="0 0 100 100">
+          <Path d="M10 84C22 50 44 18 84 12C88 11 90 15 87 18C73 33 69 58 76 84Z" fill={colors.blank} stroke={colors.ink} strokeWidth={(stroke.ink * 100) / size} strokeLinejoin="round" />
+        </Svg>
+      )}
     </View>
   );
 }

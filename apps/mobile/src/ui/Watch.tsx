@@ -1,9 +1,10 @@
 import { createElement, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Video } from '@glidr/data';
 import { colors, radius } from '../theme';
 import { Icon } from './Icon';
 import { Section } from './Page';
+import { Photo } from './Photo';
 import { Small, T } from './T';
 
 export function Watch({ videos }: { videos: Video[] }) {
@@ -28,7 +29,7 @@ export function Watch({ videos }: { videos: Video[] }) {
         ) : (
           <Pressable key={youtube} testID={`watch-${youtube}`} role="button" aria-label={`Play the ${critic} review, ${minutes} minutes`} onPress={() => setPlaying(youtube)} style={styles.film}>
             <View style={styles.thumb}>
-              <Image source={{ uri: `https://i.ytimg.com/vi/${youtube}/mqdefault.jpg` }} alt="" style={StyleSheet.absoluteFill} />
+              <Photo url={`https://i.ytimg.com/vi/${youtube}/mqdefault.jpg`} />
               <View style={styles.play}><Icon name="playFull" size="s" color={colors.paper} /></View>
             </View>
             <View style={{ flex: 1 }}>

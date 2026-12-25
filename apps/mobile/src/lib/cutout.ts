@@ -166,6 +166,7 @@ export async function cutOut(uri: string): Promise<Cutout> {
   context.globalCompositeOperation = 'destination-in';
   context.drawImage(maskOf(shape, mask), 0, 0, photoWidth, photoHeight);
 
-  const file = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, 'image/png'));
-  return { ok: true, uri: URL.createObjectURL(file!), ink: contrastingInk(context, element.width, element.height) };
+  const file = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, 'image/webp', 0.85));
+  if (!file) throw new Error('Could not encode the board photo');
+  return { ok: true, uri: URL.createObjectURL(file), ink: contrastingInk(context, element.width, element.height) };
 }
