@@ -1,18 +1,45 @@
 import Foundation
 
 struct Shelf: Sendable {
-  struct Reply: Decodable, Sendable { let version: String; let boards: [Board]?; let fins: [Fin]? }
+  struct Reply: Decodable, Sendable {
+    let version: String
+    let boards: [Board]?
+    let fins: [Fin]?
+    let scores: Scores
+  }
+  struct Scores: Codable, Sendable {
+    struct Score: Codable, Sendable { let avgRating: Double?; let opinionCount: Int; let controversy: Double? }
+    let boards, fins: [String: Score]
+  }
 
   let version: String
   let boards: [Board]
   let fins: [Fin]
   private let boardNames, finNames: [[CChar]]
 
-  init?(_ reply: Reply) {
-    guard let boards = reply.boards, let fins = reply.fins else { return nil }
-    (version, self.boards, self.fins) = (reply.version, boards, fins)
-    boardNames = boards.map { Self.findable($0.name, $0.shaper) }
-    finNames = fins.map { Self.findable($0.maker, $0.name) }
+  init(version: String, boards: [Board], fins: [Fin], scores: Scores) {
+    self.version = version
+    self.boards = Self.ranked(boards.map { board in
+      var board = board
+      let score = scores.boards[board.id]
+      (board.avgRating, board.opinionCount, board.controversy) = (score?.avgRating, score?.opinionCount ?? 0, score?.controversy)
+      return board
+    }) { ($0.opinionCount, $0.avgRating ?? 0) }
+    self.fins = Self.ranked(fins.map { fin in
+      var fin = fin
+      let score = scores.fins[fin.id]
+      (fin.avgRating, fin.opinionCount) = (score?.avgRating, score?.opinionCount ?? 0)
+      return fin
+    }) { ($0.opinionCount, $0.avgRating ?? 0) }
+    boardNames = self.boards.map { Self.findable($0.name, $0.shaper) }
+    finNames = self.fins.map { Self.findable($0.maker, $0.name) }
+  }
+
+  private static func ranked<Thing>(_ things: [Thing], by rank: (Thing) -> (Int, Double)) -> [Thing] {
+    things.enumerated().sorted { one, other in
+      let (left, right) = (rank(one.element), rank(other.element))
+      return left != right ? left > right : one.offset < other.offset
+    }.map(\.element)
   }
 
   func board(_ id: String) -> Board? { boards.first { $0.id == id } }
@@ -23,16 +50,11 @@ struct Shelf: Sendable {
     let found = zip(boards, boardNames).compactMap { board, name in
       (type == nil || board.type == type) && (shaperId == nil || board.shaperId == shaperId) && Self.matches(name, words) && Self.fits(board, sizes) ? board : nil
     }
-    let rank: (Board) -> Double
-    switch order {
-    case .talked: return found
-    case .rated: rank = { $0.avgRating ?? 0 }
-    case .controversial: rank = { $0.controversy ?? 0 }
+    return switch order {
+    case .talked: found
+    case .rated: Self.ranked(found) { (0, $0.avgRating ?? 0) }
+    case .controversial: Self.ranked(found) { (0, $0.controversy ?? 0) }
     }
-    return found.enumerated().sorted { one, other in
-      let (left, right) = (rank(one.element), rank(other.element))
-      return left != right ? left > right : one.offset < other.offset
-    }.map(\.element)
   }
 
   func fins(search: String = "", setup: String? = nil) -> [Fin] {

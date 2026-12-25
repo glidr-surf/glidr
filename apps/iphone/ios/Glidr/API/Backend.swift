@@ -97,16 +97,19 @@ actor Backend {
     }
   }
 
-  func shelf(known: String?) async throws -> Shelf? {
-    let data = try await send(makeRequest("rest/v1/rpc/catalogue", ["p_known": known]))
-    guard let shelf = Shelf(try decode(data) as Shelf.Reply) else { return nil }
-    try? data.write(to: Self.folder.appending(path: "catalogue"), options: .atomic)
-    return shelf
+  func shelf(after known: Shelf?) async throws -> Shelf {
+    let data = try await send(makeRequest("rest/v1/rpc/shelf", ["p_known": known?.version]))
+    let reply: Shelf.Reply = try decode(data)
+    if reply.boards != nil { try? data.write(to: Self.folder.appending(path: "shelf"), options: .atomic) }
+    try? JSONEncoder().encode(reply.scores).write(to: Self.folder.appending(path: "scores"), options: .atomic)
+    guard let boards = reply.boards ?? known?.boards, let fins = reply.fins ?? known?.fins else { throw BackendError.notSaved }
+    return Shelf(version: reply.version, boards: boards, fins: fins, scores: reply.scores)
   }
 
   nonisolated static func savedShelf() async -> Shelf? {
-    guard let data = try? Data(contentsOf: folder.appending(path: "catalogue")), let reply: Shelf.Reply = try? decode(data) else { return nil }
-    return Shelf(reply)
+    guard let data = try? Data(contentsOf: folder.appending(path: "shelf")), let reply: Shelf.Reply = try? decode(data), let boards = reply.boards, let fins = reply.fins else { return nil }
+    let scores = (try? Data(contentsOf: folder.appending(path: "scores"))).flatMap { try? JSONDecoder().decode(Shelf.Scores.self, from: $0) }
+    return Shelf(version: reply.version, boards: boards, fins: fins, scores: scores ?? reply.scores)
   }
 
   func run(_ name: String, _ arguments: some Encodable & Sendable) async throws {

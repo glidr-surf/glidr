@@ -4,7 +4,7 @@ import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
   addBoard, addFin, getCatalogue, openCatalogue, searchBoards, searchFins, deleteAccount, deleteFinOpinion, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShapers, getSurferPage, join,
   rateFin, removePhoto, savePhoto, submitOpinion, unfollow, updateSurfer, voteOnOpinion,
-  type Angle, type BoardType, type Client, type Sizes, type StockSize,
+  type Angle, type BoardType, type Client, type SavedCatalogue, type Sizes, type StockSize,
 } from '../src/index.ts';
 import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { misspell, pickFrom, randomFrom, SEEDS } from './random.ts';
@@ -40,6 +40,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
   const finIds: Record<string, string> = {};
   const history: string[] = [];
   let model = EMPTY;
+  let shelf: SavedCatalogue | undefined;
 
   const pick = pickFrom(random);
   const recase = (name: string) => pick([name, name.toUpperCase(), name.toLowerCase()]);
@@ -137,9 +138,10 @@ it.each(SEEDS)('seed %i', async (seed) => {
   }
 
   async function checkCatalogue(story: () => string): Promise<void> {
-    const saved = (await getCatalogue(world.anon))!;
-    expect(await getCatalogue(world.anon, saved.version), `An unchanged catalogue was sent again:${story()}`).toBeNull();
-    const { boards, fins } = openCatalogue(world.anon, saved);
+    const { news, scores } = await getCatalogue(world.anon, shelf?.version);
+    shelf = news ?? shelf!;
+    expect((await getCatalogue(world.anon, shelf.version)).news, `An unchanged catalogue was sent again:${story()}`).toBeUndefined();
+    const { boards, fins } = openCatalogue(world.anon, shelf, scores);
     const names = (found: { name: string }[]) => found.map(({ name }) => name).sort();
     const sizes = pick(WANTED);
     const sort = pick(['talked', 'rated', 'controversial'] as const);

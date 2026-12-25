@@ -28,7 +28,7 @@ export type {
 export { Client, RequestError, type Session, type SessionStore } from './client.ts';
 export { getBoards, getBoard, addBoard, type BoardFilter, type BoardSort, type Measure, type Sizes, type Span } from './queries/boards.ts';
 export { getFins, getFinPage, addFin, rateFin, deleteFinOpinion, type FinFilter } from './queries/fins.ts';
-export { getCatalogue, openCatalogue, searchBoards, searchFins, type Catalogue, type SavedCatalogue } from './catalogue.ts';
+export { getCatalogue, openCatalogue, searchBoards, searchFins, type Catalogue, type SavedCatalogue, type Scores } from './catalogue.ts';
 export { savePhoto, removePhoto } from './queries/images.ts';
 export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
 export { getShapers, getShaper } from './queries/shapers.ts';

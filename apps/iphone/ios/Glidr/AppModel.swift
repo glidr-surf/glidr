@@ -27,6 +27,7 @@ final class AppModel {
 
   private(set) var member = Member.restoring { didSet { remember() } }
   private(set) var shelf: Shelf?
+  private(set) var restocked = 0
   private(set) var changes = 0
   private(set) var toast: String?
   var sheet: Sheet?
@@ -67,8 +68,8 @@ final class AppModel {
   }
 
   func stock() async {
-    if shelf == nil { shelf = await Backend.savedShelf() }
-    if let news = try? await Backend.shared.shelf(known: shelf?.version) { shelf = news }
+    if shelf == nil { shelf = await Backend.savedShelf(); restocked += 1 }
+    if let news = try? await Backend.shared.shelf(after: shelf) { shelf = news; restocked += 1 }
   }
 
   private static let me = "me"

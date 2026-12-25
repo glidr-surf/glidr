@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FinsScreen: View {
-  private struct Query: Equatable { var text = ""; var setup: String?; var changes = 0; var stock: String? }
+  private struct Query: Equatable { var text = ""; var setup: String?; var changes = 0; var stock = 0 }
   private enum Status { case loading, failed, ready(hasMore: Bool) }
 
   @Environment(AppModel.self) private var app
@@ -31,7 +31,7 @@ struct FinsScreen: View {
     .autocorrectionDisabled()
     .navigationTitle("Fins")
     .refreshable { await load() }
-    .task(id: Query(text: typed, setup: query.setup, changes: app.changes, stock: app.shelf?.version)) {
+    .task(id: Query(text: typed, setup: query.setup, changes: app.changes, stock: app.restocked)) {
       await load()
     }
   }

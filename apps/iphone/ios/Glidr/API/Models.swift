@@ -27,9 +27,9 @@ struct Board: Decodable, Hashable, Identifiable, Sendable {
   let length, width, thickness, volume: Double?
   let stockSizes: [StockSize]?
   let sourceUrl: String?
-  let avgRating: Double?
-  let opinionCount: Int
-  let controversy: Double?
+  var avgRating: Double?
+  var opinionCount: Int
+  var controversy: Double?
   let imageId, imagePath: String?
   let imageInk: Ink?
   let imageBy, imageByName: String?
@@ -95,8 +95,8 @@ struct Fin: Decodable, Hashable, Identifiable, Sendable {
   let id, maker, name: String
   let setups, systems, sizes: [String]
   let sourceUrl: String?
-  let avgRating: Double?
-  let opinionCount: Int
+  var avgRating: Double?
+  var opinionCount: Int
   let imageId, imagePath: String?
   let surfers: Int?
 

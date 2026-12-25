@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct BoardsScreen: View {
-  private struct Query: Equatable { var text = ""; var type: BoardKind?; var sizes: Sizes = [:]; var order = BoardOrder.talked; var changes = 0; var stock: String? }
+  private struct Query: Equatable { var text = ""; var type: BoardKind?; var sizes: Sizes = [:]; var order = BoardOrder.talked; var changes = 0; var stock = 0 }
   private enum Status { case loading, failed, ready(hasMore: Bool) }
 
   @Environment(AppModel.self) private var app
@@ -87,7 +87,7 @@ struct BoardsScreen: View {
     }
     .sheet(isPresented: $isFiltering) { FilterScreen(type: $query.type, sizes: $query.sizes, found: found?.count, hasMore: found?.hasMore ?? false) }
     .refreshable { shuffle(); await app.stock() }
-    .task(id: Query(text: typed, type: query.type, sizes: query.sizes, order: query.order, changes: app.changes, stock: app.shelf?.version)) {
+    .task(id: Query(text: typed, type: query.type, sizes: query.sizes, order: query.order, changes: app.changes, stock: app.restocked)) {
       await search()
     }
     .task(id: app.changes) { await prepareHome() }

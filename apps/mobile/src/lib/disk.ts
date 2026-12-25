@@ -1,5 +1,7 @@
 const PREFIX = 'glidr/1/';
 
+try { localStorage.removeItem(`${PREFIX}catalogue`); } catch {}
+
 export function readDisk<Value>(name: string): Value | undefined {
   try {
     return JSON.parse(localStorage.getItem(PREFIX + name) ?? '') as Value;

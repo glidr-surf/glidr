@@ -22,7 +22,7 @@ struct ShaperScreen: View {
   let id: String
 
   var body: some View {
-    Loading(key: "\(id) \(app.shelf?.version ?? "")") { [id, shelf = app.shelf] in
+    Loading(key: "\(id) \(app.restocked)") { [id, shelf = app.shelf] in
       async let shapers = Glidr.shapers()
       let theirs = if let shelf { shelf.boards(shaperId: id) } else { try await Glidr.boards(shaperId: id, limit: 300) }
       let all = try await shapers

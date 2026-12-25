@@ -5,6 +5,10 @@ import { toFin, type FinFilter, type FinRow } from './queries/fins.ts';
 import type { Board, Fin } from './types.ts';
 
 export interface SavedCatalogue { version: string; boards: BoardRow[]; fins: FinRow[] }
+export interface Scores {
+  boards: Record<string, Pick<BoardRow, 'avg_rating' | 'opinion_count' | 'controversy'>>;
+  fins: Record<string, Pick<FinRow, 'avg_rating' | 'opinion_count' | 'rider_count'>>;
+}
 export interface Catalogue { boards: Findable<Board>[]; fins: Findable<Fin>[] }
 export type Findable<Thing> = Thing & { search: string };
 
@@ -18,15 +22,17 @@ const plain = (text: string): string => [...text.normalize('NFC').toLowerCase()]
 
 const findableAs = (first: string, second: string): string => `${plain(`${first} ${second}`)} ${plain(first + second).replaceAll(' ', '')}`;
 
-export async function getCatalogue(client: Client, known?: string): Promise<SavedCatalogue | null> {
-  const reply = await client.read<{ version: string } & Partial<SavedCatalogue>>('catalogue', { p_known: known });
-  return reply.boards && reply.fins ? { version: reply.version, boards: reply.boards, fins: reply.fins } : null;
+export async function getCatalogue(client: Client, known?: string): Promise<{ news?: SavedCatalogue; scores: Scores }> {
+  const { version, boards, fins, scores } = await client.read<{ version: string; scores: Scores } & Partial<SavedCatalogue>>('shelf', { p_known: known });
+  return { news: boards && fins && { version, boards, fins }, scores };
 }
 
-export function openCatalogue(client: Client, { boards, fins }: SavedCatalogue): Catalogue {
+export function openCatalogue(client: Client, { boards, fins }: SavedCatalogue, scores: Scores): Catalogue {
   return {
-    boards: boards.map((row) => { const board = toBoard(client, row); return { ...board, search: findableAs(board.name, board.shaper) }; }),
-    fins: fins.map((row) => { const fin = toFin(client, row); return { ...fin, search: findableAs(fin.maker, fin.name) }; }),
+    boards: boards.map((row) => { const board = toBoard(client, { ...row, ...scores.boards[row.id] }); return { ...board, search: findableAs(board.name, board.shaper) }; })
+      .sort((a, b) => b.opinionCount - a.opinionCount || b.rating - a.rating),
+    fins: fins.map((row) => { const fin = toFin(client, { ...row, ...scores.fins[row.id] }); return { ...fin, search: findableAs(fin.maker, fin.name) }; })
+      .sort((a, b) => b.opinionCount - a.opinionCount || b.riderCount - a.riderCount || b.rating - a.rating),
   };
 }
 
