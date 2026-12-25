@@ -10,12 +10,19 @@ import { Compare } from './Compare';
 import { Done } from './Done';
 import { Filter } from './Filter';
 import { Find } from './Find';
+import { PickFin } from './PickFin';
 import { Rate } from './Rate';
+import { RateFin } from './RateFin';
 import { Settings } from './Settings';
-import { SheetContext, type Next, type Sheet } from './SheetContext';
+import { SheetContext, useSheet, type Next, type Sheet } from './SheetContext';
 import { SignIn } from './SignIn';
 
 const TOAST_MS = 2400;
+
+function FindFin() {
+  const { open } = useSheet();
+  return <PickFin title="Which fins?" onPick={(fin) => open({ step: 'rate-fin', fin })} />;
+}
 
 function Step({ sheet }: { sheet: Sheet }) {
   switch (sheet.step) {
@@ -24,6 +31,8 @@ function Step({ sheet }: { sheet: Sheet }) {
     case 'add': return <AddBoard {...sheet} />;
     case 'filter': return <Filter {...sheet} />;
     case 'rate': return <Rate key={sheet.boardId} {...sheet} />;
+    case 'find-fin': return <FindFin />;
+    case 'rate-fin': return <RateFin {...sheet} />;
     case 'done': return <Done {...sheet} />;
     case 'sign-in': return <SignIn {...sheet} />;
     case 'settings':

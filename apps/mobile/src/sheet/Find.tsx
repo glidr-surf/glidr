@@ -15,6 +15,7 @@ export function Find() {
   return (
     <Frame title="What did you ride?" fixed={<SearchField testID="find-board" value={search} onChangeText={setSearch} autoFocus />}>
       <View style={{ minHeight: 320 }}>
+        <TextButton testID="rate-fins" size="small" onPress={() => open({ step: 'find-fin' })}>Rate fins instead</TextButton>
         {status === 'failed' && <T style={{ paddingVertical: 20 }}>Couldn't load the boards. Try again in a sec.</T>}
         {boards.map((board) => <BoardRow key={board.id} board={board} onPress={() => open({ step: 'rate', boardId: board.id })} />)}
         <TextButton testID="add-board" onPress={() => open({ step: 'add', name: search.trim() })}>

@@ -92,6 +92,11 @@ export function SearchField({ value, onChangeText, testID, end, ...input }: Text
   );
 }
 
+export const writing = {
+  marginTop: 12, minHeight: 84, borderRadius: radius.well, backgroundColor: colors.well, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12,
+  fontFamily: fonts.regular, fontSize: text.body, color: colors.ink, textAlignVertical: 'top',
+} as const;
+
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: PAD, paddingRight: 12, minHeight: 72 },
   title: { flex: 1 },

@@ -66,10 +66,42 @@ export interface Opinion {
   votes: number;
   myVote: 1 | -1 | 0;
   photo?: Photo;
+  fin?: Pick<Fin, 'id' | 'maker' | 'name'>;
   isMine: boolean;
   isMySize: boolean;
   isFollowed: boolean;
   createdAt: string;
+}
+
+export interface Fin {
+  id: string;
+  maker: string;
+  name: string;
+  setups: FinSetup[];
+  systems: string[];
+  sizes: string[];
+  sourceUrl?: string;
+  rating: number;
+  opinionCount: number;
+  riderCount: number;
+  photo?: string;
+}
+
+export interface FinOpinion {
+  id: string;
+  userId: string;
+  username: string;
+  height?: string;
+  weight?: string;
+  rating: number;
+  text?: string;
+  isMine: boolean;
+}
+
+export interface FinPage {
+  fin: Fin;
+  opinions: FinOpinion[];
+  boards: Board[];
 }
 
 export type Ride = 'speed' | 'manoeuvrability' | 'paddle_power';
@@ -103,6 +135,7 @@ export interface BoardPage {
   board: Board;
   angles: Partial<Record<Angle, string>>;
   facts: BoardFacts;
+  favouriteFins: (Fin & { surfers: number })[];
   opinions: Opinion[];
   videos: Video[];
 }

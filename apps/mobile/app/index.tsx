@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import { getBoards, getHomePage, getShapers, type Board, type BoardSort } from '@glidr/data';
+import { getBoards, getFins, getHomePage, getShapers, type Board, type BoardSort } from '@glidr/data';
 import { useAuth } from '../src/context/AuthContext';
 import { refreshScreens, useLoad } from '../src/lib/load';
 import { supabase } from '../src/lib/supabase';
@@ -13,6 +13,7 @@ import { SearchField } from '../src/sheet/Frame';
 import { useSheet, type Narrowing } from '../src/sheet/SheetContext';
 import { colors, radius, stroke, TOUCH } from '../src/theme';
 import { Button, IconButton, TextButton } from '../src/ui/Button';
+import { FinRow } from '../src/ui/Fins';
 import { Highlight, HomeFeed } from '../src/ui/HomeFeed';
 import { Foot, Row, Top } from '../src/ui/Page';
 import { Pic } from '../src/ui/Pic';
@@ -27,6 +28,8 @@ const SORTS: { sort: BoardSort; label: string }[] = [
 ];
 const VERSUS = /^(.+?)\s+(?:vs?\.?|or)\s+(.+)$/i;
 const EVERYTHING: Narrowing = { sizes: {} };
+const ENOUGH_FOR_FINS = 2;
+const FINS_SHOWN = 3;
 const newSeed = () => String(Math.random());
 
 export default function Home() {
@@ -54,6 +57,7 @@ export default function Home() {
     return left && right && left.id !== right.id ? [left, right] : null;
   }, [typed]);
 
+  const fins = useLoad(() => (typed.length < ENOUGH_FOR_FINS || versus ? Promise.resolve([]) : getFins(supabase, { search: typed, limit: FINS_SHOWN })), [typed]);
   const makers = useMemo(() => {
     if (!typed || shapers.status !== 'ready') return [];
     return shapers.data.filter(({ name }) => name.toLowerCase().includes(typed.toLowerCase()));
@@ -91,6 +95,7 @@ export default function Home() {
         {BOARD_TYPES.map((one) => <Tab key={one} label={sentence(one)} on={type === one} onPress={() => setNarrowing({ type: one, sizes })} />)}
         <View style={styles.divider} />
         <Link href="/shapers" style={styles.tab}><T weight="medium" color={colors.mid}>Shapers</T></Link>
+        <Link href="/fins" style={styles.tab}><T weight="medium" color={colors.mid}>Fins</T></Link>
       </ScrollView>
       {showsFeed && (home.status === 'ready' ? <HomeFeed home={home.data} onShuffle={shuffle} /> : <View style={styles.loading} aria-busy aria-label="Loading" />)}
       {showsFeed && <Heading style={{ marginTop: 28 }}>Every board</Heading>}
@@ -115,11 +120,13 @@ export default function Home() {
           <T color={colors.mid}>{plural(boardCount, 'board')}</T>
         </Row>
       ))}
+      {fins.status === 'ready' && fins.data.map((fin) => <FinRow key={fin.id} fin={fin} />)}
       <View style={{ height: 28 }} />
     </View>
   );
 
-  const empty = status === 'loading' ? <View style={styles.loading} aria-busy aria-label="Loading" /> : (
+  const hasFins = fins.status === 'ready' && fins.data.length > 0;
+  const empty = hasFins && status === 'ready' ? <View /> : status === 'loading' ? <View style={styles.loading} aria-busy aria-label="Loading" /> : (
     <View style={{ paddingVertical: 28 }}>
       <Heading>{status === 'failed' ? "Couldn't load the boards." : typed ? `No “${typed}” yet.` : size ? 'Nothing that size.' : 'None of those yet.'}</Heading>
       {status !== 'failed' && !size && <T color={colors.mid} style={{ marginBottom: 20 }}>Obscure shaper? Local legend? We want it all.</T>}

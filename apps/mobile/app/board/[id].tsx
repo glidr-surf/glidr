@@ -15,6 +15,7 @@ import { colors, display, PAD, PAGE, stroke, textOn, TOUCH } from '../../src/the
 import { Button, IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
 import { Angles } from '../../src/ui/Angles';
+import { FinRow, surfers } from '../../src/ui/Fins';
 import { Icon } from '../../src/ui/Icon';
 import { OpinionCard } from '../../src/ui/OpinionCard';
 import { Foot, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
@@ -124,7 +125,7 @@ function Poster({ board }: { board: Board }) {
   );
 }
 
-function Facts({ board, facts, opinions, videos }: Page) {
+function Facts({ board, facts, favouriteFins, opinions, videos }: Page) {
   const { user } = useAuth();
   const { open } = useSheet();
   const [allSizes, setAllSizes] = useState(false);
@@ -198,6 +199,12 @@ function Facts({ board, facts, opinions, videos }: Page) {
           ))}
         </Section>
       )}
+
+      <Section title="Favourite fins in it">
+        {favouriteFins.map((fin) => <FinRow key={fin.id} fin={fin} end={surfers(fin.surfers)} />)}
+        {favouriteFins.length === 0 && <T color={colors.mid}>Nobody's said yet.</T>}
+        <TextButton testID="say-fins" onPress={() => open({ step: 'rate', boardId: board.id, detail: 'fins' })}>{mine?.fin ? 'Change yours' : 'Say yours'}</TextButton>
+      </Section>
 
       {sizes.length > 0 && (
         <Section title="Stock sizes">

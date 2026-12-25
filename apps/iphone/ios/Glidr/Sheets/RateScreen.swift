@@ -2,14 +2,15 @@ import PhotosUI
 import SwiftUI
 
 struct RateScreen: View {
-  private enum Step: Hashable { case photo, signIn, done(isNew: Bool) }
-  private enum Detail { case ride, waves, fins, size }
+  private enum Step: Hashable { case photo, fins, signIn, done(isNew: Bool) }
+  private enum Detail { case ride, waves, fins, job, size }
   private enum Status { case loading, missing, open, posting, failed }
 
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let board: Board
   var stars = 0
+  var opensFins = false
   @State private var draft = Draft()
   @State private var status = Status.loading
   @State private var isEdit = false
@@ -46,6 +47,7 @@ struct RateScreen: View {
     .navigationDestination(item: $step) { step in
       switch step {
       case .photo: PhotoScreen(board: board, picked: $picked) { draft.photo = .new($0); self.step = nil }
+      case .fins: PickFinScreen(title: "Favourites in it?") { draft.favouriteFin = $0; self.step = nil }
       case .signIn: SignInScreen(reason: .post) { surfer, isNew in try await postAsNewMember(isNew: isNew) }
       case .done(let isNew): DoneScreen(board: board, draft: draft, isNew: isNew)
       }
@@ -86,9 +88,12 @@ struct RateScreen: View {
               picks("Size", Words.waves.map(\.0), $draft.waveSizes)
               picks("Quality", Words.qualities, $draft.waveQualities)
             }
-            more(.fins, "Fins and job", chosen(Words.fins, draft.fins) + chosen(Words.roles, draft.roles)) {
-              picks("Fins", Words.fins, $draft.fins)
-              picks("Its job in your quiver", Words.roles, $draft.roles)
+            more(.fins, "Fins", [draft.favouriteFin.map { "\($0.maker) \($0.name)" }].compactMap(\.self) + chosen(Words.fins, draft.fins)) {
+              picks("Setup", Words.fins, $draft.fins)
+              favourite
+            }
+            more(.job, "Its job in your quiver", chosen(Words.roles, draft.roles)) {
+              Picks(Words.roles, isOn: draft.roles.contains) { draft.roles.formSymmetricDifference([$0]) }
             }
             more(.size, "Your size of it", [Dims(text: draft.size).description].filter { !$0.isEmpty }) { sizes }
           }
@@ -102,6 +107,21 @@ struct RateScreen: View {
         Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { if app.surfer == nil { step = .signIn } else { Task { await post() } } }
           .buttonStyle(.big).disabled(draft.rating == 0 || status == .posting).accessibilityIdentifier("post")
       }
+    }
+  }
+
+  private var favourite: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text("Your favourites in it").font(.small).foregroundStyle(Color.mid)
+      HStack(spacing: 16) {
+        if let fin = draft.favouriteFin {
+          Text("\(fin.maker) \(fin.name)").font(.copyBold)
+          Spacer(minLength: 0)
+        }
+        Button(draft.favouriteFin == nil ? "Pick your fins" : "Change") { step = .fins }.buttonStyle(.link).accessibilityIdentifier("pick-favourite-fin")
+        if draft.favouriteFin != nil { Button("Remove") { draft.favouriteFin = nil }.buttonStyle(.link).foregroundStyle(Color.mid) }
+      }
+      .font(.copy)
     }
   }
 
@@ -179,6 +199,7 @@ struct RateScreen: View {
       var saved = app.drafts[draftKey] ?? mine.map { Draft($0) } ?? Draft()
       if stars > 0 { saved.rating = stars }
       (draft, isEdit, status) = (saved, mine != nil, .open)
+      if opensFins { (detail, step) = (.fins, .fins) }
     } catch { status = .missing }
   }
 

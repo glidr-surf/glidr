@@ -173,6 +173,14 @@ private struct Facts: View {
           .font(.copy)
         }
       }
+      Section("Favourite fins in it") {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(page.favouriteFins) { FinLink(fin: $0) }
+          if page.favouriteFins.isEmpty { Text("Nobody's said yet.").font(.copy).foregroundStyle(Color.mid) }
+          Button(page.opinions.first(where: \.isMine)?.fin == nil ? "Say yours" : "Change yours") { app.sheet = .rate(page.board, opensFins: true) }
+            .buttonStyle(.link).font(.copy).accessibilityIdentifier("say-fins")
+        }
+      }
       if let sizes = page.board.stockSizes, !sizes.isEmpty {
         Section("Stock sizes") {
           VStack(alignment: .leading, spacing: 0) {

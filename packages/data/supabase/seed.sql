@@ -680,3 +680,19 @@ insert into opinion_votes (opinion_id, user_id, vote) values
 insert into board_videos (board_id, youtube, critic, about, minutes) values
   ('20000000-0000-0000-0000-000000000001', 'MO73vfk2MKk', 'Noel Salas', 'Surf n Show', 14),
   ('20000000-0000-0000-0000-000000000001', 'xuewmWJ96pA', 'Wooly TV', 'Owns a surf shop, Star Surf', 32);
+
+insert into fins (id, maker, name, setups, systems, sizes) values
+  ('50000000-0000-0000-0000-000000000001', 'FCS', 'Performer', '{"TRI","QUAD"}', '{"FCS II"}', '{"S","M","L"}'),
+  ('50000000-0000-0000-0000-000000000002', 'Futures', 'AM2', '{"TRI"}', '{"Futures"}', '{"L"}'),
+  ('50000000-0000-0000-0000-000000000003', 'Captain Fin Co', 'CF Keel', '{"TWIN"}', '{"FCS","Futures"}', '{}'),
+  ('50000000-0000-0000-0000-000000000004', 'True Ames', 'Greenough 4-A', '{"SINGLE","2+1"}', '{"US box"}', '{"9.75\"","10.25\""}');
+
+insert into fin_opinions (fin_id, user_id, rating, text) values
+  ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 4, 'Does everything, brags about nothing.'),
+  ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', 5, 'Put them in and forgot about them. Highest praise.'),
+  ('50000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003', 3, 'Fast in a straight line. Very straight.');
+
+insert into opinion_tags (opinion_id, tag_type, value) values
+  ('30000000-0000-0000-0000-000000000001', 'fin', '50000000-0000-0000-0000-000000000001'),
+  ('30000000-0000-0000-0000-000000000002', 'fin', '50000000-0000-0000-0000-000000000001'),
+  ('30000000-0000-0000-0000-000000000003', 'fin', '50000000-0000-0000-0000-000000000003');

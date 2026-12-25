@@ -60,6 +60,9 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
         </View>
       )}
       {details !== '' && <Small>{details}</Small>}
+      {opinion.fin && (
+        <Link href={{ pathname: '/fin/[id]', params: { id: opinion.fin.id } }}><Small underline>{opinion.fin.maker} {opinion.fin.name}</Small></Link>
+      )}
       <View style={[styles.row, { minHeight: 44 }]}>
         <Small color={colors.ink} style={{ flex: 1 }}>
           {scores.buy_again === undefined ? '' : scores.buy_again ? 'Would buy it again' : "Wouldn't buy it again"}

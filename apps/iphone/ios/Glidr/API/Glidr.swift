@@ -72,6 +72,34 @@ enum Glidr {
     try await backend.call("add_board", ["p_name": name, "p_shaper": shaper, "p_type": type.rawValue])
   }
 
+  static func fins(search: String = "", setup: String? = nil, offset: Int = 0, limit: Int = pageSize) async throws -> [Fin] {
+    try await backend.read("rpc/find_fins", [
+      "p_search": search.isEmpty ? nil : search,
+      "setups": setup.map { "cs.{\"\($0)\"}" },
+      "order": "opinion_count.desc,rider_count.desc,avg_rating.desc.nullslast,id",
+      "offset": String(offset),
+      "limit": String(limit),
+    ])
+  }
+
+  static func finPage(_ id: String) async throws -> FinPage? {
+    try await backend.read("rpc/fin_page", ["p_fin_id": id])
+  }
+
+  static func addFin(_ fin: FinChoice) async throws -> String {
+    try await backend.call("add_fin", ["p_maker": fin.maker, "p_name": fin.name])
+  }
+
+  static func rateFin(_ id: String, by userId: String, rating: Int, text: String?, keepText: Bool) async throws {
+    struct Row: Encodable { let fin_id, user_id: String; let rating: Int; let text: SentAsNull<String>? }
+    let row = Row(fin_id: id, user_id: userId, rating: rating, text: text == nil && keepText ? nil : SentAsNull(wrappedValue: text))
+    try await backend.upsert("fin_opinions", row, onConflict: "fin_id,user_id")
+  }
+
+  static func deleteFinOpinion(_ id: String) async throws {
+    try await backend.delete("fin_opinions", where: ["id": "eq.\(id)"])
+  }
+
   static func post(_ draft: Draft, on boardId: String, keepRest: Bool) async throws {
     struct Body: Encodable {
       let p_board_id: String
@@ -80,8 +108,13 @@ enum Glidr {
       let p_tags: [String: [String]]
       let p_keep_rest: Bool
     }
+    var tags = draft.tags
+    if let fin = draft.favouriteFin {
+      let id = if let id = fin.id { id } else { try await addFin(fin) }
+      tags["fin"] = [id]
+    }
     let opinionId: String = try await backend.call("save_opinion", Body(
-      p_board_id: boardId, p_text: draft.savedText, p_scores: draft.scores, p_tags: draft.tags, p_keep_rest: keepRest
+      p_board_id: boardId, p_text: draft.savedText, p_scores: draft.scores, p_tags: tags, p_keep_rest: keepRest
     ))
     switch draft.photo {
     case .none, .saved: break

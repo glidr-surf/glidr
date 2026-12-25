@@ -53,6 +53,7 @@ struct Opinion: Decodable, Hashable, Identifiable, Sendable {
   let tags: [String: [String]]
   let votes, myVote: Int
   let photo: Photo?
+  let fin: FinChoice?
   let isMine, isMySize, isFollowed: Bool
 
   var rating: Int { Int(scores["overall_rating"] ?? 0) }
@@ -84,10 +85,45 @@ struct Angles: Decodable, Hashable, Sendable {
   let bottom, side: Picture?
 }
 
+struct FinChoice: Decodable, Hashable, Sendable {
+  let id: String?
+  let maker, name: String
+}
+
+struct Fin: Decodable, Hashable, Identifiable, Sendable {
+  let id, maker, name: String
+  let setups, systems, sizes: [String]
+  let sourceUrl: String?
+  let avgRating: Double?
+  let opinionCount: Int
+  let imageId, imagePath: String?
+  let surfers: Int?
+
+  var photo: URL? {
+    guard let imagePath, let imageId else { return nil }
+    return Backend.file(imagePath, version: imageId)
+  }
+  var choice: FinChoice { FinChoice(id: id, maker: maker, name: name) }
+}
+
+struct FinOpinion: Decodable, Identifiable, Sendable {
+  let id, userId, username: String
+  let height, weight, text: String?
+  let rating: Int
+  let isMine: Bool
+}
+
+struct FinPage: Decodable, Sendable {
+  let fin: Fin
+  let opinions: [FinOpinion]
+  let boards: [Board]
+}
+
 struct BoardPage: Decodable, Sendable {
   let board: Board
   let angles: Angles
   let facts: BoardFacts
+  let favouriteFins: [Fin]
   let opinions: [Opinion]
   let videos: [Video]
 }

@@ -1,6 +1,6 @@
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { Client, getBoards, getShapers, type Board } from '../packages/data/dist/index.js';
+import { Client, getBoards, getFins, getShapers, type Board } from '../packages/data/dist/index.js';
 
 const PAGE = 1000;
 const [site, url, key] = process.argv.slice(2);
@@ -26,12 +26,20 @@ function describe({ name, shaper, rating, opinionCount }: Board): string {
   return `${rating.toFixed(1)} out of 5 from ${from}. What the ${name} by ${shaper} actually rides like.`;
 }
 
-const boards: Board[] = [];
-for (let offset = 0; offset === boards.length; offset += PAGE) boards.push(...await getBoards(client, { sort: 'length', offset, limit: PAGE }));
+async function all<Item>(load: (page: { offset: number; limit: number }) => Promise<Item[]>): Promise<Item[]> {
+  const items: Item[] = [];
+  for (let offset = 0; offset === items.length; offset += PAGE) items.push(...await load({ offset, limit: PAGE }));
+  return items;
+}
+
+const boards = await all((page) => getBoards(client, page));
 const shapers = await getShapers(client);
+const fins = await all((page) => getFins(client, page));
 
 for (const board of boards) write(`board/${board.id}`, `${board.name} by ${board.shaper}`, describe(board));
 for (const { id, name, boardCount } of shapers) write(`shaper/${id}`, name, `${boardCount} boards by ${name}, and what surfers say they actually ride like.`);
 write('shapers', 'Shapers', `${shapers.length} shapers and what their boards actually ride like.`);
+for (const { id, maker, name } of fins) write(`fin/${id}`, `${maker} ${name}`, `What surfers make of the ${name} by ${maker}, and the boards they ride it in.`);
+write('fins', 'Fins', 'Fins rated by the surfers riding them, and the boards they go best in.');
 for (const page of ['index.html', '404.html']) writeFileSync(path.join(site, page), shell);
-console.log(`${boards.length} boards, ${shapers.length} shapers`);
+console.log(`${boards.length} boards, ${shapers.length} shapers, ${fins.length} fins`);

@@ -12,6 +12,7 @@ struct Ride {
 
 enum Words {
   static let quips = ["Tap a star.", "Binned it.", "Meh.", "Does the job.", "Proper good. Would tell your mates.", "The magic board."]
+  static let finQuips = ["Tap a star.", "Ballast.", "Slid out. Blamed the fins.", "They stay in.", "Proper drive.", "Never taking them out."]
   static let waves = [("ANKLE BITERS", "Ankle"), ("WAIST-CHEST", "Waist"), ("HEAD HIGH", "Head"), ("OVERHEAD", "Over"), ("DOUBLE OVERHEAD", "Double"), ("THE EDDIE", "Eddie")]
   static let qualities = ["TUESDAY SLOP", "AVERAGE DAY", "FUN ONES", "PROPER WAVES", "GREEN ROOMS"]
   static let fins = ["SINGLE", "TWIN", "TRI", "QUAD", "2+1", "FINLESS"]

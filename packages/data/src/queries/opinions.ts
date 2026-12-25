@@ -15,6 +15,7 @@ export interface OpinionRow {
   votes: number;
   my_vote: 1 | -1 | 0;
   photo: { id: string; path: string; ink: Ink } | null;
+  fin: Opinion['fin'] | null;
   is_mine: boolean;
   is_my_size: boolean;
   is_followed: boolean;
@@ -35,6 +36,7 @@ export function toOpinion(client: Client, row: OpinionRow): Opinion {
     votes: row.votes,
     myVote: row.my_vote,
     photo: row.photo ? { url: `${client.fileUrl(row.photo.path)}?v=${row.photo.id}`, ink: row.photo.ink } : undefined,
+    fin: row.fin ?? undefined,
     isMine: row.is_mine,
     isMySize: row.is_my_size,
     isFollowed: row.is_followed,

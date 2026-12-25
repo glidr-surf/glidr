@@ -6,8 +6,10 @@ struct SheetView: View {
   var body: some View {
     NavigationStack {
       switch sheet {
-      case .rate(let board?, let stars): RateScreen(board: board, stars: stars)
-      case .rate(nil, _): FindScreen()
+      case .rate(let board?, let stars, let opensFins): RateScreen(board: board, stars: stars, opensFins: opensFins)
+      case .rate(nil, _, _): FindScreen()
+      case .rateFin(let fin?, let stars): RateFinScreen(fin: fin, stars: stars, closes: true)
+      case .rateFin(nil, _): FindFinScreen()
       case .compare(let board, let side): RivalScreen(board: board, side: side)
       case .signIn(let then): SignInScreen(reason: .welcome) { surfer, _ in try await then(surfer) }
       case .settings: SettingsScreen()
@@ -90,5 +92,8 @@ struct FindScreen: View {
       .accessibilityIdentifier("add-board")
     }
     .navigationTitle("What did you ride?")
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) { NavigationLink("Fins") { FindFinScreen(closes: false) }.accessibilityIdentifier("rate-fins") }
+    }
   }
 }

@@ -7,6 +7,7 @@ final class Journeys: XCTestCase {
   private let hypto = "20000000-0000-0000-0000-000000000001"
   private let ghost = "20000000-0000-0000-0000-000000000008"
   private let hyptoOpinion = "30000000-0000-0000-0000-000000000001"
+  private let performer = "50000000-0000-0000-0000-000000000001"
   private let app = XCUIApplication()
 
   override func setUp() async throws {
@@ -149,6 +150,39 @@ final class Journeys: XCTestCase {
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
     XCTAssertTrue(find("verdict").label.contains("GHOST IS FASTER"))
+  }
+
+  func testPairsFinsWithABoardThenRatesThem() {
+    openHypto()
+    tap("say-fins")
+    tap("add-fin")
+    let name = "Keel \(Int(Date.now.timeIntervalSince1970))"
+    write(name, into: "new-fin")
+    write("True Ames", into: "new-fin-maker")
+    tap("use-fin")
+    see("True Ames \(name)")
+    tap("pick-favourite-fin")
+    tap("pick-fin-\(performer)")
+    see("FCS Performer")
+    app.swipeDown()
+    tap("star-5")
+    tap("post")
+    signIn()
+    tap("done")
+    tap("fin-\(performer)")
+    see("Boards they go in")
+    app.swipeDown(velocity: .fast)
+    tap("star-3")
+    tap("post-fin")
+    see("You gave them 3 stars")
+    tap("edit-fin")
+    see("They stay in.")
+    write("Fine.", into: "fin-text")
+    tap("post-fin")
+    see("Fine.")
+    tap("delete-fin-opinion")
+    app.buttons["Delete it"].firstMatch.tap()
+    see("Ridden them? Tap a star.")
   }
 
   func testFollowsThenDeletesTheAccount() {

@@ -34,6 +34,9 @@ struct OpinionCard: View {
         }
       }
       if !details.isEmpty { Text(details).font(.small).foregroundStyle(Color.mid) }
+      if let fin = opinion.fin, let id = fin.id {
+        NavigationLink(value: Page.fin(id)) { Text("\(fin.maker) \(fin.name)").underline().font(.small).foregroundStyle(Color.mid) }
+      }
       HStack {
         if let again = opinion.scores["buy_again"] { Text(again == 1 ? "Would buy it again" : "Wouldn't buy it again").font(.small) }
         Spacer()

@@ -1,4 +1,4 @@
-import type { Angle, Board, BoardType, Measure, Opinion, Ride, Shaper, Sizes, StockSize } from '../src/index.ts';
+import type { Angle, Board, BoardType, Fin, FinOpinion, Measure, Opinion, Ride, Shaper, Sizes, StockSize } from '../src/index.ts';
 
 type SeenOpinion = Pick<Opinion, 'username' | 'height' | 'weight' | 'text' | 'scores' | 'tags' | 'votes'> & { board: string; photo?: string };
 
@@ -11,7 +11,10 @@ export interface SeenSurfer {
   reads: string[];
 }
 
+type SeenFin = Pick<Fin, 'maker' | 'name' | 'rating' | 'opinionCount' | 'riderCount'> & { opinions: (Pick<FinOpinion, 'username' | 'rating' | 'text'>)[]; boards: string[] };
+
 export interface SurferView {
+  fins: SeenFin[];
   boards: (Pick<Board, 'name' | 'shaper' | 'type' | 'rating' | 'opinionCount' | 'buyAgainPercent'> & { photo?: string; photoBy?: string })[];
   shapers: Pick<Shaper, 'name' | 'boardCount' | 'opinionCount' | 'avgRating'>[];
   opinions: SeenOpinion[];
@@ -32,9 +35,11 @@ export interface Model {
   boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[]; sizes: StockSize[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
+  fins: Record<string, { maker: string; name: string }>;
+  finOpinions: Record<string, Record<string, { rating: number; text?: string }>>;
 }
 
-export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {} };
+export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {}, fins: {}, finOpinions: {} };
 
 export function forgetSurfer(model: Model, slot: string): void {
   delete model.surfers[slot];
@@ -43,6 +48,7 @@ export function forgetSurfer(model: Model, slot: string): void {
     delete byAuthor[slot];
     for (const opinion of Object.values(byAuthor)) delete opinion.votes[slot];
   }
+  for (const byAuthor of Object.values(model.finOpinions)) delete byAuthor[slot];
   for (const pair of Object.keys(model.follows)) if (pair.split('>').includes(slot)) delete model.follows[pair];
 }
 
@@ -91,6 +97,17 @@ export function ranksInOrder(model: Model, reader: string, board: string, author
 export function photoOf(model: Model, board: string): { file: string; by?: string } | undefined {
   const { shaperPhotos: { deck }, photos } = model.boards[board];
   return deck ? { file: deck } : photos[0];
+}
+
+export function favouriteFinsOf(model: Model, board: string): { fin: string; surfers: number }[] {
+  const opinions = Object.values(model.opinions[board] ?? {});
+  return Object.entries(model.fins).flatMap(([key, fin]) => {
+    const ratings = opinions.filter(({ tags }) => tags.fin?.[0] === key).map(({ scores }) => scores.overall_rating);
+    return ratings.length ? [{ ...fin, surfers: ratings.length, rating: ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length }] : [];
+  })
+    .sort((a, b) => b.surfers - a.surfers || b.rating - a.rating || (a.maker + a.name < b.maker + b.name ? -1 : 1))
+    .slice(0, 3)
+    .map(({ maker, name, surfers }) => ({ fin: `${maker} ${name}`, surfers }));
 }
 
 const MEASURES: Measure[] = ['length', 'width', 'thickness', 'volume'];
@@ -150,6 +167,19 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
   );
 
   return {
+    fins: Object.entries(model.fins).map(([key, { maker, name }]) => {
+      const opinions = Object.entries(model.finOpinions[key] ?? {});
+      const riders = all.filter(({ tags }) => tags.fin?.[0] === key);
+      return {
+        maker,
+        name,
+        rating: tenths(opinions.map(([, { rating }]) => rating)) / 10,
+        opinionCount: opinions.length,
+        riderCount: riders.length,
+        opinions: opinions.map(([slot, { rating, text }]) => ({ username: model.surfers[slot].username, rating, text })).sort((a, b) => (a.username < b.username ? -1 : 1)),
+        boards: [...new Set(riders.map(({ board }) => model.boards[board].name))].sort(),
+      };
+    }).sort((a, b) => (a.maker + a.name < b.maker + b.name ? -1 : 1)),
     boards: Object.entries(model.boards).map(([key, board]) => {
       const opinions = Object.values(model.opinions[key] ?? {});
       const photo = photoOf(model, key);

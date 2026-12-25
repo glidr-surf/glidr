@@ -15,6 +15,7 @@ struct Draft: Equatable, Sendable {
   var waveSizes: Set<String> = []
   var waveQualities: Set<String> = []
   var fins: Set<String> = []
+  var favouriteFin: FinChoice?
   var roles: Set<String> = []
   var size = ""
 
@@ -36,6 +37,7 @@ struct Draft: Equatable, Sendable {
       "wave_size": waveSizes.sorted(),
       "wave_quality": waveQualities.sorted(),
       "fin_setup": fins.sorted(),
+      "fin": [],
       "quiver_role": roles.sorted(),
       "board_length": dims.length.map { ["\(Dims.feet($0))\""] } ?? [],
       "board_width": dims.width.map { ["\(Dims.inches($0))\""] } ?? [],
@@ -56,6 +58,7 @@ extension Draft {
     waveSizes = Set(tags["wave_size"] ?? [])
     waveQualities = Set(tags["wave_quality"] ?? [])
     fins = Set(tags["fin_setup"] ?? [])
+    favouriteFin = opinion.fin
     roles = Set(tags["quiver_role"] ?? [])
     let outline = ["board_length", "board_width", "board_thickness"].compactMap { tags[$0]?.first }.joined(separator: " x ")
     size = [outline, tags["board_volume"]?.first ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")

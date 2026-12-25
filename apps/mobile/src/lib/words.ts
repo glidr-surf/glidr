@@ -2,6 +2,7 @@ import type { BoardType, FinSetup, QuiverRole, WaveQuality, WaveSize } from '@gl
 
 export const BOARD_TYPES: BoardType[] = ['FISH', 'SHORT', 'MID', 'LOG', 'ALT', 'GUN'];
 export const QUIPS = ['Tap a star.', 'Binned it.', 'Meh.', 'Does the job.', 'Proper good. Would tell your mates.', 'The magic board.'];
+export const FIN_QUIPS = ['Tap a star.', 'Ballast.', 'Slid out. Blamed the fins.', 'They stay in.', 'Proper drive.', 'Never taking them out.'];
 export const RIDE = [
   { key: 'speed', name: 'Speed', low: 'Absolute bog', high: 'Absolutely flying', better: 'faster' },
   { key: 'manoeuvrability', name: 'Turning', low: 'Barge', high: 'Whippy as', better: 'looser' },

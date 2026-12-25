@@ -1,14 +1,16 @@
 import SwiftUI
 
 enum Sheet: Identifiable {
-  case rate(Board?, stars: Int = 0)
+  case rate(Board?, stars: Int = 0, opensFins: Bool = false)
+  case rateFin(FinChoice?, stars: Int = 0)
   case compare(with: Board, side: Int)
   case signIn(then: @MainActor (Surfer) async throws -> Void)
   case settings
 
   var id: String {
     switch self {
-    case .rate(let board, _): "rate \(board?.id ?? "")"
+    case .rate(let board, _, _): "rate \(board?.id ?? "")"
+    case .rateFin(let fin, _): "rate fin \(fin?.id ?? "")"
     case .compare(let board, let side): "compare \(board.id) \(side)"
     case .signIn: "sign in"
     case .settings: "settings"

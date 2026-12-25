@@ -2,6 +2,7 @@ import { badgesFor } from '../badges.ts';
 import type { Client } from '../client.ts';
 import type { Angle, Board, BoardFacts, BoardPage, ComparedBoard, Comparison, HomePage, SurferPage, Video } from '../types.ts';
 import { toBoard, type BoardRow } from './boards.ts';
+import { toFin, type FinRow } from './fins.ts';
 import { toOpinion, type OpinionRow } from './opinions.ts';
 import { toSurfer, type SurferRow } from './surfers.ts';
 
@@ -12,12 +13,14 @@ const toFacts = ({ buy_again, ...facts }: FactsRow): BoardFacts => ({ ...facts, 
 
 export async function getBoardPage(client: Client, boardId: string): Promise<BoardPage | null> {
   const page = await client.read<{
-    board: BoardRow; angles: Partial<Record<Angle, { id: string; path: string }>>; facts: FactsRow; opinions: OpinionRow[]; videos: Video[];
+    board: BoardRow; angles: Partial<Record<Angle, { id: string; path: string }>>; facts: FactsRow;
+    favourite_fins: (FinRow & { surfers: number })[]; opinions: OpinionRow[]; videos: Video[];
   } | null>('board_page', { p_board_id: boardId });
   return page && {
     board: toBoard(client, page.board),
     angles: Object.fromEntries(Object.entries(page.angles).map(([angle, { id, path }]) => [angle, `${client.fileUrl(path)}?v=${id}`])),
     facts: toFacts(page.facts),
+    favouriteFins: page.favourite_fins.map((row) => ({ ...toFin(client, row), surfers: row.surfers })),
     opinions: page.opinions.map((row) => toOpinion(client, row)),
     videos: page.videos,
   };

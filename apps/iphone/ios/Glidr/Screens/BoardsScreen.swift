@@ -12,6 +12,7 @@ struct BoardsScreen: View {
   @State private var status = Status.loading
   @State private var shapers: [Shaper] = []
   @State private var pair: [Board] = []
+  @State private var fins: [Fin] = []
   @State private var home: HomePage?
   @State private var seed = UUID().uuidString
 
@@ -56,6 +57,7 @@ struct BoardsScreen: View {
             Text(plural(maker.stats?.boardCount ?? 0, "board")).font(.copy).foregroundStyle(Color.mid)
           }
         }
+        if !typed.isEmpty && versus == nil { ForEach(fins) { FinLink(fin: $0) } }
         Rack(slots: versus == nil ? boards.map { .init(board: $0) } : [], onEnd: more).padding(.top, 16)
         footer
       }
@@ -112,6 +114,7 @@ struct BoardsScreen: View {
         ForEach(BoardKind.allCases, id: \.self) { kind($0.rawValue.asSentence, $0) }
         Color.line.frame(width: 1, height: 24)
         NavigationLink(value: Page.shapers) { Text("Shapers").font(.copyMedium).foregroundStyle(Color.mid).frame(minHeight: 44) }
+        NavigationLink(value: Page.fins) { Text("Fins").font(.copyMedium).foregroundStyle(Color.mid).frame(minHeight: 44) }.accessibilityIdentifier("fins")
       }
     }
     .scrollIndicators(.hidden)
@@ -145,7 +148,7 @@ struct BoardsScreen: View {
     case .ready(let hasMore):
       if versus == nil && !hasMore {
         VStack(spacing: 12) {
-          if boards.isEmpty { Text(!query.sizes.isEmpty ? "Nothing that size." : typed.isEmpty ? "None of those yet." : "No “\(typed)” yet.").font(.copyBold) }
+          if boards.isEmpty && fins.isEmpty { Text(!query.sizes.isEmpty ? "Nothing that size." : typed.isEmpty ? "None of those yet." : "No “\(typed)” yet.").font(.copyBold) }
           Button("Not here? Add it") { app.sheet = .rate(nil) }.buttonStyle(.link).font(.copy)
         }
         .frame(maxWidth: .infinity)
@@ -163,7 +166,9 @@ struct BoardsScreen: View {
         pair = found.count == 2 && found[0].id != found[1].id ? found : []
       } else {
         pair = []
+        async let matching = typed.count < 2 ? [] : Glidr.fins(search: typed, limit: 3)
         boards = try await Glidr.boards(search: typed, type: query.type, sizes: query.sizes, order: query.order)
+        fins = (try? await matching) ?? []
       }
       status = .ready(hasMore: boards.count == Glidr.pageSize)
     } catch where !Task.isCancelled { status = .failed } catch {}

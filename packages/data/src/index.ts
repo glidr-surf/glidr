@@ -8,6 +8,9 @@ export type {
   Photo,
   Board,
   StockSize,
+  Fin,
+  FinOpinion,
+  FinPage,
   Opinion,
   BoardFacts,
   BoardPage,
@@ -24,6 +27,7 @@ export type {
 } from './types.ts';
 export { Client, RequestError, type Session, type SessionStore } from './client.ts';
 export { getBoards, getBoard, addBoard, type BoardFilter, type BoardSort, type Measure, type Sizes, type Span } from './queries/boards.ts';
+export { getFins, getFinPage, addFin, rateFin, deleteFinOpinion, type FinFilter } from './queries/fins.ts';
 export { savePhoto, removePhoto } from './queries/images.ts';
 export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
 export { getShapers, getShaper } from './queries/shapers.ts';

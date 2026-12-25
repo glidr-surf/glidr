@@ -1,7 +1,8 @@
 import {
-  getOpinions, removePhoto, savePhoto, submitOpinion,
+  addFin, getOpinions, removePhoto, savePhoto, submitOpinion,
   type FinSetup, type Ink, type Opinion, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
 } from '@glidr/data';
+import type { FinChoice } from '../sheet/PickFin';
 import type { Rating } from '../ui/Stars';
 import { feet, inches, parseDims } from './dims';
 import { refreshScreens } from './load';
@@ -18,13 +19,14 @@ export interface Draft {
   waveSizes: WaveSize[];
   waveQualities: WaveQuality[];
   fins: FinSetup[];
+  favouriteFin?: FinChoice;
   roles: QuiverRole[];
   dims: string;
 }
 
 export const BLANK: Draft = { text: '', photo: { kind: 'none' }, ride: {}, waveSizes: [], waveQualities: [], fins: [], roles: [], dims: '' };
 
-export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags, text, photo }: Opinion): Draft {
+export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags, text, photo, fin }: Opinion): Draft {
   const outline = [tags.board_length, tags.board_width, tags.board_thickness].flatMap((tag) => tag?.[0] ?? []).join(' x ');
   return {
     rating: overall_rating as Rating,
@@ -35,6 +37,7 @@ export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags
     waveSizes: (tags.wave_size ?? []) as WaveSize[],
     waveQualities: (tags.wave_quality ?? []) as WaveQuality[],
     fins: (tags.fin_setup ?? []) as FinSetup[],
+    favouriteFin: fin,
     roles: (tags.quiver_role ?? []) as QuiverRole[],
     dims: [outline, tags.board_volume?.[0]].filter(Boolean).join(', '),
   };
@@ -46,6 +49,7 @@ export async function myOpinion(boardId: string, userId: string): Promise<Opinio
 
 export async function postDraft(boardId: string, draft: Draft, { keepRest = false } = {}): Promise<void> {
   const { length, width, thickness, volume } = parseDims(draft.dims);
+  const fin = draft.favouriteFin && (draft.favouriteFin.id ?? await addFin(supabase, draft.favouriteFin));
   const opinionId = await submitOpinion(supabase, {
     boardId,
     keepRest,
@@ -59,6 +63,7 @@ export async function postDraft(boardId: string, draft: Draft, { keepRest = fals
       wave_size: draft.waveSizes,
       wave_quality: draft.waveQualities,
       fin_setup: draft.fins,
+      fin: fin ? [fin] : [],
       quiver_role: draft.roles,
       board_length: length ? [`${feet(length)}"`] : [],
       board_width: width ? [`${inches(width)}"`] : [],

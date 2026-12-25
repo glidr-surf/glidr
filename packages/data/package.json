@@ -17,7 +17,8 @@
     "dev": "node sim/serve.ts",
     "catalogue": "node scripts/import-catalogue.ts",
     "photos": "node scripts/import-photos.ts",
-    "videos": "node scripts/import-videos.ts"
+    "videos": "node scripts/import-videos.ts",
+    "fins": "node scripts/import-fins.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

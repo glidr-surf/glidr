@@ -3,7 +3,7 @@ import { getBoard, submitOpinion } from '@glidr/data';
 import { supabase } from '../../src/lib/supabase';
 import { cleanupUser, createTestUser, signInSingleton, userExists, type TestUser } from '../support/auth';
 import { admin, visitor } from '../support/db';
-import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION } from '../support/fixtures';
+import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION, PERFORMER } from '../support/fixtures';
 import { savedOpinion, savedVote } from '../support/readback';
 import { renderApp } from '../support/renderApp';
 
@@ -22,7 +22,7 @@ const post = () =>
     boardId: FLAT_TRACKER,
     text: 'Original words.',
     scores: { overall_rating: 2, buy_again: 0, speed: 7 },
-    tags: { board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], fin_setup: ['TWIN'] },
+    tags: { board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], fin_setup: ['TWIN'], fin: [PERFORMER] },
   });
 
 describe('a member', () => {
@@ -37,6 +37,11 @@ describe('a member', () => {
     await user.press(screen.getByTestId('pick-FUN ONES'));
     await user.press(screen.getByTestId('more-fins'));
     await user.press(screen.getByTestId('pick-TWIN'));
+    await user.press(screen.getByTestId('pick-favourite-fin'));
+    await user.type(await screen.findByTestId('find-fin'), 'perf');
+    await user.press(await screen.findByTestId(`pick-fin-${PERFORMER}`));
+    expect(await screen.findByText('FCS Performer')).toBeTruthy();
+    await user.press(screen.getByTestId('more-job'));
     await user.press(screen.getByTestId('pick-DAILY DRIVER'));
     await user.press(screen.getByTestId('more-size'));
     await user.type(screen.getByTestId('dims'), `6'4 1/2 x 20 1/4 x 2 5/8, 33.8 L`);
@@ -46,7 +51,7 @@ describe('a member', () => {
     expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({
       scores: { overall_rating: 4, buy_again: 1, speed: 7 },
       tags: {
-        wave_size: ['HEAD HIGH'], wave_quality: ['FUN ONES'], fin_setup: ['TWIN'], quiver_role: ['DAILY DRIVER'],
+        wave_size: ['HEAD HIGH'], wave_quality: ['FUN ONES'], fin_setup: ['TWIN'], fin: [PERFORMER], quiver_role: ['DAILY DRIVER'],
         board_length: [`6'4½"`], board_width: [`20 1/4"`], board_thickness: [`2 5/8"`], board_volume: ['33.8L'],
       },
     });
@@ -92,6 +97,33 @@ describe('a member', () => {
     expect((await fetch(board!.photo!.url)).status).toBe(200);
     await admin.delete('opinions', { board_id: `eq.${id}` });
     await admin.delete('boards', { id: `eq.${id}` });
+  });
+
+  it('rates fins that are missing, changes the words, and deletes it', async () => {
+    const name = `Keel ${Date.now()}`;
+    const { user } = renderApp('/fins');
+    await user.press(await screen.findByTestId('add-missing-fin'));
+    await user.type(await screen.findByTestId('find-fin'), name);
+    await user.press(await screen.findByTestId('add-fin'));
+    await user.type(await screen.findByTestId('new-fin-maker'), 'True Ames');
+    await user.press(screen.getByTestId('use-fin'));
+    await user.press(await screen.findByTestId('fin-star-5'));
+    await user.type(screen.getByTestId('fin-text'), 'Drive for days.');
+    await user.press(screen.getByTestId('post-fin'));
+
+    await user.type(await screen.findByTestId('search-fins'), name);
+    await user.press(await screen.findByText(name));
+    expect(await screen.findByText('You gave them 5 stars')).toBeTruthy();
+    expect(screen.getByText('Drive for days.')).toBeTruthy();
+    await user.press(screen.getByText('Edit'));
+    await user.press(await screen.findByTestId('fin-star-3'));
+    await user.press(screen.getByTestId('post-fin'));
+    expect(await screen.findByText('You gave them 3 stars')).toBeTruthy();
+    expect(screen.getByText('Drive for days.')).toBeTruthy();
+    await user.press(screen.getByTestId('delete-fin-opinion'));
+    await user.press(screen.getByTestId('confirm-delete-fin-opinion'));
+    expect(await screen.findByText("Nobody's rated these yet.")).toBeTruthy();
+    await admin.delete('fins', { name: `eq.${name}` });
   });
 
   it('votes, changes their mind, and takes it back', async () => {

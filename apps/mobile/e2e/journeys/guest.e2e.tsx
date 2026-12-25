@@ -3,7 +3,7 @@ import { submitOpinion } from '@glidr/data';
 import { supabase } from '../../src/lib/supabase';
 import { cleanupUser, createTestUser, newEmail, signInOnScreen, signInSingleton } from '../support/auth';
 import { admin } from '../support/db';
-import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION, SALTY_DAWG } from '../support/fixtures';
+import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION, PERFORMER, SALTY_DAWG } from '../support/fixtures';
 import { savedOpinion, savedVote } from '../support/readback';
 import { renderApp } from '../support/renderApp';
 
@@ -46,6 +46,19 @@ describe('a guest', () => {
     expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({
       text: 'Original words.', scores: { overall_rating: 5, speed: 7 }, tags: { fin_setup: ['TWIN'] },
     });
+    await cleanupUser(member);
+  });
+
+  it('rates fins first and signs in last', async () => {
+    const member = await createTestUser();
+    const { user } = renderApp(`/fin/${PERFORMER}`);
+    expect(await screen.findByTestId('fin-rating')).toHaveTextContent('4.5');
+    await user.press(screen.getByTestId('star-3'));
+    await user.type(await screen.findByTestId('fin-text'), 'Fine.');
+    await user.press(screen.getByTestId('post-fin'));
+    await signInOnScreen(user, member.email);
+    expect(await screen.findByText('You gave them 3 stars')).toBeTruthy();
+    expect(screen.getByText('Fine.')).toBeTruthy();
     await cleanupUser(member);
   });
 

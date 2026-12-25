@@ -51,7 +51,7 @@ struct RootView: View {
 }
 
 enum Page: Hashable {
-  case board(String), surfer(String), shaper(String), shapers, compare(String, String)
+  case board(String), surfer(String), shaper(String), shapers, fin(String), fins, compare(String, String)
 
   init?(_ url: URL) {
     let parts = url.pathComponents.filter { $0 != "/" }
@@ -60,6 +60,8 @@ enum Page: Hashable {
     case ("surfer", let id?): self = .surfer(id)
     case ("shaper", let id?): self = .shaper(id)
     case ("shapers", nil): self = .shapers
+    case ("fin", let id?): self = .fin(id)
+    case ("fins", nil): self = .fins
     case ("compare", let pair?):
       let ids = pair.components(separatedBy: "-vs-")
       guard ids.count == 2 else { return nil }
@@ -74,6 +76,8 @@ enum Page: Hashable {
     case .surfer(let id): "surfer/\(id)"
     case .shaper(let id): "shaper/\(id)"
     case .shapers: "shapers"
+    case .fin(let id): "fin/\(id)"
+    case .fins: "fins"
     case .compare(let left, let right): "compare/\(left)-vs-\(right)"
     }
     return URL(string: "https://glidr.surf/\(path)")!
@@ -92,6 +96,8 @@ struct Pages<Root: View>: View {
         case .surfer(let id): SurferScreen(id: id)
         case .shaper(let id): ShaperScreen(id: id)
         case .shapers: ShapersScreen()
+        case .fin(let id): FinScreen(id: id)
+        case .fins: FinsScreen()
         case .compare(let left, let right): CompareScreen(left: left, right: right)
         }
       }

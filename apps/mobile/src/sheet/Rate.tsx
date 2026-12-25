@@ -7,18 +7,19 @@ import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft
 import { pickPhoto } from '../lib/pickPhoto';
 import { supabase } from '../lib/supabase';
 import { FINS, QUIPS, RIDE, ROLES, sentence, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
-import { colors, fonts, radius, stroke, TALL, text, TOUCH } from '../theme';
+import { colors, radius, stroke, TALL, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Pic } from '../ui/Pic';
 import { Pick, Picks } from '../ui/Picks';
 import { TapStars, type Rating } from '../ui/Stars';
 import { Display, Heading, Small, T } from '../ui/T';
-import { Ask, Field, Frame } from './Frame';
+import { Ask, Field, Frame, writing } from './Frame';
 import { PhotoStep } from './PhotoStep';
+import { PickFin } from './PickFin';
 import { useSheet } from './SheetContext';
 
-type Detail = 'ride' | 'waves' | 'fins' | 'size';
+type Detail = 'ride' | 'waves' | 'fins' | 'job' | 'size';
 type Form =
   | { status: 'loading' }
   | { status: 'missing' }
@@ -30,11 +31,12 @@ function toggle<Value>(list: Value[], value: Value): Value[] {
   return list.includes(value) ? list.filter((one) => one !== value) : [...list, value];
 }
 
-export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Rating; failed?: boolean }) {
+export function Rate({ boardId, rating, failed, detail: first }: { boardId: string; rating?: Rating; failed?: boolean; detail?: Detail }) {
   const { auth, user, enter } = useAuth();
   const { open, close, say, drafts } = useSheet();
   const [form, setForm] = useState<Form>({ status: 'loading' });
-  const [detail, setDetail] = useState<Detail | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(first ?? null);
+  const [isPickingFin, setPickingFin] = useState(first === 'fins');
   const [picked, setPicked] = useState<string | null>(null);
   const draftKey = `${user?.id ?? 'guest'}/${boardId}`;
 
@@ -108,6 +110,16 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
     );
   }
 
+  if (isPickingFin) {
+    return (
+      <PickFin
+        title={`Favourite fins in the ${board.name}?`}
+        onBack={() => setPickingFin(false)}
+        onPick={({ id, maker, name }) => { setPickingFin(false); change({ favouriteFin: { id, maker, name } }); }}
+      />
+    );
+  }
+
   const photo = draft.photo.kind === 'saved' ? draft.photo.photo.url : draft.photo.kind === 'new' ? draft.photo.uri : undefined;
   const dims = describe(parseDims(draft.dims));
   const section = (key: Detail, label: string, summary: string, body: ReactNode) => (
@@ -166,7 +178,7 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
           onChangeText={(text) => change({ text })}
           placeholder="Blame the board. Blame the tide. Blame the bloke who snaked you."
           placeholderTextColor={colors.mid}
-          style={styles.text}
+          style={writing}
         />
         {photo ? (
           <View style={styles.photo}>
@@ -207,14 +219,20 @@ export function Rate({ boardId, rating, failed }: { boardId: string; rating?: Ra
             <Picks options={WAVE_QUALITIES} picked={draft.waveQualities} onPick={(quality) => change({ waveQualities: toggle(draft.waveQualities, quality) })} />
           </>
         ))}
-        {section('fins', 'Fins and job', [...draft.fins, ...draft.roles].map(sentence).join(', '), (
+        {section('fins', 'Fins', [...(draft.favouriteFin ? [`${draft.favouriteFin.maker} ${draft.favouriteFin.name}`] : []), ...draft.fins.map(sentence)].join(', '), (
           <>
-            <Small>Fins</Small>
+            <Small>Setup</Small>
             <Picks options={FINS} picked={draft.fins} onPick={(fin) => change({ fins: toggle(draft.fins, fin) })} />
-            <Small style={{ marginTop: 16 }}>Its job in your quiver</Small>
-            <Picks options={ROLES} picked={draft.roles} onPick={(role) => change({ roles: toggle(draft.roles, role) })} />
+            <Small style={{ marginTop: 16 }}>Your favourites in it</Small>
+            <View style={styles.favourite}>
+              {draft.favouriteFin && <T weight="bold" style={{ flex: 1 }}>{draft.favouriteFin.maker} {draft.favouriteFin.name}</T>}
+              <TextButton testID="pick-favourite-fin" onPress={() => setPickingFin(true)}>{draft.favouriteFin ? 'Change' : 'Pick your fins'}</TextButton>
+              {draft.favouriteFin && <TextButton testID="drop-favourite-fin" color={colors.mid} onPress={() => change({ favouriteFin: undefined })}>Remove</TextButton>}
+            </View>
           </>
         ))}
+        {section('job', 'Its job in your quiver', draft.roles.map(sentence).join(', '),
+          <Picks options={ROLES} picked={draft.roles} onPick={(role) => change({ roles: toggle(draft.roles, role) })} />)}
         {section('size', 'Your size of it', dims, (
           <>
             {board.stockSizes && (
@@ -250,7 +268,7 @@ function OneToTen({ name, value, onPick }: { name: string; value?: number; onPic
 
 const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 12, marginTop: 12 },
-  text: { marginTop: 12, minHeight: 84, borderRadius: radius.well, backgroundColor: colors.well, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: text.body, color: colors.ink, textAlignVertical: 'top' },
+  favourite: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: TOUCH },
   photo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   addPhoto: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start', marginTop: 12, minHeight: 48, paddingHorizontal: 16, borderRadius: radius.round, borderWidth: stroke.ink, borderColor: colors.line },
   section: { borderTopWidth: stroke.rule, borderTopColor: colors.line },

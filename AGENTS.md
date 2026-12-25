@@ -5,7 +5,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 - `apps/iphone`: the iPhone app, plain SwiftUI with no dependencies.
 - `apps/mobile`: glidr.surf, built with Expo for the web.
 - `packages/data`: types, queries, our own Supabase client, migrations and the simulation. Every read and write goes through here.
-- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts (`<board>.webp`, `<board>.bottom.webp`, `<board>.side.webp`) to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched. `pnpm --filter @glidr/data videos` does the same for the YouTube reviews in `videos.json`: only exact models, and only videos that may play on other sites.
+- `packages/data/catalogue`: the shapers' boards and where each photo came from. `pnpm --filter @glidr/data photos <folder>` uploads finished cutouts (`<board>.webp`, `<board>.bottom.webp`, `<board>.side.webp`) to `SB_URL` with `SB_SERVICE_KEY`; surfers' own photos are never touched. `pnpm --filter @glidr/data videos` does the same for the YouTube reviews in `videos.json`: only exact models, and only videos that may play on other sites. `pnpm --filter @glidr/data fins <folder>` does it for `fins.json`, with cutouts in `<maker>/<name>.webp`.
 - `scripts`: `ship.sh` releases, `hunt.sh` looks for bugs around the clock on `dev`.
 
 ## Work
@@ -14,7 +14,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 pnpm dev                                     # website, app and a seeded backend; sign-in code is 123456
 pnpm verify                                  # types, design, simulation and app journeys in under a minute
 pnpm design                                  # brings the iPhone's colours, sizes and icons in line with the website's
-pnpm --filter @glidr/iphone journeys         # the iPhone app in the simulator, about seven minutes
+pnpm --filter @glidr/iphone journeys         # the iPhone app in the simulator, about eight minutes
 pnpm ship                                    # verify, rehearse on staging, push main, update production, publish glidr.surf
 SEED=42 pnpm --filter @glidr/data sim        # replay one failure exactly
 SEEDS=1000 pnpm --filter @glidr/data sim     # hunt wider
@@ -83,5 +83,6 @@ Two things carry it: board photos cut out and stood on a rack, and one loud post
 - Both apps lift the board out of a photo: Apple's Vision on iPhone (`API/Cutout.swift`), U²-Net in the browser (`src/lib/cutout.ts`). Keep their shape checks the same.
 - After a write call `refreshScreens()`, and every open screen reloads.
 - A size filter fits one stock size, not a mix of several, and snaps to sixteenths because shapers round (2.63 for 2 5/8).
-- Pages come from the database in one request: `home_page`, `board_page`, `compare_page`, `surfer_page`, `find_boards`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
+- An opinion on a board names one favourite set of fins, saved as its `fin` tag. A board's favourites are the sets most of its surfers named. Stars for the fins themselves live in `fin_opinions`.
+- Pages come from the database in one request: `home_page`, `board_page`, `fin_page`, `compare_page`, `surfer_page`, `find_boards`, `find_fins`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
 - Check both a phone and a laptop width before shipping.

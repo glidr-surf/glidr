@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { supabase } from '../../src/lib/supabase';
 import { renderApp } from '../support/renderApp';
-import { CHRISTENSON, FLAT_TRACKER, HYPTO_KRYPTO, SALTY_DAWG } from '../support/fixtures';
+import { CHRISTENSON, FLAT_TRACKER, HYPTO_KRYPTO, PERFORMER, SALTY_DAWG } from '../support/fixtures';
 
 beforeEach(() => supabase.signOut());
 
@@ -86,6 +86,21 @@ describe('looking around', () => {
     renderApp(`/surfer/${SALTY_DAWG}`);
     expect(await screen.findByText('SaltyDawg')).toBeTruthy();
     expect(screen.getAllByText('HYPTO KRYPTO').length).toBeGreaterThan(0);
+  });
+
+  it('goes straight to picking fins when asked for a favourite', async () => {
+    const { user } = renderApp(`/board/${HYPTO_KRYPTO}`);
+    await user.press(await screen.findByTestId('say-fins'));
+    await user.press(await screen.findByTestId(`pick-fin-${PERFORMER}`));
+    expect((await screen.findAllByText('FCS Performer')).length).toBeGreaterThan(0);
+    expect(screen.getByText('Tap a star.')).toBeTruthy();
+  });
+
+  it("shows a board's favourite fins, and the boards those fins go in", async () => {
+    const { user } = renderApp(`/board/${HYPTO_KRYPTO}`);
+    await user.press(await screen.findByTestId(`fin-${PERFORMER}`));
+    expect(await screen.findByText('Boards they go in')).toBeTruthy();
+    expect(screen.getByTestId(`pick-${HYPTO_KRYPTO}`)).toBeTruthy();
   });
 
   it('says so when a board does not exist', async () => {
