@@ -123,6 +123,23 @@ final class Journeys: XCTestCase {
     XCTAssertTrue(app.buttons["compare"].waitForExistence(timeout: 10))
   }
 
+  func testFiltersBySize() {
+    tap("filter")
+    drag("volume-from", by: 0.25)
+    drag("length-to", by: -0.6)
+    tap("pick-SHORT")
+    let done = find("filter-done")
+    wait(for: [expectation(for: NSPredicate(format: "label == 'Show 1 board'"), evaluatedWith: done)], timeout: 10)
+    let sizes = find("span-volume").label
+    XCTAssertTrue(sizes.hasSuffix("L and up"), sizes)
+    done.tap()
+    see(sizes)
+    tap("order")
+    app.buttons["Controversial"].firstMatch.tap()
+    tap("any-size")
+    XCTAssertTrue(find("any-size").waitForNonExistence(timeout: 10))
+  }
+
   func testComparesByTyping() {
     let search = app.searchFields.firstMatch
     XCTAssertTrue(search.waitForExistence(timeout: 10))
@@ -180,6 +197,13 @@ final class Journeys: XCTestCase {
     let element = find(id)
     XCTAssertTrue(element.waitForExistence(timeout: 15), "\(id) never appeared")
     element.tapWhenVisible(in: app)
+  }
+
+  private func drag(_ id: String, by share: CGFloat) {
+    let thumb = find(id)
+    XCTAssertTrue(thumb.waitForExistence(timeout: 15), "\(id) never appeared")
+    let start = thumb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+    start.press(forDuration: 0.1, thenDragTo: start.withOffset(.init(dx: share * app.frame.width, dy: 0)))
   }
 
   private func write(_ text: String, into id: String, confirm: Bool = true) {

@@ -8,7 +8,7 @@ const TYPING_PAUSE_MS = 200;
 
 type Boards = { status: 'loading' | 'failed'; boards: Board[] } | { status: 'ready' | 'loading-more'; boards: Board[]; hasMore: boolean };
 
-export function useBoards({ search = '', type, sort }: Pick<BoardFilter, 'search' | 'type' | 'sort'>) {
+export function useBoards({ search = '', type, sizes, sort }: Pick<BoardFilter, 'search' | 'type' | 'sizes' | 'sort'>) {
   const [state, setState] = useState<Boards>({ status: 'loading', boards: [] });
   const latest = useRef(0);
   const shown = useRef(PAGE);
@@ -16,7 +16,7 @@ export function useBoards({ search = '', type, sort }: Pick<BoardFilter, 'search
   const load = async (before: Board[], limit: number) => {
     const attempt = ++latest.current;
     try {
-      const page = await getBoards(supabase, { search, type, sort, offset: before.length, limit });
+      const page = await getBoards(supabase, { search, type, sizes, sort, offset: before.length, limit });
       if (attempt !== latest.current) return;
       const boards = [...before, ...page.filter(({ id }) => !before.some((board) => board.id === id))];
       shown.current = Math.max(PAGE, boards.length);
@@ -31,7 +31,7 @@ export function useBoards({ search = '', type, sort }: Pick<BoardFilter, 'search
     const timer = setTimeout(() => void load([], PAGE), search ? TYPING_PAUSE_MS : 0);
     const stop = onRefresh(() => void load([], shown.current));
     return () => { clearTimeout(timer); stop(); latest.current++; };
-  }, [search, type, sort]);
+  }, [search, type, JSON.stringify(sizes), sort]);
 
   return {
     ...state,

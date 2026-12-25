@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { supabase } from '../../src/lib/supabase';
 import { renderApp } from '../support/renderApp';
 import { CHRISTENSON, FLAT_TRACKER, HYPTO_KRYPTO, SALTY_DAWG } from '../support/fixtures';
@@ -38,6 +38,20 @@ describe('looking around', () => {
       expect(screen.getByText('FLAT TRACKER')).toBeTruthy();
       expect(screen.queryByText('SPROUT')).toBeNull();
     });
+  });
+
+  it('filters by size and clears it again', async () => {
+    const { user } = renderApp('/');
+    await user.press(await screen.findByTestId('filter'));
+    expect(await screen.findByText('Show 16 boards')).toBeTruthy();
+    for (let press = 0; press < 8; press++) fireEvent(screen.getByTestId('thickness-from'), 'keyDown', { nativeEvent: { key: 'ArrowRight' } });
+    expect(screen.getByTestId('span-thickness')).toHaveTextContent('3" and up');
+    await user.press(await screen.findByText('Show 2 boards'));
+    expect(await screen.findByText('SPROUT')).toBeTruthy();
+    expect(screen.queryByTestId('highlight')).toBeNull();
+    await user.press(screen.getByText('Controversial'));
+    await user.press(screen.getByTestId('any-size'));
+    expect(await screen.findByTestId('highlight')).toBeTruthy();
   });
 
   it('offers a comparison when you type one', async () => {

@@ -1,11 +1,12 @@
 import SwiftUI
 
 struct BoardsScreen: View {
-  private struct Query: Equatable { var text = ""; var type: BoardKind?; var order = BoardOrder.talked; var changes = 0 }
+  private struct Query: Equatable { var text = ""; var type: BoardKind?; var sizes: Sizes = [:]; var order = BoardOrder.talked; var changes = 0 }
   private enum Status { case loading, failed, ready(hasMore: Bool) }
 
   @Environment(AppModel.self) private var app
   @State private var query = Query()
+  @State private var isFiltering = false
   @State private var position = ScrollPosition(edge: .top)
   @State private var boards: [Board] = []
   @State private var status = Status.loading
@@ -15,7 +16,7 @@ struct BoardsScreen: View {
   @State private var seed = UUID().uuidString
 
   private var typed: String { query.text.trimmingCharacters(in: .whitespaces) }
-  private var showsFeed: Bool { typed.isEmpty && query.type == nil }
+  private var showsFeed: Bool { typed.isEmpty && query.type == nil && query.sizes.isEmpty }
   private var makers: [Shaper] { typed.isEmpty ? [] : shapers.filter { $0.name.localizedStandardContains(typed) } }
   private var versus: [String]? {
     typed.wholeMatch(of: /(.+?)\s+(?:vs?\.?|or)\s+(.+)/.ignoresCase()).map { [String($0.1), String($0.2)] }
@@ -30,6 +31,13 @@ struct BoardsScreen: View {
         }
         kinds
         if showsFeed, let home { HomeFeed(home: home) { seed = UUID().uuidString } }
+        if !query.sizes.isEmpty {
+          HStack(spacing: 16) {
+            Text(Measure.describe(query.sizes)).font(.copyMedium)
+            Button("Any size") { query.sizes = [:] }.buttonStyle(.link).font(.small).foregroundStyle(Color.ink).accessibilityIdentifier("any-size")
+          }
+          .padding(.top, 12)
+        }
         if versus == nil { order }
         if pair.count == 2 {
           row(.compare(pair[0].id, pair[1].id)) {
@@ -58,18 +66,29 @@ struct BoardsScreen: View {
     .searchable(text: $query.text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Board or shaper")
     .autocorrectionDisabled()
     .onChange(of: [query.text, query.type?.rawValue]) { position.scrollTo(edge: .top) }
-    .onChange(of: typed.isEmpty) { if !typed.isEmpty { query.type = nil } }
+    .onChange(of: typed.isEmpty) { if !typed.isEmpty { (query.type, query.sizes) = (nil, [:]) } }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .principal) { Image(.logo).resizable().scaledToFit().frame(height: 26).foregroundStyle(Color.ink).accessibilityLabel("Glidr").accessibilityAddTraits(.isHeader) }
+      ToolbarItem(placement: .primaryAction) {
+        Button("Filter", image: .filter) { isFiltering = true }
+          .tint(query.sizes.isEmpty ? Color.ink : .surfRed)
+          .accessibilityValue(Measure.describe(query.sizes))
+          .accessibilityIdentifier("filter")
+      }
     }
+    .sheet(isPresented: $isFiltering) { FilterScreen(type: $query.type, sizes: $query.sizes, found: found?.count, hasMore: found?.hasMore ?? false) }
     .refreshable { seed = UUID().uuidString; await search() }
-    .task(id: Query(text: typed, type: query.type, order: query.order, changes: app.changes)) {
+    .task(id: Query(text: typed, type: query.type, sizes: query.sizes, order: query.order, changes: app.changes)) {
       if !typed.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
       if !Task.isCancelled { await search() }
     }
     .task(id: "\(seed) \(app.changes)") { if let page = try? await Glidr.home(seed: seed) { withAnimation { home = page } } }
     .task { shapers = (try? await Glidr.shapers()) ?? [] }
+  }
+
+  private var found: (count: Int, hasMore: Bool)? {
+    if case .ready(let hasMore) = status { (boards.count, hasMore) } else { nil }
   }
 
   private var order: some View {
@@ -126,7 +145,7 @@ struct BoardsScreen: View {
     case .ready(let hasMore):
       if versus == nil && !hasMore {
         VStack(spacing: 12) {
-          if boards.isEmpty { Text(typed.isEmpty ? "None of those yet." : "No “\(typed)” yet.").font(.copyBold) }
+          if boards.isEmpty { Text(!query.sizes.isEmpty ? "Nothing that size." : typed.isEmpty ? "None of those yet." : "No “\(typed)” yet.").font(.copyBold) }
           Button("Not here? Add it") { app.sheet = .rate(nil) }.buttonStyle(.link).font(.copy)
         }
         .frame(maxWidth: .infinity)
@@ -135,6 +154,7 @@ struct BoardsScreen: View {
   }
 
   private func search() async {
+    if isFiltering { status = .loading }
     do {
       if let versus {
         async let left = Glidr.boards(search: versus[0], limit: 1)
@@ -143,7 +163,7 @@ struct BoardsScreen: View {
         pair = found.count == 2 && found[0].id != found[1].id ? found : []
       } else {
         pair = []
-        boards = try await Glidr.boards(search: typed, type: query.type, order: query.order)
+        boards = try await Glidr.boards(search: typed, type: query.type, sizes: query.sizes, order: query.order)
       }
       status = .ready(hasMore: boards.count == Glidr.pageSize)
     } catch where !Task.isCancelled { status = .failed } catch {}
@@ -154,7 +174,7 @@ struct BoardsScreen: View {
     status = .loading
     Task {
       do {
-        let page = try await Glidr.boards(search: typed, type: query.type, order: query.order, offset: boards.count)
+        let page = try await Glidr.boards(search: typed, type: query.type, sizes: query.sizes, order: query.order, offset: boards.count)
         let known = Set(boards.map(\.id))
         boards += page.filter { !known.contains($0.id) }
         status = .ready(hasMore: page.count == Glidr.pageSize)

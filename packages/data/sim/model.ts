@@ -1,4 +1,4 @@
-import type { Angle, Board, BoardType, Opinion, Ride, Shaper } from '../src/index.ts';
+import type { Angle, Board, BoardType, Measure, Opinion, Ride, Shaper, Sizes, StockSize } from '../src/index.ts';
 
 type SeenOpinion = Pick<Opinion, 'username' | 'height' | 'weight' | 'text' | 'scores' | 'tags' | 'votes'> & { board: string; photo?: string };
 
@@ -29,7 +29,7 @@ export interface OpinionModel {
 export interface Model {
   surfers: Record<string, { username: string; height?: string; weight?: string }>;
   shapers: Record<string, { name: string }>;
-  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[] }>;
+  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[]; sizes: StockSize[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
 }
@@ -91,6 +91,28 @@ export function ranksInOrder(model: Model, reader: string, board: string, author
 export function photoOf(model: Model, board: string): { file: string; by?: string } | undefined {
   const { shaperPhotos: { deck }, photos } = model.boards[board];
   return deck ? { file: deck } : photos[0];
+}
+
+const MEASURES: Measure[] = ['length', 'width', 'thickness', 'volume'];
+
+export function boardsOfSize(model: Model, wanted: Sizes): string[] {
+  const fits = (size: StockSize) => MEASURES.every((measure, place) => {
+    const { from = -Infinity, to = Infinity } = wanted[measure] ?? {};
+    const value = size[place];
+    return !wanted[measure] || (value != null && Math.round(value * 16) / 16 >= from && Math.round(value * 16) / 16 <= to);
+  });
+  return Object.keys(model.boards).filter((key) => {
+    const { sizes } = model.boards[key];
+    return sizes.length ? sizes.some(fits) : Object.keys(wanted).length === 0;
+  });
+}
+
+export function controversyOf(model: Model, board: string): number {
+  const ratings = Object.values(model.opinions[board] ?? {}).map(({ scores }) => scores.overall_rating);
+  if (ratings.length === 0) return 0;
+  const mean = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
+  const spread = Math.sqrt(ratings.reduce((sum, rating) => sum + (rating - mean) ** 2, 0) / ratings.length);
+  return (spread * ratings.length) / (ratings.length + 2);
 }
 
 export function latestIn(model: Model, count: number): { board: string; author: string }[] {

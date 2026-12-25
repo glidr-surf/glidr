@@ -23,7 +23,7 @@ export type {
   SubmitOpinionInput,
 } from './types.ts';
 export { Client, RequestError, type Session, type SessionStore } from './client.ts';
-export { getBoards, getBoard, addBoard, type BoardFilter, type BoardSort } from './queries/boards.ts';
+export { getBoards, getBoard, addBoard, type BoardFilter, type BoardSort, type Measure, type Sizes, type Span } from './queries/boards.ts';
 export { savePhoto, removePhoto } from './queries/images.ts';
 export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
 export { getShapers, getShaper } from './queries/shapers.ts';

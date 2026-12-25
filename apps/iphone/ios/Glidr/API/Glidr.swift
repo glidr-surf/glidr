@@ -1,13 +1,13 @@
 import Foundation
 
 enum BoardOrder: String, CaseIterable, Sendable {
-  case talked, rated, length
+  case talked, rated, controversial
 
   var label: String {
     switch self {
     case .talked: "Most opinions"
     case .rated: "Best rated"
-    case .length: "Shortest first"
+    case .controversial: "Controversial"
     }
   }
 
@@ -15,7 +15,7 @@ enum BoardOrder: String, CaseIterable, Sendable {
     switch self {
     case .talked: "opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id"
     case .rated: "avg_rating.desc.nullslast,opinion_count.desc,name,id"
-    case .length: "length.asc.nullslast,name,id"
+    case .controversial: "controversy.desc.nullslast,opinion_count.desc,name,id"
     }
   }
 }
@@ -24,15 +24,16 @@ enum Glidr {
   static let pageSize = 60
   private static let backend = Backend.shared
 
-  static func boards(search: String = "", type: BoardKind? = nil, shaperId: String? = nil, order: BoardOrder = .talked, offset: Int = 0, limit: Int = pageSize) async throws -> [Board] {
-    try await backend.read("rpc/find_boards", [
+  static func boards(search: String = "", type: BoardKind? = nil, sizes: Sizes = [:], shaperId: String? = nil, order: BoardOrder = .talked, offset: Int = 0, limit: Int = pageSize) async throws -> [Board] {
+    let spans = sizes.map { measure, span in ("p_\(measure.rawValue)", span.query as String?) }
+    return try await backend.read("rpc/find_boards", [
       "p_search": search.isEmpty ? nil : search,
       "type": type.map { "eq.\($0.rawValue)" },
       "shaper_id": shaperId.map { "eq.\($0)" },
       "order": order.columns,
       "offset": String(offset),
       "limit": String(limit),
-    ])
+    ].merging(spans) { $1 })
   }
 
   static func home(seed: String) async throws -> HomePage {

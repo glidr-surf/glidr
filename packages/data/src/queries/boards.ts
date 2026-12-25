@@ -3,11 +3,11 @@ import type { Board, BoardType, Ink, StockSize } from '../types.ts';
 
 const COLUMNS =
   'id,name,shaper_id,shaper,type,length,width,thickness,volume,stock_sizes,source_url,verdict,' +
-  'avg_rating,opinion_count,buy_again_percent,image_id,image_path,image_ink,image_by,image_by_name';
+  'avg_rating,opinion_count,buy_again_percent,image_id,image_path,image_ink,image_by,image_by_name,controversy';
 const ORDER = {
   talked: 'opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id',
   rated: 'avg_rating.desc.nullslast,opinion_count.desc,name,id',
-  length: 'length.asc.nullslast,name,id',
+  controversial: 'controversy.desc.nullslast,opinion_count.desc,name,id',
 };
 const LIST_LIMIT = 60;
 
@@ -32,12 +32,18 @@ export interface BoardRow {
   image_ink: Ink | null;
   image_by: string | null;
   image_by_name: string | null;
+  controversy: number | null;
 }
 
 export type BoardSort = keyof typeof ORDER;
 
+export type Measure = 'length' | 'width' | 'thickness' | 'volume';
+export interface Span { from?: number; to?: number }
+export type Sizes = Partial<Record<Measure, Span>>;
+
 export interface BoardFilter {
   type?: BoardType;
+  sizes?: Sizes;
   shaperId?: string;
   ids?: string[];
   search?: string;
@@ -71,10 +77,17 @@ export function toBoard(client: Client, row: BoardRow): Board {
   };
 }
 
+const between = (span?: Span): string | undefined => span && `[${span.from ?? ''},${span.to ?? ''}]`;
+
 export async function getBoards(client: Client, filter: BoardFilter = {}): Promise<Board[]> {
   if (filter.ids?.length === 0) return [];
+  const { length, width, thickness, volume } = filter.sizes ?? {};
   const rows = await client.read<BoardRow[]>('find_boards', {
     p_search: filter.search || undefined,
+    p_length: between(length),
+    p_width: between(width),
+    p_thickness: between(thickness),
+    p_volume: between(volume),
     select: COLUMNS,
     type: filter.type && `eq.${filter.type}`,
     shaper_id: filter.shaperId && `eq.${filter.shaperId}`,

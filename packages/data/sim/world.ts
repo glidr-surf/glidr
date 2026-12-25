@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Client } from '../src/client.ts';
+import type { StockSize } from '../src/types.ts';
 import { ANON_KEY, Platform, SERVICE_KEY, sessionFor } from './platform.ts';
 
 const ORIGIN = 'http://glidr.sim';
@@ -48,6 +49,10 @@ export class World {
 
   addVideo(boardId: string, youtube: string): Promise<void> {
     return this.admin.upsert('board_videos', { board_id: boardId, youtube, critic: 'Noel Salas', about: 'Surf n Show', minutes: 14 }, { onConflict: 'board_id,youtube' });
+  }
+
+  listSizes(boardId: string, sizes: StockSize[]): Promise<void> {
+    return this.admin.update('boards', { id: `eq.${boardId}` }, { stock_sizes: sizes });
   }
 
   async download(url: string): Promise<string> {

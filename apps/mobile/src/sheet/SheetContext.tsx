@@ -1,14 +1,17 @@
 import { createContext, useContext } from 'react';
-import type { Board, Surfer } from '@glidr/data';
+import type { Board, BoardType, Sizes, Surfer } from '@glidr/data';
 import type { Draft } from '../lib/draft';
 import type { Rating } from '../ui/Stars';
 
 export type Next = (user: Surfer, isNew: boolean) => void | Promise<void>;
 
+export interface Narrowing { type?: BoardType; sizes: Sizes }
+
 export type Sheet =
   | { step: 'find' }
   | { step: 'compare'; board: Board; side: 0 | 1 }
   | { step: 'add'; name: string }
+  | { step: 'filter'; search: string; narrowing: Narrowing; onChange: (narrowing: Narrowing) => void }
   | { step: 'rate'; boardId: string; rating?: Rating; failed?: boolean }
   | { step: 'done'; boardId: string; isNew: boolean }
   | { step: 'sign-in'; why: 'post' | 'return'; then: Next }

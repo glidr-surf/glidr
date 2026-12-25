@@ -14,4 +14,4 @@ until grep -q anonKey "$log"; do
   sleep 1
 done
 
-xcodebuild test -project Glidr.xcodeproj -scheme Glidr -destination "platform=iOS Simulator,name=$SIMULATOR" -quiet
+xcodebuild test -project Glidr.xcodeproj -scheme Glidr -destination "platform=iOS Simulator,name=$SIMULATOR" -quiet "$@"

@@ -23,7 +23,7 @@ struct ShaperScreen: View {
   var body: some View {
     Loading(key: id) { [id] in
       async let shapers = Glidr.shapers()
-      async let boards = Glidr.boards(shaperId: id, order: .length, limit: 300)
+      async let boards = Glidr.boards(shaperId: id, limit: 300)
       let (all, theirs) = try await (shapers, boards)
       return all.first { $0.id == id }.map { ($0, theirs.sorted { $0.drawnLength < $1.drawnLength }) }
     } content: { shaper, boards in

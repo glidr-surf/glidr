@@ -1,17 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import { getBoards, getHomePage, getShapers, type Board, type BoardSort, type BoardType } from '@glidr/data';
+import { getBoards, getHomePage, getShapers, type Board, type BoardSort } from '@glidr/data';
 import { useAuth } from '../src/context/AuthContext';
 import { refreshScreens, useLoad } from '../src/lib/load';
 import { supabase } from '../src/lib/supabase';
+import { describeSizes } from '../src/lib/sizes';
 import { useBoards } from '../src/lib/useBoards';
 import { useTitle } from '../src/lib/useTitle';
 import { BOARD_TYPES, plural, sentence } from '../src/lib/words';
 import { SearchField } from '../src/sheet/Frame';
-import { useSheet } from '../src/sheet/SheetContext';
+import { useSheet, type Narrowing } from '../src/sheet/SheetContext';
 import { colors, radius, stroke, TOUCH } from '../src/theme';
-import { Button, TextButton } from '../src/ui/Button';
+import { Button, IconButton, TextButton } from '../src/ui/Button';
 import { Highlight, HomeFeed } from '../src/ui/HomeFeed';
 import { Foot, Row, Top } from '../src/ui/Page';
 import { Pic } from '../src/ui/Pic';
@@ -22,9 +23,10 @@ import { useLayout } from '../src/ui/useLayout';
 const SORTS: { sort: BoardSort; label: string }[] = [
   { sort: 'talked', label: 'Most opinions' },
   { sort: 'rated', label: 'Best rated' },
-  { sort: 'length', label: 'Shortest first' },
+  { sort: 'controversial', label: 'Controversial' },
 ];
 const VERSUS = /^(.+?)\s+(?:vs?\.?|or)\s+(.+)$/i;
+const EVERYTHING: Narrowing = { sizes: {} };
 const newSeed = () => String(Math.random());
 
 export default function Home() {
@@ -33,17 +35,19 @@ export default function Home() {
   const { open } = useSheet();
   const { wide } = useLayout();
   const [search, setSearch] = useState('');
-  const [type, setType] = useState<BoardType | undefined>();
+  const [narrowing, setNarrowing] = useState<Narrowing>(EVERYTHING);
+  const { type, sizes } = narrowing;
+  const size = describeSizes(sizes);
   const [sort, setSort] = useState<BoardSort>('talked');
   const typed = search.trim();
   const versus = typed.match(VERSUS);
-  const { boards, status, more, retry, ...rest } = useBoards({ search: versus ? versus[1] : typed, type, sort });
+  const { boards, status, more, retry, ...rest } = useBoards({ search: versus ? versus[1] : typed, type, sizes, sort });
   const shapers = useLoad(() => getShapers(supabase), []);
   const isGuest = auth.status === 'guest';
   const seed = useRef(newSeed());
   const home = useLoad(() => getHomePage(supabase, seed.current), []);
   const shuffle = () => { seed.current = newSeed(); refreshScreens(); };
-  const showsFeed = !typed && !type && home.status !== 'failed';
+  const showsFeed = !typed && !type && !size && home.status !== 'failed';
   const pair = useLoad(async () => {
     if (!versus) return null;
     const [[left], [right]] = await Promise.all([versus[1], versus[2]].map((name) => getBoards(supabase, { search: name, limit: 1 })));
@@ -72,19 +76,30 @@ export default function Home() {
               <T size="large" style={styles.lead}>Say what the board was really like.</T>
             </View>
           )}
-          <SearchField testID="search" value={search} onChangeText={(text) => { if (!typed) setType(undefined); setSearch(text); }} />
+          <SearchField
+            testID="search"
+            value={search}
+            onChangeText={(text) => { if (!typed) setNarrowing(EVERYTHING); setSearch(text); }}
+            end={<IconButton testID="filter" name="filter" label={size ? `Filter, ${size}` : 'Filter'} color={size ? colors.red : undefined} edge="Right" onPress={() => open({ step: 'filter', search: typed, narrowing, onChange: setNarrowing })} />}
+          />
         </View>
         {wide && home.status === 'ready' && home.data.highlight && <Highlight {...home.data.highlight} />}
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.types} keyboardShouldPersistTaps="handled">
-        <Tab label="All" on={!type} onPress={() => setType(undefined)} />
-        {BOARD_TYPES.map((one) => <Tab key={one} label={sentence(one)} on={type === one} onPress={() => setType(one)} />)}
+        <Tab label="All" on={!type} onPress={() => setNarrowing({ sizes })} />
+        {BOARD_TYPES.map((one) => <Tab key={one} label={sentence(one)} on={type === one} onPress={() => setNarrowing({ type: one, sizes })} />)}
         <View style={styles.divider} />
         <Link href="/shapers" style={styles.tab}><T weight="medium" color={colors.mid}>Shapers</T></Link>
       </ScrollView>
       {showsFeed && (home.status === 'ready' ? <HomeFeed home={home.data} onShuffle={shuffle} /> : <View style={styles.loading} aria-busy aria-label="Loading" />)}
       {showsFeed && <Heading style={{ marginTop: 28 }}>Every board</Heading>}
+      {size !== '' && (
+        <View style={styles.size}>
+          <T weight="medium" style={{ flexShrink: 1 }}>{size}</T>
+          <TextButton testID="any-size" size="small" onPress={() => setNarrowing({ type, sizes: {} })}>Any size</TextButton>
+        </View>
+      )}
       <View style={styles.sorts}>
         {SORTS.map((one) => (
           <Pressable key={one.sort} role="button" aria-pressed={sort === one.sort} onPress={() => setSort(one.sort)} style={styles.sort}>
@@ -106,10 +121,11 @@ export default function Home() {
 
   const empty = status === 'loading' ? <View style={styles.loading} aria-busy aria-label="Loading" /> : (
     <View style={{ paddingVertical: 28 }}>
-      <Heading>{status === 'failed' ? "Couldn't load the boards." : typed ? `No “${typed}” yet.` : 'None of those yet.'}</Heading>
-      {status !== 'failed' && <T color={colors.mid} style={{ marginBottom: 20 }}>Obscure shaper? Local legend? We want it all.</T>}
+      <Heading>{status === 'failed' ? "Couldn't load the boards." : typed ? `No “${typed}” yet.` : size ? 'Nothing that size.' : 'None of those yet.'}</Heading>
+      {status !== 'failed' && !size && <T color={colors.mid} style={{ marginBottom: 20 }}>Obscure shaper? Local legend? We want it all.</T>}
       {status === 'failed'
         ? <TextButton onPress={retry}>Try again</TextButton>
+        : size ? <TextButton onPress={() => setNarrowing({ type, sizes: {} })}>Show any size</TextButton>
         : <Button style={{ alignSelf: 'flex-start' }} label="Add it and rate it" onPress={() => open({ step: 'add', name: typed })} />}
     </View>
   );
@@ -161,6 +177,7 @@ const styles = StyleSheet.create({
   tab: { minHeight: TOUCH, paddingTop: 8, borderBottomWidth: stroke.on, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: colors.ink },
   divider: { width: 1, height: 24, backgroundColor: colors.line },
+  size: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
   sorts: { flexDirection: 'row', gap: 20 },
   sort: { minHeight: TOUCH, justifyContent: 'center' },
   loading: { height: 280, borderRadius: radius.well, backgroundColor: colors.well, opacity: 0.6 },

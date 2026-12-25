@@ -8,6 +8,7 @@ import { useLayout } from '../ui/useLayout';
 import { AddBoard } from './AddBoard';
 import { Compare } from './Compare';
 import { Done } from './Done';
+import { Filter } from './Filter';
 import { Find } from './Find';
 import { Rate } from './Rate';
 import { Settings } from './Settings';
@@ -21,6 +22,7 @@ function Step({ sheet }: { sheet: Sheet }) {
     case 'find': return <Find />;
     case 'compare': return <Compare {...sheet} />;
     case 'add': return <AddBoard {...sheet} />;
+    case 'filter': return <Filter {...sheet} />;
     case 'rate': return <Rate key={sheet.boardId} {...sheet} />;
     case 'done': return <Done {...sheet} />;
     case 'sign-in': return <SignIn {...sheet} />;

@@ -69,7 +69,7 @@ export function Field({ label, problem, style, ...input }: TextInputProps & { la
   );
 }
 
-export function SearchField({ value, onChangeText, testID, ...input }: TextInputProps) {
+export function SearchField({ value, onChangeText, testID, end, ...input }: TextInputProps & { end?: ReactNode }) {
   return (
     <View style={styles.search}>
       <Icon name="search" />
@@ -86,7 +86,8 @@ export function SearchField({ value, onChangeText, testID, ...input }: TextInput
         style={styles.searchInput}
         {...input}
       />
-      {!!value && <IconButton name="close" size="xs" label="Clear" onPress={() => onChangeText?.('')} edge="Right" />}
+      {!!value && <IconButton name="close" size="xs" label="Clear" onPress={() => onChangeText?.('')} edge={end ? undefined : 'Right'} />}
+      {end}
     </View>
   );
 }

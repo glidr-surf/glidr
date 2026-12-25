@@ -26,7 +26,7 @@ struct Dims: Equatable, Sendable {
   }
 
   static func number(_ value: Double) -> String {
-    value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(.init(identifier: "en_GB")))
+    value.formatted(.number.precision(.fractionLength(0...3)).grouping(.never).locale(.init(identifier: "en_GB")))
   }
 
   static func range(_ sizes: [StockSize]?, _ value: (StockSize) -> Double?, format: (Double) -> String) -> String? {

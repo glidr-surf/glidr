@@ -14,7 +14,7 @@ Community-owned surfboard opinions. Shapers say every board "paddles like a log 
 pnpm dev                                     # website, app and a seeded backend; sign-in code is 123456
 pnpm verify                                  # types, design, simulation and app journeys in under a minute
 pnpm design                                  # brings the iPhone's colours, sizes and icons in line with the website's
-pnpm --filter @glidr/iphone journeys         # the iPhone app in the simulator, about six minutes
+pnpm --filter @glidr/iphone journeys         # the iPhone app in the simulator, about seven minutes
 pnpm ship                                    # verify, rehearse on staging, push main, update production, publish glidr.surf
 SEED=42 pnpm --filter @glidr/data sim        # replay one failure exactly
 SEEDS=1000 pnpm --filter @glidr/data sim     # hunt wider
@@ -82,5 +82,6 @@ Two things carry it: board photos cut out and stood on a rack, and one loud post
 - A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
 - Both apps lift the board out of a photo: Apple's Vision on iPhone (`API/Cutout.swift`), U²-Net in the browser (`src/lib/cutout.ts`). Keep their shape checks the same.
 - After a write call `refreshScreens()`, and every open screen reloads.
+- A size filter fits one stock size, not a mix of several, and snaps to sixteenths because shapers round (2.63 for 2 5/8).
 - Pages come from the database in one request: `home_page`, `board_page`, `compare_page`, `surfer_page`, `find_boards`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
 - Check both a phone and a laptop width before shipping.

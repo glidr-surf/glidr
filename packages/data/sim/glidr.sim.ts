@@ -4,15 +4,20 @@ import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
   addBoard, deleteAccount, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getHomePage, getOpinions, getShapers, getSurferPage, join,
   removePhoto, savePhoto, submitOpinion, unfollow, updateSurfer, voteOnOpinion,
-  type Angle, type BoardType, type Client,
+  type Angle, type BoardType, type Client, type Sizes, type StockSize,
 } from '../src/index.ts';
-import { describeReading, EMPTY, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
+import { boardsOfSize, controversyOf, describeReading, EMPTY, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
 
 const STEPS = Number(process.env.STEPS ?? 60);
 const SLOTS = ['a', 'b', 'c', 'd'];
 const LATEST = 6;
+const STOCK: StockSize[] = [[66, 20, 2.5, 30], [70, 20.25, 2.63, 33.8], [74, 21, 2.63, null], [110, 23, 3, 70]];
+const WANTED: Sizes[] = [
+  {}, { length: { from: 66, to: 70 } }, { length: { from: 72 } }, { volume: { to: 33.5 } }, { thickness: { from: 2.5, to: 2.625 } },
+  { length: { to: 66 }, volume: { from: 32 } }, { width: { from: 21 }, volume: { from: 60 } },
+];
 const GIVEN_NAME = /^[A-Z][A-Za-z]+_\d+$/;
 
 interface Step {
@@ -114,6 +119,16 @@ it.each(SEEDS)('seed %i', async (seed) => {
       .toEqual(Object.keys(model.opinions[board] ?? {}).filter((author) => model.opinions[rival]?.[author]).sort());
   }
 
+  async function checkList(story: () => string): Promise<void> {
+    const keyOf = (id: string) => Object.keys(boardIds).find((key) => boardIds[key] === id)!;
+    const sizes = pick(WANTED);
+    const fitting = await getBoards(world.anon, { sizes });
+    expect(fitting.map(({ id }) => keyOf(id)).sort(), `Wrong boards for ${JSON.stringify(sizes)}:${story()}`).toEqual(boardsOfSize(model, sizes).sort());
+    const splits = (await getBoards(world.anon, { sort: 'controversial' })).map(({ id }) => controversyOf(model, keyOf(id)));
+    const inOrder = splits.every((split, index) => index === 0 || split <= splits[index - 1] + 0.001);
+    expect(inOrder, `Controversial boards out of order, ${splits}:${story()}`).toBe(true);
+  }
+
   function nextStep(): Step {
     const slot = pick(SLOTS);
     const surfer = model.surfers[slot];
@@ -145,7 +160,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
         return {
           name: `${slot} adds board ${name} by ${shaper}`,
           run: async () => { boardIds[key] = await addBoard(me.client, { name: ` ${name}`, shaper: `${shaper} `, type }); },
-          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [], shaperPhotos: {}, videos: [] }, m),
+          apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [], shaperPhotos: {}, videos: [], sizes: [] }, m),
         };
       },
       () => {
@@ -198,6 +213,14 @@ it.each(SEEDS)('seed %i', async (seed) => {
             apply: () => null,
           },
         ]);
+      }, () => {
+        const board = pick(boards);
+        const sizes = STOCK.filter(() => random() < 0.5);
+        return {
+          name: `we list ${sizes.map(([length]) => length).join(', ') || 'no'} inch sizes for ${board}`,
+          run: () => world.listSizes(boardIds[board], sizes),
+          apply: (m) => (m.boards[board].sizes = sizes, m),
+        };
       }, () => {
         const board = pick(boards);
         const picture = pick<Picture>([{ angle: 'deck', ink: 'blue' }, { angle: 'bottom', ink: null }, { angle: 'side', ink: null }]);
@@ -312,6 +335,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
     if (Object.keys(model.boards).length > 0) {
       await checkHome(story);
+      await checkList(story);
       if (Object.keys(model.surfers).length > 0) await checkPages(story);
       const { name, shaper, type } = pick(Object.values(model.boards));
       const maker = model.shapers[shaper].name;
