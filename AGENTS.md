@@ -66,23 +66,27 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 
 ## Design
 
-Two things carry it: board photos cut out and stood on a rack, and one loud poster per page in red, blue or yellow. Everything else is calm paper with thin lines.
+White, quiet and precise, so the boards do the talking. Three things carry the character: board photos cut out and stood on their tail, loud posters in red, blue or yellow, and big condensed capitals. Check changes against Instagram and Revolut, not against other surf sites.
 
 - The highlighted tab is always the page you're on. Never colour an action as if it were selected.
 - One system, two apps. `apps/mobile/src/theme.ts` and `src/ui/icons.ts` are the source. `pnpm design` turns them into the iPhone's `Tokens.swift` and icon assets, and `pnpm verify` fails when the apps drift apart or a screen uses a value outside the system. Need a new size or icon? Add it there, so both apps get it.
-- Bebas Neue for names and numbers, in five sizes: `s` on the rack, `m` in lists, `l` for quoted posters and verdicts, `xl` and `xxl` for page titles on phone and laptop. DM Sans for everything you read: `small`, `body`, `large`, `title`, and `tiny` only for the bar, badges and charts.
-- Gaps are 2, 4, 8, 12, 16, 20, 28, 40 or 56. Pages have 20 at the sides, sections 28 above and below.
-- Posters and rack lines have square corners. Fields, photos and videos have 12, sheets 20, and anything you tap is a capsule. Lines are thin and tan between things, 1.5 and ink under boards, 2 and ink under the selected tab.
-- Red is for the one main action and for what you picked. Yellow marks your size. Blue is for charts. As a poster colour, the board's photo decides.
+- Bebas Neue only for page titles, board names on posters and rating numbers, in `s`, `m`, `l` and `xl`. DM Sans for everything else: `body` to read, `small` beside it, `tiny` for the bar and credits, `title` over a section, semibold for names and buttons. A word never breaks: `Display` shrinks to its longest word.
+- Gaps are 2, 4, 8, 12, 16, 20, 24, 32, 48 or 64. Pages have 20 at the sides.
+- One surface: `well` on white, never a border, never a shadow. Fields and thumbnails have 12, cards and tiles 20, posters and sheets 28, and anything you tap is a capsule. Shadows are for what floats: the bar and menus. Hairlines only between rows of one list.
+- No underlined links. A text action is semibold; add an arrow when it leads somewhere.
+- Buttons: ink for the one main action, `well` for the rest, red only to delete.
+- Red is for what you picked: stars and votes. Yellow marks your size. Charts on a board page use the board's poster colour. As a poster colour, the board's photo decides.
 - Icons are Phosphor's bold line, and solid only when on, picked or earned. Boards is ours: a fish and a log on the rack line. Sizes: `xs` beside small text, `s` in rows, `m` in buttons and bars, `l` for badges and stars you tap, `xl` for the rating itself.
-- Same names in both apps: `Heading` over a section, `Headline` on a page, `Section`, `Rack`, `OpinionCard`, `Stars`, `Pick`, `Field`. Buttons are filled (one per screen), outlined or underlined text.
-- The tab bar is Apple's own on the iPhone. The website's bar copies it: light, with the selected tab in a tan capsule.
+- Same names in both apps: `Heading` over a section, `Headline` on a page, `Section`, `Card`, `Tiles`, `Carousel`, `OpinionCard`, `Stars`, `Pick`, `Switch`, `Field`.
+- The tab bar is Apple's own on the iPhone. The website's bar copies it.
 - `useLayout()` says whether there is room for the laptop layout and how much space the bar needs. Never hardcode insets.
 - Every tap target is at least 44pt.
 - Rating, comparing, signing in and settings are steps of one sheet (`src/sheet`). Ask for the sign-in last, then carry on with what the surfer tapped: use `asMember`.
 - Bottoms and rockers lie flat under the poster, deck up, turned to face the same way. Never mirror a photo: the logos would read backwards.
 - A board without a photo is drawn from its dimensions. The first surfer's photo colours it in. Shaper photos keep their credit.
 - Both apps lift the board out of a photo: Apple's Vision on iPhone (`API/Cutout.swift`), U²-Net in the browser (`src/lib/cutout.ts`). Keep their shape checks the same.
+- A quiver has three parts: boards you have, past ones you sold or only tried, and your wishlist, which only you can see. `opinions.owned` says which; a wish goes away by itself once you have the board.
+- Nothing rated yet? Say "No ratings yet", nothing else.
 - After a write that changes a board or fin call `refreshEverything()` on the website, `refreshScreens()` for votes and follows, and `app.refresh()` on the iPhone. Every open screen reloads.
 - Nobody waits for what the device already knows. `shelf()` sends every board and fin once and the ratings with every call; both apps keep them, and lists, search, sorting, filters and posters come from it. Pages show their last answer and refresh behind it. A new screen starts from the catalogue and asks for the rest.
 - Exact search, sorting and size filters exist three times: `find_boards`, `packages/data/src/catalogue.ts` and the iPhone's `API/Shelf.swift`. Change them together; the simulation compares the first two. Typos are only forgiven by the database, when the device finds nothing.

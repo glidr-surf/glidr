@@ -4,6 +4,7 @@ export type {
   WaveQuality,
   QuiverRole,
   FinSetup,
+  Owned,
   Ink,
   Photo,
   Board,
@@ -30,9 +31,10 @@ export { getBoards, getBoard, addBoard, type BoardFilter, type BoardSort, type M
 export { getFins, getFinPage, addFin, rateFin, deleteFinOpinion, type FinFilter } from './queries/fins.ts';
 export { getCatalogue, openCatalogue, searchBoards, searchFins, type Catalogue, type SavedCatalogue, type Scores } from './catalogue.ts';
 export { savePhoto, removePhoto } from './queries/images.ts';
-export { getOpinions, submitOpinion, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
+export { getOpinions, submitOpinion, setOwned, voteOnOpinion, deleteOpinion } from './queries/opinions.ts';
 export { getShapers, getShaper } from './queries/shapers.ts';
 export { getBoardPage, getComparison, getHomePage, getNextBoards, getSurferPage } from './queries/pages.ts';
 export { join, updateSurfer } from './queries/surfers.ts';
 export { deleteAccount } from './queries/account.ts';
 export { follow, unfollow } from './queries/follows.ts';
+export { unwish, wish } from './queries/wishes.ts';

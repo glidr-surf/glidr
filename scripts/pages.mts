@@ -7,7 +7,7 @@ const [site, url, key] = process.argv.slice(2);
 const client = new Client(url, key);
 const fonts = globSync('assets/**/*.ttf', { cwd: site });
 const HINT = 6;
-const HOMES = 6;
+const HOMES = 3;
 const shell = readFileSync(path.join(site, 'index.html'), 'utf8')
   .replace('</head>', `${fonts.map((font) => `  <link rel="preload" as="font" type="font/ttf" crossorigin href="/${font}">\n`).join('')}  <link rel="preconnect" crossorigin href="${url}">\n</head>`);
 

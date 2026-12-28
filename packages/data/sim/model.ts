@@ -1,13 +1,14 @@
-import type { Angle, Board, BoardType, Fin, FinOpinion, Measure, Opinion, Ride, Shaper, Sizes, StockSize } from '../src/index.ts';
+import type { Angle, Board, BoardType, Fin, FinOpinion, Measure, Opinion, Owned, Ride, Shaper, Sizes, StockSize } from '../src/index.ts';
 
-type SeenOpinion = Pick<Opinion, 'username' | 'height' | 'weight' | 'text' | 'scores' | 'tags' | 'votes'> & { board: string; photo?: string };
+type SeenOpinion = Pick<Opinion, 'username' | 'height' | 'weight' | 'text' | 'scores' | 'tags' | 'votes' | 'owned'> & { board: string; photo?: string };
 
 export interface SeenSurfer {
   username: string;
   height?: string;
   weight?: string;
   magic: number;
-  rack: string[];
+  quiver: string[];
+  wishlist: string[];
   reads: string[];
 }
 
@@ -26,6 +27,7 @@ export interface OpinionModel {
   scores: Record<string, number>;
   tags: Record<string, string[]>;
   votes: Record<string, 1 | -1>;
+  owned: Owned;
   since: number;
 }
 
@@ -35,11 +37,12 @@ export interface Model {
   boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[]; sizes: StockSize[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
+  wishes: Record<string, true>;
   fins: Record<string, { maker: string; name: string }>;
   finOpinions: Record<string, Record<string, { rating: number; text?: string }>>;
 }
 
-export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {}, fins: {}, finOpinions: {} };
+export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {}, wishes: {}, fins: {}, finOpinions: {} };
 
 export function forgetSurfer(model: Model, slot: string): void {
   delete model.surfers[slot];
@@ -49,6 +52,7 @@ export function forgetSurfer(model: Model, slot: string): void {
     for (const opinion of Object.values(byAuthor)) delete opinion.votes[slot];
   }
   for (const byAuthor of Object.values(model.finOpinions)) delete byAuthor[slot];
+  for (const wished of Object.keys(model.wishes)) if (wished.startsWith(`${slot}>`)) delete model.wishes[wished];
   for (const pair of Object.keys(model.follows)) if (pair.split('>').includes(slot)) delete model.follows[pair];
 }
 
@@ -205,7 +209,7 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
         avgRating: rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length) / 10 : 0,
       };
     }).sort((a, b) => (a.name < b.name ? -1 : 1)),
-    opinions: all.map(({ board, author, text, scores, tags, votes }) => ({
+    opinions: all.map(({ board, author, text, scores, tags, votes, owned }) => ({
       board: model.boards[board].name,
       username: model.surfers[author].username,
       height: model.surfers[author].height,
@@ -215,6 +219,7 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
       tags,
       photo: model.boards[board].photos.find(({ by }) => by === author)?.file,
       votes: tally(votes),
+      owned,
     })).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
     surfers: slots.map((slot) => {
       const surfer = model.surfers[slot];
@@ -225,7 +230,8 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
         height: surfer.height,
         weight: surfer.weight,
         magic: mine.filter((o) => o.scores.overall_rating === 5).length,
-        rack: mine.map(({ board }) => model.boards[board].name).sort(),
+        quiver: mine.map(({ board }) => model.boards[board].name).sort(),
+        wishlist: Object.keys(model.wishes).filter((wished) => wished.startsWith(`${slot}>`)).map((wished) => model.boards[wished.slice(slot.length + 1)].name).sort(),
         reads: all.map(({ board, author, votes }) => reading(model, slot, { board, author, votes })).sort(),
       };
     }),

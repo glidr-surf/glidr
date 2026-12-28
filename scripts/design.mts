@@ -43,6 +43,8 @@ ${sizes('IconSize', icon)}
 
 extension CGFloat {
   static let wellRadius: CGFloat = ${radius.well}
+  static let cardRadius: CGFloat = ${radius.card}
+  static let posterRadius: CGFloat = ${radius.poster}
   static let ruleLine: CGFloat = ${stroke.rule}
   static let inkLine: CGFloat = ${stroke.ink}
   static let onLine: CGFloat = ${stroke.on}

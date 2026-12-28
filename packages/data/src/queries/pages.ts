@@ -14,7 +14,7 @@ const toFacts = ({ buy_again, ...facts }: FactsRow): BoardFacts => ({ ...facts, 
 export async function getBoardPage(client: Client, boardId: string): Promise<BoardPage | null> {
   const page = await client.read<{
     board: BoardRow; angles: Partial<Record<Angle, { id: string; path: string }>>; facts: FactsRow;
-    favourite_fins: (FinRow & { surfers: number })[]; opinions: OpinionRow[]; videos: Video[];
+    favourite_fins: (FinRow & { surfers: number })[]; opinions: OpinionRow[]; videos: Video[]; is_wished: boolean;
   } | null>('board_page', { p_board_id: boardId });
   return page && {
     board: toBoard(client, page.board),
@@ -23,15 +23,16 @@ export async function getBoardPage(client: Client, boardId: string): Promise<Boa
     favouriteFins: page.favourite_fins.map((row) => ({ ...toFin(client, row), surfers: row.surfers })),
     opinions: page.opinions.map((row) => toOpinion(client, row)),
     videos: page.videos,
+    isWished: page.is_wished,
   };
 }
 
 export async function getHomePage(client: Client, seed: string): Promise<HomePage> {
-  const { highlight, picks, latest } = await client.read<{
-    highlight: { board: BoardRow; best: OpinionRow | null } | null; picks: BoardRow[]; latest: { board: BoardRow; opinion: OpinionRow }[];
+  const { highlights, picks, latest } = await client.read<{
+    highlights: { board: BoardRow; best: OpinionRow | null }[]; picks: BoardRow[]; latest: { board: BoardRow; opinion: OpinionRow }[];
   }>('home_page', { p_seed: seed });
   return {
-    highlight: highlight ? { board: toBoard(client, highlight.board), best: highlight.best ? toOpinion(client, highlight.best) : undefined } : undefined,
+    highlights: highlights.map(({ board, best }) => ({ board: toBoard(client, board), best: best ? toOpinion(client, best) : undefined })),
     picks: picks.map((row) => toBoard(client, row)),
     latest: latest.map(({ board, opinion }) => ({ board: toBoard(client, board), opinion: toOpinion(client, opinion) })),
   };
@@ -66,14 +67,15 @@ export async function getComparison(client: Client, left: string, right: string)
 
 export async function getSurferPage(client: Client, surferId: string): Promise<SurferPage | null> {
   const page = await client.read<{
-    surfer: SurferRow; is_followed: boolean; magic: number; upvotes: number; longest: number; rack: { board: BoardRow; opinion: OpinionRow }[];
+    surfer: SurferRow; is_followed: boolean; magic: number; upvotes: number; longest: number; rack: { board: BoardRow; opinion: OpinionRow }[]; wishlist: BoardRow[];
   } | null>('surfer_page', { p_user_id: surferId });
   return page && {
     surfer: toSurfer(page.surfer),
     isFollowed: page.is_followed,
     magic: page.magic,
     badges: badgesFor({ opinions: page.rack.length, upvotes: page.upvotes, longest: page.longest }),
-    rack: page.rack.map(({ board, opinion }) => ({ board: toBoard(client, board), opinion: toOpinion(client, opinion) })),
+    quiver: page.rack.map(({ board, opinion }) => ({ board: toBoard(client, board), opinion: toOpinion(client, opinion) })),
+    wishlist: page.wishlist.map((row) => toBoard(client, row)),
   };
 }
 

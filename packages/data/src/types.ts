@@ -23,6 +23,8 @@ export type QuiverRole =
   | 'FROTH MACHINE'
   | 'GARAGE ART';
 
+export type Owned = 'now' | 'before' | 'never';
+
 export type FinSetup = 'SINGLE' | 'TWIN' | 'TRI' | 'QUAD' | '2+1' | 'FINLESS';
 
 export type StockSize = [length: number, width: number, thickness: number, volume: number | null];
@@ -68,6 +70,7 @@ export interface Opinion {
   myVote: 1 | -1 | 0;
   photo?: Photo;
   fin?: Pick<Fin, 'id' | 'maker' | 'name'>;
+  owned: Owned;
   isMine: boolean;
   isMySize: boolean;
   isFollowed: boolean;
@@ -125,7 +128,7 @@ export interface Video {
 }
 
 export interface HomePage {
-  highlight?: { board: Board; best?: Opinion };
+  highlights: { board: Board; best?: Opinion }[];
   picks: Board[];
   latest: { board: Board; opinion: Opinion }[];
 }
@@ -137,6 +140,7 @@ export interface BoardPage {
   angles: Partial<Record<Angle, string>>;
   facts: BoardFacts;
   favouriteFins: (Fin & { surfers: number })[];
+  isWished: boolean;
   opinions: Opinion[];
   videos: Video[];
 }
@@ -162,7 +166,8 @@ export interface SurferPage {
   isFollowed: boolean;
   magic: number;
   badges: Badge[];
-  rack: { board: Board; opinion: Opinion }[];
+  quiver: { board: Board; opinion: Opinion }[];
+  wishlist: Board[];
 }
 
 export interface Surfer {
@@ -196,5 +201,6 @@ export interface SubmitOpinionInput {
   scores: Record<string, number>;
   tags: Record<string, string[]>;
   keepRest?: boolean;
+  owned?: Owned;
 }
 

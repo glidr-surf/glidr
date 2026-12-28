@@ -3,8 +3,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
   addBoard, addFin, getCatalogue, openCatalogue, searchBoards, searchFins, deleteAccount, deleteFinOpinion, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShapers, getSurferPage, join,
-  rateFin, removePhoto, savePhoto, submitOpinion, unfollow, updateSurfer, voteOnOpinion,
-  type Angle, type BoardType, type Client, type SavedCatalogue, type Sizes, type StockSize,
+  rateFin, removePhoto, savePhoto, setOwned, submitOpinion, unfollow, unwish, updateSurfer, voteOnOpinion, wish,
+  type Angle, type BoardType, type Client, type Owned, type SavedCatalogue, type Sizes, type StockSize,
 } from '../src/index.ts';
 import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { misspell, pickFrom, randomFrom, SEEDS } from './random.ts';
@@ -13,6 +13,7 @@ import { World } from './world.ts';
 const STEPS = Number(process.env.STEPS ?? 60);
 const SLOTS = ['a', 'b', 'c', 'd'];
 const LATEST = 6;
+const HIGHLIGHTS = 4;
 const STOCK: StockSize[] = [[66, 20, 2.5, 30], [70, 20.25, 2.63, 33.8], [74, 21, 2.63, null], [110, 23, 3, 70]];
 const WANTED: Sizes[] = [
   {}, { length: { from: 66, to: 70 } }, { length: { from: 72 } }, { volume: { to: 33.5 } }, { thickness: { from: 2.5, to: 2.625 } },
@@ -71,17 +72,20 @@ it.each(SEEDS)('seed %i', async (seed) => {
         ({ name, shaper, type, photo: await photoIn(photo?.url), photoBy: photo?.by && nameFor(photo.by), rating, opinionCount, buyAgainPercent })))).sort(byName),
       shapers: (await getShapers(world.anon)).map(({ name, boardCount, opinionCount, avgRating }) =>
         ({ name, boardCount, opinionCount, avgRating })).sort(byName),
-      opinions: (await Promise.all(opinions.map(async ({ boardId, userId, username, height, weight, text, photo, scores, tags, votes }) => ({
-        board: nameOf.get(boardId)!, username: nameFor({ id: userId, username }), height, weight, text, photo: await photoIn(photo?.url), scores, tags: { ...tags, ...(tags.fin && { fin: tags.fin.map(finFor) }) }, votes,
+      opinions: (await Promise.all(opinions.map(async ({ boardId, userId, username, height, weight, text, photo, scores, tags, votes, owned }) => ({
+        board: nameOf.get(boardId)!, username: nameFor({ id: userId, username }), height, weight, text, photo: await photoIn(photo?.url), scores, tags: { ...tags, ...(tags.fin && { fin: tags.fin.map(finFor) }) }, votes, owned,
       })))).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
       surfers: await Promise.all(SLOTS.map(async (slot) => {
         const person = people[slot];
         const page = person && (await getSurferPage(world.anon, person.id));
         if (!page) return null;
         const read = await getOpinions(person.client);
+        const mine = (await getSurferPage(person.client, person.id))!;
+        expect(page.wishlist, 'A stranger sees a wishlist').toEqual([]);
         return {
           username: nameFor(page.surfer), height: page.surfer.height, weight: page.surfer.weight, magic: page.magic,
-          rack: page.rack.map(({ board }) => board.name).sort(),
+          quiver: page.quiver.map(({ board }) => board.name).sort(),
+          wishlist: mine.wishlist.map(({ name }) => name).sort(),
           reads: read.map((opinion) => describeReading(nameOf.get(opinion.boardId)!.toLowerCase(), slotOf(opinion.userId), opinion)).sort(),
         };
       })),
@@ -97,13 +101,17 @@ it.each(SEEDS)('seed %i', async (seed) => {
     const keyOf = (id: string) => Object.keys(boardIds).find((key) => boardIds[key] === id)!;
     const typesOf = (keys: string[]) => [...new Set(keys.map((key) => model.boards[key].type))].sort();
     const pictured = Object.keys(model.boards).filter((key) => photoOf(model, key));
-    const { highlight, picks, latest } = await getHomePage(world.anon, String(random()));
-    const top = highlight && keyOf(highlight.board.id);
-    const rest = pictured.filter((key) => key !== top);
+    const { highlights, picks, latest } = await getHomePage(world.anon, String(random()));
+    const top = highlights.map(({ board }) => keyOf(board.id));
+    const rated = pictured.filter((key) => Object.keys(model.opinions[key] ?? {}).length > 0).length;
+    const rest = pictured.filter((key) => !top.includes(key));
     const picked = picks.map(({ id }) => keyOf(id));
 
-    expect(pictured.length ? pictured : [undefined], `The highlight has no picture:${story()}`).toContain(top);
-    expect(highlight?.best?.votes, `The highlight quotes the wrong surfer:${story()}`).toBe(top && votesForBest(model, top));
+    expect(pictured, `A highlight has no picture:${story()}`).toEqual(expect.arrayContaining(top));
+    expect(new Set(top).size, `Wrong number of highlights:${story()}`).toBe(Math.min(HIGHLIGHTS, rated) + Math.min(HIGHLIGHTS, pictured.length - rated));
+    expect(highlights[0]?.board.opinionCount ?? 0, `Home leads with a board nobody has rated:${story()}`)[rated ? 'toBeGreaterThan' : 'toBe'](0);
+    expect(highlights.length, `A board is highlighted twice:${story()}`).toBe(new Set(top).size);
+    expect(highlights.map(({ best }) => best?.votes), `A highlight quotes the wrong surfer:${story()}`).toEqual(top.map((key) => votesForBest(model, key)));
     expect(rest, `Home picks a board twice or without a picture:${story()}`).toEqual(expect.arrayContaining(picked));
     expect(picks.map(({ type }) => type).sort(), `Home doesn't pick one of each type:${story()}`).toEqual(typesOf(rest));
     expect(latest.map(({ board, opinion }) => ({ board: keyOf(board.id), author: SLOTS.find((slot) => people[slot]?.id === opinion.userId) })), `Home has the wrong latest opinions:${story()}`)
@@ -116,6 +124,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     for (const reader of Object.keys(model.surfers)) {
       const page = await getBoardPage(people[reader]!.client, boardIds[board]);
       const authors = page!.opinions.map(({ userId }) => slotOf(userId));
+      expect(page!.isWished, `${reader}'s bookmark on ${board} is wrong:${story()}`).toBe(Boolean(model.wishes[`${reader}>${board}`]));
       expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).sort());
       expect(ranksInOrder(model, reader, board, authors), `${reader} sees ${board} in the wrong order, ${authors}:${story()}`).toBe(true);
       expect(page!.videos.map(({ youtube }) => youtube), `A board page shows the wrong videos:${story()}`).toEqual([...model.boards[board].videos].sort());
@@ -261,11 +270,12 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const speed = pick([undefined, 5, 6, 6, 7, 11]);
         const scores: Record<string, number> = { overall_rating: rating, buy_again: pick([0, 1]), ...(speed && { speed }) };
         const keepRest = random() < 0.3;
+        const owned = pick<Owned | undefined>([undefined, 'now', 'before', 'never']);
         const tags = pick<Record<string, string[]>>([{}, { fin_setup: ['TWIN'] }, { quiver_role: ['DAILY DRIVER'] }, { fin: [] }, ...fins.map((fin) => ({ fin: [fin] }))]);
         const text = pick([undefined, 'Paddles like a log.', `Magic. "It's" 100% \\ mine`]);
         return {
-          name: `${slot} rates ${board} ${rating}/5, speed ${speed}${keepRest ? ', keeping the rest' : ''}`,
-          run: () => submitOpinion(me.client, { boardId: boardIds[board], text, scores, tags: { ...tags, ...(tags.fin && { fin: tags.fin.map((fin) => finIds[fin]) }) }, keepRest }),
+          name: `${slot} rates ${board} ${rating}/5, speed ${speed}${keepRest ? ', keeping the rest' : ''}, has it ${owned}`,
+          run: () => submitOpinion(me.client, { owned, boardId: boardIds[board], text, scores, tags: { ...tags, ...(tags.fin && { fin: tags.fin.map((fin) => finIds[fin]) }) }, keepRest }),
           apply: (m) => {
             if (rating < 1 || rating > 5 || (speed ?? 1) > 10) return null;
             const old = m.opinions[board]?.[slot];
@@ -274,13 +284,25 @@ it.each(SEEDS)('seed %i', async (seed) => {
             const { fin: _fin, ...otherTags } = { ...rest?.tags, ...tags };
             const fin = keepsFin ? old?.tags.fin : tags.fin;
             (m.opinions[board] ??= {})[slot] = {
-              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: { ...otherTags, ...(fin?.length && { fin }) }, votes: old?.votes ?? {}, since: old?.since ?? history.length,
+              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: { ...otherTags, ...(fin?.length && { fin }) }, votes: old?.votes ?? {}, owned: owned ?? old?.owned ?? 'now', since: old?.since ?? history.length,
             };
+            if (m.opinions[board][slot].owned === 'now') delete m.wishes[`${slot}>${board}`];
             return m;
           },
         };
       };
-      steps.push(rate, rate, rate, () => {
+      steps.push(() => {
+        const board = pick(boards);
+        const wished = `${slot}>${board}`;
+        const forger = others.length ? pick(others) : undefined;
+        return pick<Step>([
+          { name: `${slot} wishes for ${board}`, run: () => wish(me.client, me.id, boardIds[board]), apply: (m) => (m.wishes[wished] = true, m) },
+          { name: `${slot} stops wishing for ${board}`, run: () => unwish(me.client, me.id, boardIds[board]), apply: (m) => (delete m.wishes[wished], m) },
+          ...(forger ? [
+            { name: `${slot} wishes for ${board} as ${forger}`, run: () => wish(me.client, people[forger]!.id, boardIds[board]), apply: () => null, refusedSilently: Boolean(model.wishes[`${forger}>${board}`]) },
+          ] : []),
+        ]);
+      }, rate, rate, rate, () => {
         const board = pick(boards);
         const youtube = `review${history.length}`.padEnd(11, '_');
         return pick<Step>([
@@ -328,6 +350,22 @@ it.each(SEEDS)('seed %i', async (seed) => {
             else votes[slot] = vote;
             return m;
           },
+        };
+      },
+      () => {
+        const target = pick(opinions);
+        const owned = pick<Owned>(['now', 'before', 'never']);
+        const mine = target.author === slot;
+        return {
+          name: `${slot} says ${target.author} has ${target.board} ${owned}`,
+          run: async () => setOwned(me.client, await opinionId(target), owned),
+          apply: (m) => {
+            if (!mine) return null;
+            m.opinions[target.board][slot].owned = owned;
+            if (owned === 'now') delete m.wishes[`${slot}>${target.board}`];
+            return m;
+          },
+          refusedSilently: !mine,
         };
       },
       () => {

@@ -1,5 +1,5 @@
 import type { Client } from '../client.ts';
-import type { Ink, Opinion, SubmitOpinionInput } from '../types.ts';
+import type { Ink, Opinion, Owned, SubmitOpinionInput } from '../types.ts';
 import { removePhoto } from './images.ts';
 
 export interface OpinionRow {
@@ -16,6 +16,7 @@ export interface OpinionRow {
   my_vote: 1 | -1 | 0;
   photo: { id: string; path: string; ink: Ink } | null;
   fin: Opinion['fin'] | null;
+  owned: Owned;
   is_mine: boolean;
   is_my_size: boolean;
   is_followed: boolean;
@@ -37,6 +38,7 @@ export function toOpinion(client: Client, row: OpinionRow): Opinion {
     myVote: row.my_vote,
     photo: row.photo ? { url: `${client.fileUrl(row.photo.path)}?v=${row.photo.id}`, ink: row.photo.ink } : undefined,
     fin: row.fin ?? undefined,
+    owned: row.owned,
     isMine: row.is_mine,
     isMySize: row.is_my_size,
     isFollowed: row.is_followed,
@@ -58,7 +60,12 @@ export function submitOpinion(client: Client, input: SubmitOpinionInput): Promis
     p_scores: input.scores,
     p_tags: input.tags,
     p_keep_rest: input.keepRest ?? false,
+    p_owned: input.owned ?? null,
   });
+}
+
+export function setOwned(client: Client, opinionId: string, owned: Owned): Promise<void> {
+  return client.update('opinions', { id: `eq.${opinionId}` }, { owned });
 }
 
 export function voteOnOpinion(client: Client, userId: string, opinionId: string, vote: 1 | -1 | 0): Promise<void> {

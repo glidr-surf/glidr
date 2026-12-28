@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import {
   addBoard, addFin, Client, deleteAccount, deleteOpinion, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShaper, getSurferPage, join,
-  rateFin, savePhoto, submitOpinion, updateSurfer, voteOnOpinion,
+  rateFin, savePhoto, setOwned, submitOpinion, updateSurfer, voteOnOpinion, wish,
 } from '../src/index.ts';
 
 const { STAGING_URL, STAGING_KEY, STAGING_SERVICE_KEY } = process.env as Record<string, string>;
@@ -52,6 +52,12 @@ it('a surfer signs up, posts, meets a forger, and leaves without a trace', async
     expect(opinion).toMatchObject({ id: opinionId, text: '100% "magic"', scores: { overall_rating: 5, buy_again: 1 }, tags: { fin_setup: ['2+1'], fin: [finId] }, fin: { id: finId }, votes: 1 });
     expect(await getFinPage(surfer.client, finId)).toMatchObject({ opinions: [{ userId: surfer.id, rating: 5, text: 'Drive.', isMine: true }], boards: [{ id: board.id }] });
     expect((await getBoardPage(surfer.client, board.id))?.favouriteFins).toMatchObject([{ id: finId, surfers: 1 }]);
+    await wish(surfer.client, surfer.id, rival.id);
+    await expect(wish(forger.client, surfer.id, board.id)).rejects.toBeTruthy();
+    await setOwned(forger.client, opinionId, 'never');
+    await setOwned(surfer.client, opinionId, 'before');
+    expect(await getSurferPage(surfer.client, surfer.id)).toMatchObject({ wishlist: [{ id: rival.id }], quiver: [{ opinion: { owned: 'before' } }] });
+    expect((await getSurferPage(forger.client, surfer.id))?.wishlist).toEqual([]);
     photoFolder = `opinion/${opinionId}`;
     await expect(addPhoto(forger, opinionId)).rejects.toBeTruthy();
     await addPhoto(surfer, opinionId);
@@ -62,7 +68,7 @@ it('a surfer signs up, posts, meets a forger, and leaves without a trace', async
     expect((await fetch(photo!.url)).status).toBe(200);
     expect((await getBoardPage(surfer.client, board.id))?.opinions[0]).toMatchObject({ id: opinionId, isMine: true });
     const home = await getHomePage(surfer.client, surfer.id);
-    expect(home.highlight?.board.photo).toBeTruthy();
+    expect(home.highlights[0].board.photo).toBeTruthy();
     expect(home.latest[0]).toMatchObject({ board: { id: board.id }, opinion: { id: opinionId } });
     expect((await getComparison(surfer.client, board.id, rival.id))?.sides.map((side) => side.board.id)).toEqual([board.id, rival.id]);
   } finally {
