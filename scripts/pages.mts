@@ -70,6 +70,8 @@ write('shapers', 'Shapers', `${shapers.length} shapers and what their boards act
 for (const { id, maker, name, photo } of fins) write(`fin/${id}`, `${maker} ${name}`, `What surfers make of the ${name} by ${maker}, and the boards they ride it in.`, [photo]);
 write('fins', 'Fins', 'Fins rated by the surfers riding them, and the boards they go best in.', fins.slice(0, HINT).map(({ photo }) => photo));
 publishInformation(site, fonts, boards, fins);
+const [lists] = await client.select('shelf_lists', { select: 'version,boards,fins' });
+writeFileSync(path.join(site, 'shelf.json'), JSON.stringify({ ...lists, scores: { boards: {}, fins: {} } }));
 writeFileSync(path.join(site, 'index.html'), start());
 writeFileSync(path.join(site, '404.html'), start());
 console.log(`${boards.length} boards, ${shapers.length} shapers, ${fins.length} fins`);

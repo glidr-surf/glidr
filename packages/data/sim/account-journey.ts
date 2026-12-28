@@ -26,6 +26,20 @@ async function privateRows(client: Client, table: string, filters: Record<string
   await client.select(table, filters).then((rows) => expect(rows, table).toEqual([]), (error) => expect(error, table).toMatchObject({ code: '42501' }));
 }
 
+async function checkHidden(owner: Person, others: Client[], ids: { board: string; fin: string; opinion: string; finOpinion: string }, hides: ('board' | 'fin')[]) {
+  const rows: [string, Record<string, string>][] = [
+    ...(hides.includes('board') ? [['opinions', { id: eq(ids.opinion) }], ['opinion_scores', { opinion_id: eq(ids.opinion) }], ['opinion_tags', { opinion_id: eq(ids.opinion) }], ['board_stats', { board_id: eq(ids.board) }]] as [string, Record<string, string>][] : []),
+    ...(hides.includes('fin') ? [['fin_opinions', { id: eq(ids.finOpinion) }]] as [string, Record<string, string>][] : []),
+  ];
+  for (const [table, filter] of rows) {
+    for (const other of others) await privateRows(other, table, filter);
+    if (table !== 'opinion_tags') expect((await owner.client.select(table, filter)).length, `The author lost sight of their own ${table}`).toBeGreaterThan(0);
+  }
+  if (!hides.includes('board')) return;
+  for (const other of others) expect((await getCatalogue(other)).scores.boards[ids.board]).toBeUndefined();
+  expect((await getCatalogue(owner.client)).scores.boards[ids.board]).toMatchObject({ opinion_count: 1 });
+}
+
 async function checkSizes(owner: Person, other: Person, guest: Client, shared: boolean) {
   expect((await join(owner.client)).surfer).toMatchObject({ ...size, shareSize: shared });
   expect((await getSurferPage(owner.client, owner.id))?.surfer).toMatchObject({ ...size, shareSize: shared });
@@ -244,6 +258,7 @@ export async function rehearseAccount(login: () => Promise<Person>, guest: Clien
       const visible = async () => kind === 'board' ? (await opinions(guest)).map(({ id }) => id) : (await getFinPage(guest, fin))!.opinions.map(({ id }) => id);
       await verify(admin, kind, id, 'hide');
       expect(await visible()).not.toContain(id);
+      await checkHidden(owner, [guest, them], { board, fin, opinion, finOpinion }, [kind]);
       await verify(admin, kind, id, 'restore');
       expect(await visible()).toContain(id);
     }
@@ -255,6 +270,7 @@ export async function rehearseAccount(login: () => Promise<Person>, guest: Clien
     await verify(admin, 'surfer', owner.id, 'suspend');
     expect(await opinions(guest)).toEqual([]);
     expect((await getFinPage(guest, fin))!.opinions).toEqual([]);
+    await checkHidden(owner, [guest, them], { board, fin, opinion, finOpinion }, ['board', 'fin']);
     await expect(rateBoard(me, 'Still here.', rival)).rejects.toBeTruthy();
     await updateSurfer(me, owner.id, { shareSize: false });
     await verify(admin, 'surfer', owner.id, 'reinstate');

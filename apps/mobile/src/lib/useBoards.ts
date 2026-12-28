@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBoards, searchBoards, type Board, type BoardFilter } from '@glidr/data';
-import { useCatalogue } from './catalogue';
+import { useCatalogue, useIsCatalogueComing } from './catalogue';
 import { onRefresh } from './load';
 import { supabase } from './supabase';
 
@@ -12,12 +12,14 @@ type Boards = { status: 'loading' | 'failed'; boards: Board[] } | { status: 'rea
 
 export function useBoards(filter: Filter): Boards & { retry: () => void; more: () => void } {
   const catalogue = useCatalogue();
+  const isComing = useIsCatalogueComing();
   const question = JSON.stringify(filter);
   const here = useMemo(() => catalogue && searchBoards(catalogue.boards, filter), [catalogue, question]);
   const [shown, setShown] = useState({ question, count: PAGE });
   const count = shown.question === question ? shown.count : PAGE;
   const knowsBetter = here !== null && (here.length > 0 || !filter.search);
-  const there = useServer(filter, question, !knowsBetter);
+  const canWait = isComing && !filter.search && !filter.type && Object.keys(filter.sizes ?? {}).length === 0;
+  const there = useServer(filter, question, !knowsBetter && !canWait);
   if (!knowsBetter) return there;
   return {
     status: 'ready', boards: here.slice(0, count), hasMore: here.length > count, total: here.length,

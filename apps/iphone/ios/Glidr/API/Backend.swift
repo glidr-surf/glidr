@@ -115,16 +115,23 @@ actor Backend {
     return folder.appending(path: url.lastPathComponent)
   }
 
+  private static func publishedShelf() async -> (data: Data, reply: Shelf.Reply)? {
+    guard base.scheme == "https", let (data, response) = try? await URLSession.shared.data(from: URL(string: "https://glidr.surf/shelf.json")!),
+          (response as? HTTPURLResponse)?.statusCode == 200, let reply: Shelf.Reply = try? decode(data) else { return nil }
+    return (data, reply)
+  }
+
   func shelf(after known: Shelf?) async throws -> Shelf {
     let reader = session?.userId
-    let data = try await send(makeRequest("rest/v1/rpc/shelf", ["p_known": known?.version, "p_pending": "true"]))
+    let published = known == nil ? await Self.publishedShelf() : nil
+    let data = try await send(makeRequest("rest/v1/rpc/shelf", ["p_known": known?.version ?? published?.reply.version, "p_pending": "true"]))
     guard reader == session?.userId else { throw CancellationError() }
     let reply: Shelf.Reply = try decode(data)
     if session == nil {
-      if reply.boards != nil { try? data.write(to: Self.folder.appending(path: "shelf"), options: .atomic) }
+      if let lists = reply.boards != nil ? data : published?.data { try? lists.write(to: Self.folder.appending(path: "shelf"), options: .atomic) }
       try? JSONEncoder().encode(reply.scores).write(to: Self.folder.appending(path: "scores"), options: .atomic)
     }
-    guard var boards = reply.boards ?? known?.boards, var fins = reply.fins ?? known?.fins else { throw BackendError.notSaved }
+    guard var boards = reply.boards ?? known?.boards ?? published?.reply.boards, var fins = reply.fins ?? known?.fins ?? published?.reply.fins else { throw BackendError.notSaved }
     if reply.boards == nil { boards.removeAll { $0.pending == true } }
     if reply.fins == nil { fins.removeAll { $0.pending == true } }
     if let pending = reply.pending {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getFins, searchFins, type Fin, type FinSetup } from '@glidr/data';
-import { useCatalogue } from './catalogue';
+import { useCatalogue, useIsCatalogueComing } from './catalogue';
 import { onRefresh } from './load';
 import { supabase } from './supabase';
 
@@ -11,6 +11,7 @@ type Fins = { status: 'loading' | 'failed'; fins: Fin[] } | { status: 'ready'; f
 
 export function useFins({ search, setup, page = PAGE }: { search: string; setup?: FinSetup; page?: number }): Fins & { isExact: boolean; more: () => void } {
   const catalogue = useCatalogue();
+  const canWait = useIsCatalogueComing() && !search && !setup;
   const question = `${search}/${setup}`;
   const [shown, setShown] = useState({ question, count: page });
   const count = shown.question === question ? shown.count : page;
@@ -19,7 +20,7 @@ export function useFins({ search, setup, page = PAGE }: { search: string; setup?
   const [there, setThere] = useState<Fins>({ status: 'loading', fins: [] });
 
   useEffect(() => {
-    if (knowsBetter) return;
+    if (knowsBetter || canWait) return;
     let isCurrent = true;
     const load = () => getFins(supabase, { search, setup, limit: count }).then(
       (fins) => { if (isCurrent) setThere({ status: 'ready', fins, hasMore: fins.length === count }); },
@@ -29,7 +30,7 @@ export function useFins({ search, setup, page = PAGE }: { search: string; setup?
     const timer = setTimeout(() => void load(), search ? TYPING_PAUSE_MS : 0);
     const stop = onRefresh(() => void load());
     return () => { isCurrent = false; clearTimeout(timer); stop(); };
-  }, [question, count, knowsBetter]);
+  }, [question, count, knowsBetter, canWait]);
 
   const more = () => setShown({ question, count: count + page });
   return knowsBetter ? { status: 'ready', fins: here.slice(0, count), hasMore: here.length > count, isExact: true, more } : { ...there, isExact: false, more };

@@ -7,9 +7,16 @@ import { supabase } from './supabase';
 const STALE_MS = 10 * 60_000;
 
 let catalogue: Catalogue | null = null;
+let hasFailed = false;
 let lists: SavedCatalogue | undefined;
 let checkedAt = 0;
 const listeners = new Set<() => void>();
+
+let published: Promise<SavedCatalogue | undefined> | undefined;
+
+function publishedLists(): Promise<SavedCatalogue | undefined> {
+  return published ??= fetch('/shelf.json').then((response) => (response.ok ? response.json() : undefined)).catch(() => undefined);
+}
 
 let generation = 0;
 let request = 0;
@@ -40,13 +47,18 @@ export async function refreshCatalogue(): Promise<void> {
   checkedAt = Date.now();
   const attempt = ++request;
   try {
+    lists ??= await publishedLists();
     const { news = lists, scores, pending } = await getCatalogue(supabase, lists?.version);
     if (!news || attempt !== request) return;
     lists = news;
     catalogue = openCatalogue(supabase, news, scores, pending);
+    hasFailed = false;
     for (const listener of listeners) listener();
   } catch {
-    if (attempt === request) checkedAt = 0;
+    if (attempt !== request) return;
+    checkedAt = 0;
+    hasFailed = true;
+    for (const listener of listeners) listener();
   }
 }
 
@@ -62,6 +74,10 @@ export function useCatalogue(): Catalogue | null {
     () => catalogue,
     () => null,
   );
+}
+
+export function useIsCatalogueComing(): boolean {
+  return useSyncExternalStore(subscribe, () => !catalogue && !hasFailed, () => true);
 }
 
 export function useKnownBoards(ids: string[]): (Board | undefined)[] {
