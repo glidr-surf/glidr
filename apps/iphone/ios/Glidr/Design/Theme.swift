@@ -54,6 +54,10 @@ extension View {
     padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Color.well, in: .rect(cornerRadius: .cardRadius))
   }
 
+  @ViewBuilder func scrollsBehindBar() -> some View {
+    if #available(iOS 26, *) { scrollEdgeEffectHidden(true, for: .bottom) } else { self }
+  }
+
   func floating() -> some View {
     shadow(color: .ink.opacity(0.06), radius: 1, y: 1).shadow(color: .ink.opacity(0.1), radius: 12, y: 8)
   }

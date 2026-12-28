@@ -104,5 +104,6 @@ struct Pages<Root: View>: View {
         }
       }
     }
+    .scrollsBehindBar()
   }
 }

@@ -23,19 +23,15 @@ export function Bar() {
   );
 
   return (
-    <>
-      <View style={[styles.fade, { height: barBottom + BAR + 24, backgroundImage: `linear-gradient(to top, ${colors.paper} ${barBottom + BAR - 8}px, transparent)` } as object]} aria-hidden />
-      <View style={[styles.bar, { bottom: barBottom }]}>
-        {item('bar-boards', 'board', 'Browse', path !== '/you', home)}
-        {item('bar-rate', 'star', 'Rate', false, () => open(boardId ? { step: 'rate', boardId } : { step: 'find' }))}
-        {item('bar-you', 'user', 'Quiver', path === '/you', () => router.navigate('/you'))}
-      </View>
-    </>
+    <View style={[styles.bar, { bottom: barBottom }]}>
+      {item('bar-boards', 'board', 'Browse', path !== '/you', home)}
+      {item('bar-rate', 'star', 'Rate', false, () => open(boardId ? { step: 'rate', boardId } : { step: 'find' }))}
+      {item('bar-you', 'user', 'Quiver', path === '/you', () => router.navigate('/you'))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
   bar: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 4, borderRadius: radius.round, backgroundColor: colors.paper, ...floating },
   item: { width: 96, gap: 2, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'background-color, transform' } as object,
   on: { backgroundColor: colors.brandSoft },
