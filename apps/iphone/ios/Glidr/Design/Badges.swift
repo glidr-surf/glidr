@@ -14,8 +14,8 @@ struct Badge: Identifiable {
 extension SurferPage {
   var badges: [Badge] {
     [
-      Badge(name: "Kook's Getting Started", how: "Rate your first board.", icon: .starFull, fill: .surfRed, on: .white, count: rack.count, target: 1),
-      Badge(name: "Wannabe Corelord", how: "Rate 10 boards.", icon: .crownFull, fill: .surfYellow, on: .ink, count: rack.count, target: 10),
+      Badge(name: "Kook's Getting Started", how: "Rate your first board.", icon: .starFull, fill: .surfRed, on: .white, count: quiver.count, target: 1),
+      Badge(name: "Wannabe Corelord", how: "Rate 10 boards.", icon: .crownFull, fill: .surfYellow, on: .ink, count: quiver.count, target: 10),
       Badge(name: "Wordsmith", how: "Write 100 words about one board.", icon: .pencilFull, fill: .surfBlue, on: .white, count: longest, target: 100),
       Badge(name: "Serial Enabler", how: "Get 50 upvotes on your opinions.", icon: .megaphoneFull, fill: .ink, on: .paper, count: upvotes, target: 50),
     ]
@@ -23,52 +23,47 @@ extension SurferPage {
 }
 
 struct Badges: View {
+  @Environment(\.accessibilityReduceMotion) private var isStill
   let badges: [Badge]
   @State private var shown: String?
 
   var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      ForEach(badges) { badge in
-        Button { shown = badge.id } label: { sticker(badge) }
-          .buttonStyle(.plain)
-          .accessibilityLabel("\(badge.name). \(badge.how) \(badge.progress)")
-          .accessibilityIdentifier("badge-\(badge.name)")
-          .popover(isPresented: Binding { shown == badge.id } set: { if !$0 { shown = nil } }) { detail(badge) }
+    HStack(spacing: 16) {
+      HStack(spacing: 4) {
+        ForEach(badges) { badge in
+          Button { shown = shown == badge.id ? nil : badge.id } label: { medal(badge) }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(badge.name). \(badge.how) \(badge.progress)")
+            .accessibilityIdentifier("badge-\(badge.name)")
+        }
       }
-      ForEach(badges.count..<4, id: \.self) { _ in Color.clear.frame(height: 1).frame(maxWidth: .infinity) }
+      if let badge = badges.first(where: { $0.id == shown }) ?? badges.first(where: { !$0.isEarned }) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(badge.name).font(.tinyStrong)
+          Text("\(badge.how) \(badge.progress)").font(.tiny).foregroundStyle(Color.mid)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .id(badge.id)
+        .transition(.opacity)
+      }
     }
+    .frame(minHeight: 48)
+    .padding(.leading, -4)
+    .animation(isStill ? nil : .snappy(duration: 0.2), value: shown)
     .sensoryFeedback(.selection, trigger: shown) { $1 != nil }
   }
 
-  private func sticker(_ badge: Badge) -> some View {
-    VStack(spacing: 8) {
-      Icon(badge.icon, size: .l)
-        .foregroundStyle(badge.isEarned ? badge.on : .line)
-        .frame(width: 64, height: 64)
-        .background(badge.isEarned ? badge.fill : .well, in: .circle)
-        .overlay {
-          if !badge.isEarned {
-            Circle().strokeBorder(Color.line, lineWidth: .onLine)
-            Circle().inset(by: 1.25).trim(from: 0, to: Double(badge.count) / Double(badge.target)).stroke(Color.mid, lineWidth: .onLine).rotationEffect(.degrees(-90))
-          }
+  private func medal(_ badge: Badge) -> some View {
+    Icon(badge.icon, size: .s)
+      .foregroundStyle(badge.isEarned ? badge.on : .faint)
+      .frame(width: 36, height: 36)
+      .background(badge.isEarned ? badge.fill : .well, in: .circle)
+      .overlay {
+        if !badge.isEarned {
+          Circle().inset(by: .onLine / 2).trim(from: 0, to: Double(badge.count) / Double(badge.target)).stroke(Color.ink, lineWidth: .onLine).rotationEffect(.degrees(-90))
         }
-      Text(badge.name)
-        .font(.tinyMedium).lineLimit(3).multilineTextAlignment(.center)
-        .foregroundStyle(badge.isEarned ? Color.ink : .mid)
-    }
-    .frame(maxWidth: .infinity)
-    .contentShape(.rect)
-  }
-
-  private func detail(_ badge: Badge) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(badge.name).font(.copyBold)
-      Text(badge.how).font(.copy)
-      Text(badge.progress).font(.small).foregroundStyle(Color.mid)
-    }
-    .foregroundStyle(Color.ink)
-    .padding(20)
-    .presentationCompactAdaptation(.popover)
-    .presentationBackground(Color.blank)
+      }
+      .frame(width: 44, height: 44)
+      .contentShape(.rect)
   }
 }

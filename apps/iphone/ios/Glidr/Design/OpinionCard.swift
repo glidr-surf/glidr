@@ -6,18 +6,21 @@ struct OpinionCard: View {
   let board: Board
   var showsBoard = false
   @State private var isDeleting = false
+  @State private var choice: Owned?
+
+  private var owned: Owned { choice ?? opinion.owned }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(alignment: .firstTextBaseline) {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 12) {
         if showsBoard {
-          NavigationLink(value: Page.board(board.id)) { Text(board.name.uppercased()).font(.display(.m)) }
+          NavigationLink(value: Page.board(board.id)) { Text(board.name).font(.copyStrong).multilineTextAlignment(.leading) }
         } else {
-          VStack(alignment: .leading, spacing: 2) {
+          VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-              NavigationLink(value: Page.surfer(opinion.userId)) { Text(opinion.username).font(.copyBold) }
+              NavigationLink(value: Page.surfer(opinion.userId)) { Text(opinion.username).font(.copyStrong) }
               if opinion.isMySize {
-                Text("Your size").font(.smallBold).padding(.horizontal, 8).background(Color.surfYellow, in: .capsule)
+                Text("Your size").font(.tinyStrong).padding(.horizontal, 8).padding(.vertical, 2).background(Color.surfYellow, in: .capsule)
               }
             }
             let size = describeSize(height: opinion.height, weight: opinion.weight)
@@ -25,18 +28,20 @@ struct OpinionCard: View {
           }
         }
         Spacer()
-        Stars(rating: Double(opinion.rating), size: .s)
+        Stars(rating: Double(opinion.rating), size: .xs)
       }
       if opinion.text != nil || opinion.photo != nil {
         HStack(alignment: .top, spacing: 20) {
-          Text(opinion.text ?? "").font(.copy).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
+          Text(opinion.text ?? "").font(.copy).lineSpacing(2).frame(maxWidth: .infinity, alignment: .leading)
           if let photo = opinion.photo { BoardPicture(board, photo: photo.url, height: 132) }
         }
+        .padding(.vertical, 4)
       }
       if !details.isEmpty { Text(details).font(.small).foregroundStyle(Color.mid) }
       if let fin = opinion.fin, let id = fin.id {
-        NavigationLink(value: Page.fin(id)) { Text("\(fin.maker) \(fin.name)").underline().font(.small).foregroundStyle(Color.mid) }
+        NavigationLink(value: Page.fin(id)) { Text("\(fin.maker) \(fin.name)").font(.smallStrong).foregroundStyle(Color.mid) }
       }
+      if opinion.isMine && showsBoard { Switch(Words.owned, name: "owned-\(opinion.id)", picked: Binding { owned } set: { move($0) }).padding(.top, 4) }
       HStack {
         if let again = opinion.scores["buy_again"] { Text(again == 1 ? "Would buy it again" : "Wouldn't buy it again").font(.small) }
         Spacer()
@@ -54,9 +59,8 @@ struct OpinionCard: View {
       .frame(minHeight: 44)
     }
     .foregroundStyle(Color.ink)
-    .padding(.top, 28)
-    .padding(.bottom, 12)
-    .overlay(alignment: .top) { Rule() }
+    .padding(.bottom, -8)
+    .card()
     .confirmationDialog("Delete what you said about the \(board.name)?", isPresented: $isDeleting, titleVisibility: .visible) {
       Button("Delete it", role: .destructive) {
         Task {
@@ -70,11 +74,22 @@ struct OpinionCard: View {
     }
   }
 
+  private func move(_ next: Owned) {
+    Task {
+      await app.asMember { _ in
+        choice = next
+        do { try await Glidr.setOwned(next, opinion.id) } catch { choice = nil; throw error }
+        app.refresh()
+      }
+    }
+  }
+
   private var details: String {
     let tags = opinion.tags
     let ridden = [tags["board_length"]?.first, tags["board_volume"]?.first].compactMap(\.self).joined(separator: ", ")
+    let ownership = opinion.isMine && showsBoard || owned == .now ? "" : Words.owned.first { $0.0 == owned }!.1
     let rest = ["wave_size", "fin_setup", "quiver_role"].flatMap { tags[$0] ?? [] }.map(\.asSentence)
-    return ([ridden] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
+    return ([ridden, ownership] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }
 

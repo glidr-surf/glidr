@@ -56,9 +56,11 @@ struct SettingsScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
         MeForm(surfer: me, nameLabel: "Name")
-        Rule()
-        Button("Sign out") { dismiss(); Task { await app.signOut() } }.buttonStyle(.link).font(.copy)
-        Button("Delete my account") { isLeaving = true }.buttonStyle(.link).font(.copy).foregroundStyle(Color.surfRed).accessibilityIdentifier("delete-account")
+        VStack(alignment: .leading, spacing: 0) {
+          Button("Sign out") { dismiss(); Task { await app.signOut() } }.buttonStyle(.link)
+          Button("Delete my account") { isLeaving = true }.buttonStyle(.link).foregroundStyle(Color.surfRed).accessibilityIdentifier("delete-account")
+        }
+        Ownership()
       }
       .padding(20)
     }
@@ -67,7 +69,7 @@ struct SettingsScreen: View {
       Footer(problem: nil) {
         Button(isBusy ? "Saving" : "Save") {
           Task { isBusy = true; if await me.save(in: app) { dismiss() }; isBusy = false }
-        }.buttonStyle(.big).disabled(isBusy).accessibilityIdentifier("save-me")
+        }.buttonStyle(.main).disabled(isBusy).accessibilityIdentifier("save-me")
       }
     }
     .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)

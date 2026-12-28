@@ -24,15 +24,16 @@ struct CloseButton: ToolbarContent {
   @Environment(\.dismiss) private var dismiss
 
   var body: some ToolbarContent {
-    ToolbarItem(placement: .cancellationAction) {
+    ToolbarItem(placement: .topBarTrailing) {
       Button("Close", image: .close) { dismiss() }.accessibilityIdentifier("sheet-close")
     }
   }
 }
 
-struct BoardFinder<Row: View, Foot: View>: View {
+struct BoardFinder<Head: View, Row: View, Foot: View>: View {
   var type: BoardKind?
   var without: String?
+  @ViewBuilder let head: Head
   @ViewBuilder let row: (Board) -> Row
   @ViewBuilder let foot: (String) -> Foot
   @Environment(AppModel.self) private var app
@@ -44,6 +45,7 @@ struct BoardFinder<Row: View, Foot: View>: View {
     let typed = text.trimmingCharacters(in: .whitespaces)
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
+        head
         if hasFailed { Text("Couldn't load the boards. Try again in a sec.").font(.copy).padding(.vertical, 20) }
         ForEach(boards.filter { $0.id != without }) { row($0).accessibilityIdentifier("pick-\($0.id)") }
         foot(typed)
@@ -73,7 +75,7 @@ private struct RivalScreen: View {
   let side: Int
 
   var body: some View {
-    BoardFinder(type: board.type, without: board.id) { rival in
+    BoardFinder(type: board.type, without: board.id) {} row: { rival in
       Button {
         app.sheet = nil
         app.destination = side == 0 ? .compare(rival.id, board.id) : .compare(board.id, rival.id)
@@ -85,17 +87,17 @@ private struct RivalScreen: View {
 
 struct FindScreen: View {
   var body: some View {
-    BoardFinder { board in
+    BoardFinder {
+      NavigationLink { FindFinScreen(closes: false) } label: { Text("Rate fins instead").font(.smallStrong).foregroundStyle(Color.mid).frame(minHeight: 44).contentShape(.rect) }
+        .accessibilityIdentifier("rate-fins")
+    } row: { board in
       NavigationLink { RateScreen(board: board) } label: { BoardRow(board: board) { EmptyView() } }
     } foot: { typed in
       NavigationLink { AddBoardScreen(name: typed) } label: {
-        Text(typed.isEmpty ? "Not here? Add it" : "Add “\(typed)”").font(.copy).underline().foregroundStyle(Color.ink).frame(minHeight: 60)
+        Text(typed.isEmpty ? "Not here? Add it" : "Add “\(typed)”").font(.smallStrong).foregroundStyle(Color.ink).frame(minHeight: 64)
       }
       .accessibilityIdentifier("add-board")
     }
     .navigationTitle("What did you ride?")
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) { NavigationLink("Fins") { FindFinScreen(closes: false) }.accessibilityIdentifier("rate-fins") }
-    }
   }
 }

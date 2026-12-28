@@ -11,14 +11,14 @@ struct BoardScreen: View {
           VStack(spacing: 0) {
             Poster(board: board)
             VStack(alignment: .leading, spacing: 0) {
-              Score(board: board).padding(.bottom, 28)
-              if app.surfer == nil { Ridden(board: board) }
+              Verdict(board: board, canRate: app.surfer == nil)
               ProgressView().frame(maxWidth: .infinity, minHeight: 200)
             }
-            .foregroundStyle(Color.ink).padding(.horizontal, 20).padding(.top, 28)
+            .foregroundStyle(Color.ink).padding(20)
           }
         }
         .ignoresSafeArea(edges: .top)
+        .toolbar { actions(nil) }
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -26,17 +26,21 @@ struct BoardScreen: View {
       ScrollView {
         VStack(spacing: 0) {
           Poster(board: page.board)
-          AnglesView(angles: page.angles, shaper: page.board.shaper)
-          Facts(page: page).padding(.horizontal, 20).padding(.top, 28)
+          Facts(page: page).padding(20)
         }
       }
       .ignoresSafeArea(edges: .top)
-      .toolbar {
-        ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .board(id)) }
-      }
+      .toolbar { actions(page) }
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
+  }
+
+  @ToolbarContentBuilder private func actions(_ page: BoardPage?) -> some ToolbarContent {
+    if page?.opinions.contains(where: { $0.isMine && $0.owned == .now }) != true {
+      ToolbarItem(placement: .topBarTrailing) { Bookmark(boardId: id, isWished: page?.isWished ?? false).solid() }
+    }
+    ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .board(id)).solid() }
   }
 }
 
@@ -46,53 +50,49 @@ private struct Poster: View {
   let board: Board
 
   var body: some View {
-    let text = board.ink.text
-    let tall = min(420, 300 + (board.drawnLength - 66) * 2.5)
+    let tall = min(400, 300 + (board.drawnLength - 66) * 2.5)
     HStack(alignment: .center, spacing: 12) {
       VStack(alignment: .leading, spacing: 0) {
         Spacer(minLength: 0)
-        NavigationLink(value: Page.shaper(board.shaperId)) { Text(board.shaper).underline().frame(minHeight: 44, alignment: .bottom) }
-        Headline(board.name.replacing(" ", with: "\n"), size: .xxl)
-        Text(stock).padding(.top, 12)
+        NavigationLink(value: Page.shaper(board.shaperId)) { Text(board.shaper).font(.copyStrong).multilineTextAlignment(.leading).padding(.top, 8).padding(.bottom, 4) }
+        Name(board.name, size: .l).accessibilityAddTraits(.isHeader).accessibilityIdentifier("board-name")
+        Text(stock).font(.small).padding(.top, 12)
         credit
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       BoardPicture(board, height: tall, lift: .poster)
       if let length = board.length { Ruler(length: length).frame(height: tall) }
     }
-    .font(.smallMedium)
-    .foregroundStyle(text)
-    .padding(.horizontal, 20).padding(.bottom, 28).padding(.top, 120)
-    .frame(minHeight: 560)
-    .background(board.ink.color)
+    .foregroundStyle(board.ink.text)
+    .padding(.horizontal, 20).padding(.bottom, 32).padding(.top, 128)
+    .frame(minHeight: 540)
+    .background(board.ink.color, in: .rect(bottomLeadingRadius: .posterRadius, bottomTrailingRadius: .posterRadius))
+    .background(alignment: .top) { board.ink.color.frame(height: 1000).offset(y: -900) }
   }
 
   private var stock: String {
-    let kind = board.type.rawValue.asSentence
-    guard let sizes = board.stockSizes, sizes.count > 1 else {
-      let size = Dims(board).description
-      return size.isEmpty ? kind : "\(kind), stock size\n\(size)"
-    }
-    let lengths = Dims.range(sizes, \.length, format: Dims.feet)!
-    let litres = Dims.range(sizes, \.volume, format: Dims.number).map { "\n\($0) litres" } ?? ""
-    return "\(kind), \(lengths)\(litres)"
+    let sizes = board.stockSizes ?? []
+    let measures = sizes.count > 1
+      ? [Dims.range(sizes, \.length, format: Dims.feet), Dims.range(sizes, \.volume, format: Dims.number).map { "\($0) L" }].compactMap(\.self)
+      : [Dims(board).description].filter { !$0.isEmpty }
+    return ([board.type.rawValue.asSentence] + measures).joined(separator: "\n")
   }
 
   @ViewBuilder private var credit: some View {
-    if let source = board.sourceUrl.flatMap(URL.init(string:)) {
-      Button(board.photo != nil && board.imageBy == nil ? "Photo: \(board.shaper)" : "See it at \(board.shaper)") { openURL(source) }.buttonStyle(.link)
-    } else if board.photo != nil && board.imageBy == nil {
-      Text("Photo: \(board.shaper)").padding(.top, 12)
-    }
-    if let surfer = board.imageByName {
+    if board.photo == nil {
+      Button("Got one? Add a photo") { app.sheet = .rate(board) }.buttonStyle(.link)
+    } else if let surfer = board.imageByName {
       HStack(spacing: 12) {
-        Text("Photo by \(surfer)")
+        Text("Photo by \(surfer)").font(.tinyStrong)
         Button("Report") {
           openURL(URL(string: "mailto:dominik.harz@gmail.com")!.appending(queryItems: [.init(name: "subject", value: "Photo of \(board.name), \(board.id)")]))
-        }.buttonStyle(.link)
+        }.buttonStyle(LinkButton(font: .tinyStrong))
       }
+    } else if let source = board.sourceUrl.flatMap(URL.init(string:)) {
+      Button("Photo by \(board.shaper)") { openURL(source) }.buttonStyle(LinkButton(font: .tinyStrong))
+    } else {
+      Text("Photo by \(board.shaper)").font(.tinyStrong).padding(.top, 12)
     }
-    if board.photo == nil { Button("Got one? Add a photo") { app.sheet = .rate(board) }.buttonStyle(.link) }
   }
 }
 
@@ -106,21 +106,19 @@ private struct AnglesView: View {
 
   var body: some View {
     if !shown.isEmpty {
-      VStack(alignment: .leading, spacing: 20) {
-        HStack {
-          Heading(shown.map(\.name).joined(separator: " and ").asSentence)
-          Spacer()
-          Text("Photo: \(shaper)").font(.small).foregroundStyle(Color.mid)
+      Section(shown.map(\.name).joined(separator: " and ").asSentence) {
+        VStack(spacing: 24) {
+          ForEach(shown, id: \.name) { name, picture, ratio in
+            RemoteImage(url: picture.url) { Color.clear.aspectRatio(ratio, contentMode: .fit) }
+              .frame(maxWidth: .infinity)
+              .lifted()
+              .accessibilityElement().accessibilityLabel(name).accessibilityIdentifier(name.lowercased()).accessibilityAddTraits(.isImage)
+          }
         }
-        ForEach(shown, id: \.name) { name, picture, ratio in
-          RemoteImage(url: picture.url) { Color.clear.aspectRatio(ratio, contentMode: .fit) }
-            .frame(maxWidth: .infinity)
-            .shadow(color: .ink.opacity(0.22), radius: 3, y: 5)
-            .accessibilityElement().accessibilityLabel(name).accessibilityIdentifier(name.lowercased()).accessibilityAddTraits(.isImage)
-        }
+        .padding(.vertical, 4)
+        .card()
+        Text("Photo by \(shaper)").font(.tiny).foregroundStyle(Color.mid).padding(.top, 8)
       }
-      .foregroundStyle(Color.ink)
-      .padding(.horizontal, 20).padding(.top, 28)
     }
   }
 }
@@ -133,64 +131,76 @@ private struct Ruler: View {
       Rectangle().frame(width: .inkLine)
         .overlay(alignment: .top) { Rectangle().frame(width: 9, height: .inkLine) }
         .overlay(alignment: .bottom) { Rectangle().frame(width: 9, height: .inkLine) }
-      Text(Dims.feet(length)).fixedSize()
+      Text(Dims.feet(length)).font(.tinyStrong).fixedSize()
     }
   }
 }
 
-private struct Score: View {
-  let board: Board
+struct Score<Ask: View>: View {
+  let rating: Double?
+  let count: Int
   var again: String?
+  let name: String
+  @ViewBuilder let ask: Ask
 
   var body: some View {
-    if let rating = board.avgRating {
-      HStack(spacing: 20) {
-        Text(rating.oneDecimal).font(.display(.xxl)).accessibilityIdentifier("rating")
-        VStack(alignment: .leading, spacing: 4) {
-          Stars(rating: rating, size: .m)
-          Text(board.opinionCount == 1 ? "One opinion so far" : plural(board.opinionCount, "opinion"))
-          if let again { Text("\(again) would buy it again") }
-        }
-        .font(.copy)
-      }
-    } else {
-      VStack(alignment: .leading, spacing: 4) {
-        Text("Nobody's owned up to riding this yet.").font(.title)
-        Text("First one in sets the tone.").font(.copy).foregroundStyle(Color.mid)
-      }
-    }
-  }
-}
-
-private struct Ridden: View {
-  @Environment(AppModel.self) private var app
-  let board: Board
-  var mine: Opinion?
-
-  var body: some View {
-    Section {
-      if let mine {
-        HStack {
-          Text("You gave it \(plural(mine.rating, "star"))").font(.copyBold)
-          Spacer()
-          Button("Edit") { app.sheet = .rate(board) }.buttonStyle(.outline)
+    VStack(alignment: .leading, spacing: 16) {
+      if let rating {
+        HStack(spacing: 8) {
+          Text(rating.oneDecimal).displayed(DisplaySize.l.rawValue).accessibilityIdentifier(name)
+          Icon(.starFull, size: .m)
+          Spacer(minLength: 0)
+          VStack(alignment: .trailing, spacing: 0) {
+            Text(plural(count, "opinion")).font(.copyStrong)
+            if let again { Text("\(again) would buy it again").font(.small).foregroundStyle(Color.mid) }
+          }
         }
       } else {
-        VStack(alignment: .leading, spacing: 0) {
-          Text("Ridden it? Tap a star.").font(.copyBold)
-          TapStars { app.sheet = .rate(board, stars: $0) }
+        Heading("No ratings yet")
+      }
+      ask
+    }
+    .card()
+  }
+}
+
+private struct Verdict: View {
+  @Environment(AppModel.self) private var app
+  let board: Board
+  var again: String?
+  var mine: Opinion?
+  var canRate = true
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Score(rating: board.avgRating, count: board.opinionCount, again: again, name: "rating") {
+        if canRate {
+          Rule()
+          if let mine {
+            HStack {
+              Text("You gave it \(plural(mine.rating, "star"))").font(.copyStrong)
+              Spacer()
+              Button("Edit") { app.sheet = .rate(board) }.buttonStyle(.link)
+            }
+            .padding(.vertical, -8)
+          } else {
+            VStack(alignment: .leading, spacing: 0) {
+              Text("Ridden it? Tap a star.").font(.copyStrong)
+              TapStars { app.sheet = .rate(board, stars: $0) }
+            }
+          }
         }
       }
-    }
-    Button { app.sheet = .compare(with: board, side: 1) } label: {
-      HStack {
-        Text("Torn between two? Compare it")
-        Spacer()
-        Icon(.forward, size: .xs).foregroundStyle(Color.mid)
+      Button { app.sheet = .compare(with: board, side: 1) } label: {
+        HStack {
+          Text("Compare it with another").font(.copyStrong)
+          Spacer()
+          Icon(.forward, size: .xs).foregroundStyle(Color.faint)
+        }
+        .frame(minHeight: 72).contentShape(.rect)
       }
-      .font(.copy).frame(minHeight: 60).contentShape(.rect)
+      .buttonStyle(.plain).underlined().accessibilityIdentifier("compare")
     }
-    .buttonStyle(.plain).overlay(alignment: .top) { Rule() }.accessibilityIdentifier("compare")
   }
 }
 
@@ -200,27 +210,37 @@ private struct Facts: View {
   @State private var showsAllSizes = false
 
   private var facts: BoardFacts { page.facts }
+  private var tint: Color { page.board.ink == .yellow ? .ink : page.board.ink.color }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Score(board: page.board, again: facts.buyAgain.asked > 1 ? again : nil).padding(.bottom, 28)
-      Ridden(board: page.board, mine: page.opinions.first(where: \.isMine))
+      Verdict(board: page.board, again: facts.buyAgain.asked > 1 ? again : nil, mine: page.opinions.first(where: \.isMine))
+      AnglesView(angles: page.angles, shaper: page.board.shaper)
       if page.opinions.isEmpty && !page.videos.isEmpty { Watch(videos: page.videos) }
       if !facts.rides.isEmpty {
         Section("How it rides") {
           VStack(alignment: .leading, spacing: 0) {
             ForEach(Ride.all, id: \.key) { ride in
-              if let values = facts.rides[ride.key] { Scale(ride: ride, dots: values.map { .init(value: $0, color: .surfRed) }) }
+              if let values = facts.rides[ride.key] { Scale(ride: ride, dots: values.map { .init(value: $0, color: tint) }) }
             }
-            Text("Each dot is one surfer.").font(.small).foregroundStyle(Color.mid)
+            Text("Each dot is one surfer. A number means that many agree.").font(.small).foregroundStyle(Color.mid)
           }
         }
       }
-      if !facts.waves.isEmpty { Section("What they rode it in") { WaveBars(sides: [(facts, .surfBlue)]) } }
+      if !page.opinions.isEmpty {
+        Section(title: "Opinions") {
+          if let surfer = app.surfer, (surfer.weight ?? "").isEmpty {
+            Button("My size first") { app.sheet = .settings }.buttonStyle(.link)
+          }
+        } content: {
+          VStack(spacing: 12) { ForEach(page.opinions) { OpinionCard(opinion: $0, board: page.board) } }
+        }
+      }
+      if !facts.waves.isEmpty { Section("What they rode it in") { WaveBars(sides: [(facts, tint)]) } }
       if !details.isEmpty {
         Section("The details") {
           Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
-            ForEach(details, id: \.0) { label, value in GridRow { Text(label).foregroundStyle(Color.mid); Text(value) } }
+            ForEach(details, id: \.0) { label, value in GridRow { Text(label).foregroundStyle(Color.mid).frame(width: 104, alignment: .leading); Text(value).font(.copyStrong) } }
           }
           .font(.copy)
         }
@@ -228,40 +248,30 @@ private struct Facts: View {
       Section("Favourite fins in it") {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(page.favouriteFins) { FinLink(fin: $0) }
-          if page.favouriteFins.isEmpty { Text("Nobody's said yet.").font(.copy).foregroundStyle(Color.mid) }
+          if page.favouriteFins.isEmpty { Text("None named yet.").font(.copy).foregroundStyle(Color.mid) }
           Button(page.opinions.first(where: \.isMine)?.fin == nil ? "Say yours" : "Change yours") { app.sheet = .rate(page.board, opensFins: true) }
-            .buttonStyle(.link).font(.copy).accessibilityIdentifier("say-fins")
+            .buttonStyle(.link).accessibilityIdentifier("say-fins")
         }
       }
       if let sizes = page.board.stockSizes, !sizes.isEmpty {
         Section("Stock sizes") {
           VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(sizes.prefix(showsAllSizes ? sizes.count : 5).enumerated()), id: \.offset) { index, size in
-              if index > 0 { Rule() }
+            ForEach(Array(sizes.prefix(showsAllSizes ? sizes.count : 5).enumerated()), id: \.offset) { _, size in
               HStack {
-                Text(Dims.feet(size.length)).font(.copyBold).frame(width: 78, alignment: .leading)
+                Text(Dims.feet(size.length)).font(.copyStrong).frame(width: 80, alignment: .leading)
                 Text("\(Dims.fraction(size.width)) × \(Dims.fraction(size.thickness))")
                 Spacer()
                 if let volume = size.volume { Text("\(Dims.number(volume)) L").foregroundStyle(Color.mid) }
               }
-              .font(.copy).frame(minHeight: 40)
+              .font(.copy).frame(minHeight: 48).underlined()
             }
             if sizes.count > 5 && !showsAllSizes {
-              Button("All \(sizes.count) sizes") { withAnimation { showsAllSizes = true } }.buttonStyle(.link).font(.copy)
+              Button("All \(sizes.count) sizes") { withAnimation { showsAllSizes = true } }.buttonStyle(.link)
             }
           }
         }
       }
-      if !page.opinions.isEmpty {
-        Section(title: "Opinions") {
-          if let surfer = app.surfer, (surfer.weight ?? "").isEmpty {
-            Button("Put surfers my size first") { app.sheet = .settings }.buttonStyle(.link).font(.small)
-          }
-        } content: {
-          VStack(spacing: 0) { ForEach(page.opinions) { OpinionCard(opinion: $0, board: page.board) } }
-        }
-        if !page.videos.isEmpty { Watch(videos: page.videos) }
-      }
+      if !page.opinions.isEmpty && !page.videos.isEmpty { Watch(videos: page.videos) }
     }
     .foregroundStyle(Color.ink)
   }

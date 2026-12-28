@@ -25,15 +25,37 @@ final class Journeys: XCTestCase {
     let name = "Swift\(Int(Date.now.timeIntervalSince1970) % 100_000)"
     replace("my-name", with: name)
     tap("done")
-    app.tabBars.buttons["Your rack"].tap()
-    see(name.uppercased())
+    app.tabBars.buttons["Quiver"].tap()
+    see(name)
     see("Goes in everything.")
     tap("badge-Wannabe Corelord")
     see("1 of 10 so far.")
+    let sold = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'owned-' AND identifier ENDSWITH '-before'")).firstMatch
+    XCTAssertTrue(sold.waitForExistence(timeout: 10))
+    sold.tapWhenVisible(in: app)
+    see("No boards right now")
+    tap("quiver-past")
+    XCTAssertTrue(find("board-\(hypto)").waitForExistence(timeout: 10))
+    see("Past 1")
+  }
+
+  func testGuestBookmarksABoardThenFindsItOnTheirWishlist() {
+    openHypto()
+    tap("bookmark")
+    signIn()
+    see("On your wishlist.")
+    XCTAssertTrue(app.buttons["Take off your wishlist"].waitForExistence(timeout: 10))
+    app.tabBars.buttons["Quiver"].tap()
+    tap("quiver-wishlist")
+    see("Wishlist 1")
+    tap("board-\(hypto)")
+    tap("bookmark")
+    see("Off your wishlist.")
+    XCTAssertTrue(app.buttons["Add to your wishlist"].waitForExistence(timeout: 10))
   }
 
   func testMemberChangesTheirMind() {
-    signInFromRack()
+    signInFromQuiver()
     openHypto()
     tap("star-2")
     tap("buy-yes")
@@ -75,7 +97,7 @@ final class Journeys: XCTestCase {
   }
 
   func testAddsAMissingBoard() {
-    signInFromRack()
+    signInFromQuiver()
     let name = "Test Board \(Int(Date.now.timeIntervalSince1970))"
     app.tabBars.buttons["Rate"].tap()
     let search = app.searchFields.allElementsBoundByIndex.last!
@@ -94,6 +116,8 @@ final class Journeys: XCTestCase {
 
   func testFindsTheBoardWhileAddingIt() {
     app.tabBars.buttons["Rate"].tap()
+    XCTAssertTrue(find("pick-\(hypto)").waitForExistence(timeout: 10))
+    for _ in 0..<8 where !find("add-board").exists { app.swipeUp() }
     tap("add-board")
     write("krypt", into: "new-model")
     tap("match-\(hypto)")
@@ -122,6 +146,19 @@ final class Journeys: XCTestCase {
     app.swipeDown(velocity: .fast)
     tap("highlight")
     XCTAssertTrue(app.buttons["compare"].waitForExistence(timeout: 10))
+    app.navigationBars.buttons.firstMatch.tap()
+
+    XCTAssertTrue(find("highlight").waitForExistence(timeout: 10))
+    let next = find("highlight-1")
+    let start = find("highlight").frame.minX
+    find("highlight").swipeLeft()
+    let settled = expectation(for: NSPredicate { _, _ in MainActor.assumeIsolated { abs(next.frame.minX - start) < 2 } }, evaluatedWith: nil)
+    wait(for: [settled], timeout: 10)
+    let card = next.label
+    next.tap()
+    let name = find("board-name")
+    XCTAssertTrue(name.waitForExistence(timeout: 10))
+    XCTAssertTrue(card.contains(name.label), "\(card) opened \(name.label)")
   }
 
   func testFiltersBySize() {
@@ -149,7 +186,7 @@ final class Journeys: XCTestCase {
     let row = app.buttons.containing(NSPredicate(format: "label BEGINSWITH[c] 'Compare Ghost'")).firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
-    XCTAssertTrue(find("verdict").label.contains("GHOST IS FASTER"))
+    XCTAssertTrue(find("verdict").label.contains("GHOST is faster"))
   }
 
   func testPairsFinsWithABoardThenRatesThem() {
@@ -186,12 +223,12 @@ final class Journeys: XCTestCase {
   }
 
   func testFollowsThenDeletesTheAccount() {
-    signInFromRack()
+    signInFromQuiver()
     openHypto()
     app.buttons["SaltyDawg"].firstMatch.tapWhenVisible(in: app)
     tap("follow")
     XCTAssertTrue(app.buttons["Following"].waitForExistence(timeout: 10))
-    app.tabBars.buttons["Your rack"].tap()
+    app.tabBars.buttons["Quiver"].tap()
     tap("settings")
     tap("delete-account")
     app.buttons["Delete it all"].firstMatch.tap()
@@ -199,14 +236,14 @@ final class Journeys: XCTestCase {
   }
 
   private func openHypto() {
-    app.tabBars.buttons["Boards"].tap()
+    app.tabBars.buttons["Browse"].tap()
     if !app.descendants(matching: .any).matching(identifier: "board-\(hypto)").firstMatch.exists { tap("type-Short") }
     tap("board-\(hypto)")
     XCTAssertTrue(app.buttons["compare"].waitForExistence(timeout: 10))
   }
 
-  private func signInFromRack() {
-    app.tabBars.buttons["Your rack"].tap()
+  private func signInFromQuiver() {
+    app.tabBars.buttons["Quiver"].tap()
     tap("sign-in")
     signIn()
     XCTAssertTrue(find("settings").waitForExistence(timeout: 10))

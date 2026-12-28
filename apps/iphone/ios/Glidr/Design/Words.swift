@@ -16,6 +16,7 @@ enum Words {
   static let waves = [("ANKLE BITERS", "Ankle"), ("WAIST-CHEST", "Waist"), ("HEAD HIGH", "Head"), ("OVERHEAD", "Over"), ("DOUBLE OVERHEAD", "Double"), ("THE EDDIE", "Eddie")]
   static let qualities = ["TUESDAY SLOP", "AVERAGE DAY", "FUN ONES", "PROPER WAVES", "GREEN ROOMS"]
   static let fins = ["SINGLE", "TWIN", "TRI", "QUAD", "2+1", "FINLESS"]
+  static let owned = [(Owned.now, "Have it"), (.before, "Sold it"), (.never, "Tried it")]
   static let roles = ["DAILY DRIVER", "GROVELLER", "WHEN IT'S PUMPING", "TRAVEL STICK", "FROTH MACHINE", "GARAGE ART"]
 }
 
@@ -23,7 +24,16 @@ extension String {
   var asSentence: String { (prefix(1) + dropFirst().lowercased()).replacing("eddie", with: "Eddie") }
 }
 
-func plural(_ count: Int, _ thing: String) -> String { "\(count.formatted()) \(thing)\(count == 1 ? "" : "s")" }
+func quoted(_ text: String) -> String {
+  if let whole = text.firstMatch(of: /^.{1,130}[.!?](?=\s|$)/.dotMatchesNewlines()) { return "“\(whole.output)”" }
+  return text.count <= 130 ? "“\(text)”" : "“\(text.prefix(130).replacing(/\s+\S*$/, with: ""))…”"
+}
+
+extension Int {
+  var grouped: String { formatted(.number.locale(Locale(identifier: "en_GB"))) }
+}
+
+func plural(_ count: Int, _ thing: String) -> String { "\(count.grouped) \(thing)\(count == 1 ? "" : "s")" }
 
 func describeSize(height: String?, weight: String?) -> String {
   let isBare = { (text: String) in text.allSatisfy(\.isNumber) }

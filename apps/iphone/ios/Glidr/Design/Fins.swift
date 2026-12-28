@@ -19,10 +19,10 @@ struct FinPicture: View {
 
   var body: some View {
     RemoteImage(url: fin.photo) {
-      FinShape().fill(Color.blank).overlay { FinShape().stroke(Color.ink, lineWidth: .inkLine) }
+      FinShape().fill(Color.blank).overlay { FinShape().stroke(Color.faint, lineWidth: .inkLine) }
     }
     .frame(width: size, height: size)
-    .shadow(color: .ink.opacity(0.18), radius: 3, y: 4)
+    .lifted()
     .accessibilityHidden(true)
   }
 }
@@ -32,26 +32,22 @@ struct FinRow: View {
 
   var body: some View {
     HStack(spacing: 16) {
-      FinPicture(fin: fin, size: 56)
+      FinPicture(fin: fin, size: 48).frame(width: 64, height: 64).background(Color.well, in: .rect(cornerRadius: .wellRadius))
       VStack(alignment: .leading, spacing: 2) {
-        Text(fin.name).font(.copyBold)
+        Text(fin.name).font(.copyStrong)
         Text(fin.maker).font(.small).foregroundStyle(Color.mid)
       }
       Spacer(minLength: 0)
       if let surfers = fin.surfers {
         Text(plural(surfers, "surfer")).font(.small).foregroundStyle(Color.mid)
       } else if let rating = fin.avgRating {
-        HStack(spacing: 4) {
-          Icon(.starFull, size: .xs)
-          Text(rating.oneDecimal).font(.smallBold)
-          Text("(\(fin.opinionCount))").font(.small).foregroundStyle(Color.mid)
-        }
+        Rated(rating: rating, count: fin.opinionCount)
       }
     }
     .foregroundStyle(Color.ink)
     .multilineTextAlignment(.leading)
-    .frame(minHeight: 76).contentShape(.rect)
-    .overlay(alignment: .top) { Rule() }
+    .frame(minHeight: 88).contentShape(.rect)
+    .underlined()
   }
 }
 

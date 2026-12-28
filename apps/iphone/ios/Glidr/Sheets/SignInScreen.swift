@@ -29,10 +29,10 @@ struct SignInScreen: View {
         Text("New here? The same code sets up your account.").font(.small).foregroundStyle(Color.mid)
       case .code:
         Text("Enter the six digits we sent to \(address).").font(.copy)
-        TextField("Six digit code", text: $code, prompt: Text(verbatim: "")).font(.display(.l)).kerning(12).multilineTextAlignment(.center)
+        TextField("Six digit code", text: $code, prompt: Text(verbatim: "")).font(.page).kerning(12).multilineTextAlignment(.center)
           .keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focus, equals: .code).onAppear { focus = .code }.disabled(isBusy)
           .frame(height: 72).modifier(Well()).accessibilityIdentifier("code")
-        Button("Send it again") { Task { await send() } }.buttonStyle(.link).font(.copy)
+        Button("Send it again") { Task { await send() } }.buttonStyle(.link)
       case .finishing: ProgressView().frame(maxWidth: .infinity, minHeight: 120)
       case .unfinished: Text("Signed you in, but the last bit didn't go through.").font(.copy)
       }
@@ -43,9 +43,9 @@ struct SignInScreen: View {
     .padding(20)
     .safeAreaInset(edge: .bottom) {
       if step == .email {
-        Footer(problem: nil) { Button(isBusy ? "Sending" : "Email me a code") { Task { await send() } }.buttonStyle(.big).disabled(isBusy).accessibilityIdentifier("send-code") }
+        Footer(problem: nil) { Button(isBusy ? "Sending" : "Email me a code") { Task { await send() } }.buttonStyle(.main).disabled(isBusy).accessibilityIdentifier("send-code") }
       } else if step == .unfinished {
-        Footer(problem: nil) { Button("Try again") { Task { await finish() } }.buttonStyle(.big) }
+        Footer(problem: nil) { Button("Try again") { Task { await finish() } }.buttonStyle(.main) }
       }
     }
     .navigationTitle(step == .code ? "Check your email" : reason == .post ? "Sign in to post" : "Sign in or join")

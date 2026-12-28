@@ -16,15 +16,14 @@ struct DoneScreen: View {
         HStack(alignment: .bottom, spacing: 20) {
           if case .new(let cutout) = draft.photo { BoardPicture(board, local: UIImage(data: cutout.png), height: 150) } else { BoardPicture(board, height: 150) }
           VStack(alignment: .leading, spacing: 8) {
-            Text(board.name.uppercased()).font(.display(.l)).tightLines(.l)
+            Heading(board.name)
             Stars(rating: Double(draft.rating), size: .m)
-            if let count { Text("\(plural(count, "board")) on your rack. One step closer to the magic one. Probably.").font(.copy).foregroundStyle(Color.mid) }
+            if let count { Text("\(plural(count, "board")) in your quiver. One step closer to the magic one. Probably.").font(.copy).foregroundStyle(Color.mid) }
           }
         }
-        if isNew { Rule(); MeForm(surfer: me, nameLabel: "You're posting as") }
+        if isNew { MeForm(surfer: me, nameLabel: "You're posting as") }
         if !next.isEmpty {
-          Rule()
-          Text("Ridden any of these?").font(.copyBold)
+          Text("Ridden any of these?").font(.copyStrong)
           VStack(spacing: 0) {
             ForEach(next) { other in
               BoardRow(board: other) {
@@ -41,8 +40,8 @@ struct DoneScreen: View {
     .safeAreaInset(edge: .bottom) {
       Footer(problem: nil) {
         HStack(spacing: 12) {
-          ShareButton(page: .board(board.id), title: "Share it").buttonStyle(.outline)
-          Button("Done") { Task { if await me.save(in: app) { app.sheet = nil } } }.buttonStyle(.big).accessibilityIdentifier("done")
+          ShareButton(page: .board(board.id), title: "Share it").buttonStyle(.quiet)
+          Button("Done") { Task { if await me.save(in: app) { app.sheet = nil } } }.buttonStyle(.main).accessibilityIdentifier("done")
         }
       }
     }
@@ -52,7 +51,7 @@ struct DoneScreen: View {
       guard let id = app.surfer?.id else { return }
       async let page = Glidr.surferPage(id)
       async let popular = Glidr.nextBoards()
-      count = try? await page?.rack.count
+      count = try? await page?.quiver.count
       next = (try? await popular) ?? []
     }
     .sensoryFeedback(.success, trigger: count)

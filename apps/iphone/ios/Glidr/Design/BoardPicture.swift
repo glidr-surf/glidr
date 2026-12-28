@@ -1,8 +1,15 @@
 import SwiftUI
 
-struct BoardPicture: View {
-  enum Lift { case shelf, poster }
+enum Lift { case shelf, poster }
 
+extension View {
+  func lifted(_ lift: Lift = .shelf) -> some View {
+    shadow(color: .ink.opacity(0.35), radius: 0.5)
+      .shadow(color: .ink.opacity(lift == .shelf ? 0.16 : 0.28), radius: lift == .shelf ? 3 : 8, y: lift == .shelf ? 5 : 12)
+  }
+}
+
+struct BoardPicture: View {
   let kind: BoardKind
   var length, width: Double?
   var photo: URL?
@@ -25,15 +32,15 @@ struct BoardPicture: View {
         RemoteImage(url: photo) {
           BoardShape(kind: kind, length: length, width: width)
             .fill(Color.blank)
-            .stroke(Color.ink, style: .init(lineWidth: max(1, height / 120), lineJoin: .round))
-            .overlay { Stringer(notch: kind.shape.notch).stroke(Color.ink, lineWidth: max(0.8, height / 200)) }
+            .stroke(Color.faint, style: .init(lineWidth: max(1, height / 120), lineJoin: .round))
+            .overlay { Stringer(notch: kind.shape.notch).stroke(Color.faint, lineWidth: max(0.8, height / 200)) }
             .aspectRatio(BoardShape.ratio(kind, length, width), contentMode: .fit)
             .padding(2)
         }
       }
     }
     .frame(height: height)
-    .shadow(color: .ink.opacity(lift == .shelf ? 0.22 : 0.35), radius: lift == .shelf ? 3 : 8, y: lift == .shelf ? 5 : 12)
+    .lifted(lift)
     .accessibilityHidden(true)
   }
 }

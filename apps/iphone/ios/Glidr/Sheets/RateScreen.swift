@@ -25,7 +25,7 @@ struct RateScreen: View {
       switch status {
       case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .missing:
-        ContentUnavailableView { Text("Couldn't load that board.").font(.copyBold) } actions: { Button("Try again") { Task { await load() } }.buttonStyle(.outline) }
+        ContentUnavailableView { Text("Couldn't load that board.").font(.copyStrong) } actions: { Button("Try again") { Task { await load() } }.buttonStyle(.small(.quiet)) }
       case .open, .posting, .failed: form
       }
     }
@@ -35,8 +35,8 @@ struct RateScreen: View {
     .toolbar {
       ToolbarItem(placement: .principal) {
         VStack(spacing: 0) {
-          Text(board.name.uppercased()).font(.display(.m))
-          Text(board.shaper).font(.small).foregroundStyle(Color.mid)
+          Text(board.name).font(.copyStrong)
+          Text(board.shaper).font(.tiny).foregroundStyle(Color.mid)
         }
       }
       CloseButton()
@@ -56,29 +56,36 @@ struct RateScreen: View {
 
   private var form: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
+      VStack(alignment: .leading, spacing: 32) {
         VStack(alignment: .leading, spacing: 4) {
           TapStars(rating: draft.rating, size: .xl, spacing: 20) { draft.rating = $0 }
           Text(Words.quips[draft.rating]).font(.copy).foregroundStyle(Color.mid)
         }
-        ask("Would you buy it again?") {
-          HStack(spacing: 12) {
-            Pick(label: "Take my money", isOn: draft.buyAgain == true, fills: true) { draft.buyAgain = draft.buyAgain == true ? nil : true }.accessibilityIdentifier("buy-yes")
-            Pick(label: "Flogged it", isOn: draft.buyAgain == false, fills: true) { draft.buyAgain = draft.buyAgain == false ? nil : false }
+        Ask("Is it yours?") {
+          HStack(spacing: 8) {
+            ForEach(Words.owned, id: \.0) { owned, label in
+              Pick(label: label, isOn: (draft.owned ?? .now) == owned, fills: true) { draft.owned = owned }.accessibilityIdentifier("owned-\(owned)")
+            }
           }
         }
-        ask("Go on then") {
-          TextField("Your opinion", text: $draft.text, prompt: Text("Blame the board. Blame the tide. Blame the bloke who snaked you.").foregroundStyle(Color.mid), axis: .vertical)
-            .font(.copy).lineLimit(3...8).padding(12).modifier(Well()).accessibilityIdentifier("opinion-text")
-            .onChange(of: draft.text) { if draft.text.count > 500 { draft.text = String(draft.text.prefix(500)) } }
-          photo
+        Ask("Would you buy it again?") {
+          HStack(spacing: 8) {
+            Pick(label: "Take my money", isOn: draft.buyAgain == true, fills: true) { draft.buyAgain = draft.buyAgain == true ? nil : true }.accessibilityIdentifier("buy-yes")
+            Pick(label: "Never again", isOn: draft.buyAgain == false, fills: true) { draft.buyAgain = draft.buyAgain == false ? nil : false }.accessibilityIdentifier("buy-no")
+          }
         }
-        ask("For the nerds") {
+        Ask("Go on then") {
+          TextField("Your opinion", text: $draft.text, prompt: Text("Blame the board. Blame the tide. Blame the bloke who snaked you.").foregroundStyle(Color.mid), axis: .vertical)
+            .font(.copy).lineLimit(3...8).padding(.horizontal, 16).padding(.vertical, 12).modifier(Well()).accessibilityIdentifier("opinion-text")
+            .onChange(of: draft.text) { if draft.text.count > 500 { draft.text = String(draft.text.prefix(500)) } }
+          photo.padding(.top, 4)
+        }
+        Ask("For the nerds") {
           VStack(spacing: 0) {
             more(.ride, "How it rides", Ride.all.compactMap { ride in draft.ride[ride.key].map { "\(ride.name) \(Int($0))" } }) {
               ForEach(Ride.all, id: \.key) { ride in
-                VStack(alignment: .leading, spacing: 4) {
-                  Text(ride.name).font(.copy)
+                VStack(alignment: .leading, spacing: 0) {
+                  Text(ride.name).font(.copyStrong)
                   OneToTen(name: ride.name, value: $draft.ride[ride.key])
                   HStack { Text(ride.low); Spacer(); Text(ride.high) }.font(.small).foregroundStyle(Color.mid)
                 }
@@ -105,7 +112,7 @@ struct RateScreen: View {
     .safeAreaInset(edge: .bottom) {
       Footer(problem: status == .failed ? "That didn't go through. Have another go." : nil) {
         Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { if app.surfer == nil { step = .signIn } else { Task { await post() } } }
-          .buttonStyle(.big).disabled(draft.rating == 0 || status == .posting).accessibilityIdentifier("post")
+          .buttonStyle(.main).disabled(draft.rating == 0 || status == .posting).accessibilityIdentifier("post")
       }
     }
   }
@@ -115,22 +122,19 @@ struct RateScreen: View {
       Text("Your favourites in it").font(.small).foregroundStyle(Color.mid)
       HStack(spacing: 16) {
         if let fin = draft.favouriteFin {
-          Text("\(fin.maker) \(fin.name)").font(.copyBold)
+          Text("\(fin.maker) \(fin.name)").font(.copyStrong)
           Spacer(minLength: 0)
         }
         Button(draft.favouriteFin == nil ? "Pick your fins" : "Change") { step = .fins }.buttonStyle(.link).accessibilityIdentifier("pick-favourite-fin")
         if draft.favouriteFin != nil { Button("Remove") { draft.favouriteFin = nil }.buttonStyle(.link).foregroundStyle(Color.mid) }
       }
-      .font(.copy)
     }
   }
 
   @ViewBuilder private var photo: some View {
     switch draft.photo {
     case .none, .removed:
-      PhotosPicker(selection: $picked, matching: .images) {
-        Label { Text("Add a photo") } icon: { Icon(.camera, size: .s) }.font(.copyMedium).padding(.horizontal, 16).frame(minHeight: 48).overlay { Capsule().stroke(Color.line, lineWidth: .inkLine) }
-      }
+      PhotosPicker(selection: $picked, matching: .images) { AddPhoto() }
       .accessibilityIdentifier("add-photo")
     case .saved(let url): photoRow(BoardPicture(board, photo: url, height: 96))
     case .new(let cutout): photoRow(BoardPicture(board, local: UIImage(data: cutout.png), height: 96))
@@ -142,7 +146,7 @@ struct RateScreen: View {
       picture
       Text("Your photo").font(.copy)
       Spacer()
-      Button("Remove") { draft.photo = .removed; picked = nil }.buttonStyle(.link).font(.copy)
+      Button("Remove") { draft.photo = .removed; picked = nil }.buttonStyle(.link)
     }
   }
 
@@ -156,33 +160,24 @@ struct RateScreen: View {
     Field(board.stockSizes == nil ? "Copy it off the stringer" : "Custom? Copy it off the stringer", text: $draft.size, prompt: "5'10 x 20 1/4 x 2 5/8, 33.8 L").accessibilityIdentifier("dims")
   }
 
-  private func ask(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Rule().padding(.bottom, 8)
-      Heading(title)
-      content()
-    }
-  }
-
   private func more(_ key: Detail, _ label: String, _ summary: [String], @ViewBuilder _ content: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      Rule()
       Button { withAnimation(.snappy) { detail = detail == key ? nil : key } } label: {
         HStack {
           Text(label)
           Spacer()
           Text(summary.isEmpty ? (detail == key ? "" : "Add") : summary.joined(separator: ", ")).foregroundStyle(Color.mid).lineLimit(1)
-          Icon(.expand, size: .xs).foregroundStyle(Color.mid).rotationEffect(.degrees(detail == key ? 180 : 0))
         }
         .font(.copy).frame(minHeight: 52).contentShape(.rect)
       }
       .buttonStyle(.plain).accessibilityIdentifier("more-\(label)")
       if detail == key { VStack(alignment: .leading, spacing: 16, content: content).padding(.top, 4).padding(.bottom, 20) }
     }
+    .underlined()
   }
 
   private func picks(_ title: String, _ options: [String], _ chosen: Binding<Set<String>>) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 4) {
       Text(title).font(.small).foregroundStyle(Color.mid)
       Picks(options, isOn: chosen.wrappedValue.contains) { chosen.wrappedValue.formSymmetricDifference([$0]) }
     }
@@ -219,6 +214,15 @@ struct RateScreen: View {
     app.drafts["guest \(board.id)"] = nil
     app.refresh()
     step = .done(isNew: isNew)
+  }
+}
+
+private struct AddPhoto: View {
+  nonisolated init() {}
+
+  var body: some View {
+    Label { Text("Add a photo") } icon: { Icon(.camera, size: .s) }
+      .font(.smallStrong).padding(.horizontal, 16).frame(minHeight: 44).background(Color.well, in: .capsule)
   }
 }
 
@@ -260,14 +264,13 @@ private struct PhotoScreen: View {
       Footer(problem: nil) {
         switch status {
         case .cutting: EmptyView()
-        case .refused: another.buttonStyle(.big)
+        case .refused: another.buttonStyle(.main)
         case .cut(let cutout, _):
           HStack(spacing: 12) {
-            Button("Flip it") { flip(cutout) }.buttonStyle(.outline)
-            Spacer()
-            another.buttonStyle(.outline)
+            Button("Flip it") { flip(cutout) }.buttonStyle(.quiet)
+            another.buttonStyle(.quiet)
           }
-          Button("Use this one") { use(cutout) }.buttonStyle(.big).accessibilityIdentifier("use-photo")
+          Button("Use this one") { use(cutout) }.buttonStyle(.main).accessibilityIdentifier("use-photo")
         }
       }
     }

@@ -120,9 +120,9 @@ actor Backend {
     try decode(await send(makeRequest("rest/v1/rpc/\(name)", method: "POST", json: arguments)))
   }
 
-  func upsert(_ table: String, _ row: some Encodable & Sendable, onConflict: String) async throws {
+  func upsert(_ table: String, _ row: some Encodable & Sendable, onConflict: String, keepsOld: Bool = false) async throws {
     var request = makeRequest("rest/v1/\(table)", ["on_conflict": onConflict], method: "POST", json: row)
-    request.setValue("return=minimal,resolution=merge-duplicates", forHTTPHeaderField: "Prefer")
+    request.setValue("return=minimal,resolution=\(keepsOld ? "ignore" : "merge")-duplicates", forHTTPHeaderField: "Prefer")
     _ = try await send(request)
   }
 

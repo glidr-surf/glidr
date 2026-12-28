@@ -8,6 +8,7 @@ struct Draft: Equatable, Sendable {
   }
 
   var rating = 0
+  var owned: Owned?
   var buyAgain: Bool?
   var text = ""
   var photo = Photo.none
@@ -51,6 +52,7 @@ extension Draft {
   init(_ opinion: Opinion) {
     let tags = opinion.tags
     rating = opinion.rating
+    owned = opinion.owned
     buyAgain = opinion.scores["buy_again"].map { $0 == 1 }
     text = opinion.text ?? ""
     photo = opinion.photo.map { .saved($0.url) } ?? .none

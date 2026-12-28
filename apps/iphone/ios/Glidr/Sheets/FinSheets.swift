@@ -18,7 +18,7 @@ struct PickFinScreen: View {
         ForEach(fins) { fin in Button { pick(fin.choice) } label: { FinRow(fin: fin) }.accessibilityIdentifier("pick-fin-\(fin.id)") }
         if fins.count == Glidr.pageSize && typed.isEmpty { Text("Type a name to find the rest.").font(.copy).foregroundStyle(Color.mid).padding(.vertical, 12) }
         NavigationLink { AddFinScreen(name: typed, pick: pick) } label: {
-          Text(typed.isEmpty ? "Not here? Add them" : "Add “\(typed)”").font(.copy).underline().frame(minHeight: 60)
+          Text(typed.isEmpty ? "Not here? Add them" : "Add “\(typed)”").font(.smallStrong).frame(minHeight: 64)
         }
         .accessibilityIdentifier("add-fin")
       }
@@ -59,7 +59,7 @@ private struct AddFinScreen: View {
     .background(Color.paper.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
       Footer(problem: nil) {
-        Button("Use them") { pick(choice) }.buttonStyle(.big).disabled(choice.maker.isEmpty || choice.name.isEmpty).accessibilityIdentifier("use-fin")
+        Button("Use them") { pick(choice) }.buttonStyle(.main).disabled(choice.maker.isEmpty || choice.name.isEmpty).accessibilityIdentifier("use-fin")
       }
     }
     .navigationTitle("New fins").navigationBarTitleDisplayMode(.inline)
@@ -99,7 +99,7 @@ struct RateFinScreen: View {
       switch status {
       case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .missing:
-        ContentUnavailableView { Text("Couldn't load those fins.").font(.copyBold) } actions: { Button("Try again") { Task { await load() } }.buttonStyle(.outline) }
+        ContentUnavailableView { Text("Couldn't load those fins.").font(.copyStrong) } actions: { Button("Try again") { Task { await load() } }.buttonStyle(.small(.quiet)) }
       case .open, .posting, .failed: form
       }
     }
@@ -120,11 +120,11 @@ struct RateFinScreen: View {
           TapStars(rating: rating, size: .xl, spacing: 20, name: "fin-star") { rating = $0 }
           Text(Words.finQuips[rating]).font(.copy).foregroundStyle(Color.mid)
         }
-        Rule()
-        Heading("Go on then")
-        TextField("Your opinion", text: $text, prompt: Text("Hold, drive, or just a nice colour?").foregroundStyle(Color.mid), axis: .vertical)
-          .font(.copy).lineLimit(3...8).padding(12).modifier(Well()).accessibilityIdentifier("fin-text")
-          .onChange(of: text) { if text.count > 500 { text = String(text.prefix(500)) } }
+        Ask("Go on then") {
+          TextField("Your opinion", text: $text, prompt: Text("Hold, drive, or just a nice colour?").foregroundStyle(Color.mid), axis: .vertical)
+            .font(.copy).lineLimit(3...8).padding(.horizontal, 16).padding(.vertical, 12).modifier(Well()).accessibilityIdentifier("fin-text")
+            .onChange(of: text) { if text.count > 500 { text = String(text.prefix(500)) } }
+        }
       }
       .padding(20)
     }
@@ -132,7 +132,7 @@ struct RateFinScreen: View {
     .safeAreaInset(edge: .bottom) {
       Footer(problem: status == .failed ? "That didn't go through. Have another go." : nil) {
         Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { Task { await post() } }
-          .buttonStyle(.big).disabled(rating == 0 || status == .posting).accessibilityIdentifier("post-fin")
+          .buttonStyle(.main).disabled(rating == 0 || status == .posting).accessibilityIdentifier("post-fin")
       }
     }
   }

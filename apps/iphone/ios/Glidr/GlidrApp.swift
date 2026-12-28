@@ -4,6 +4,8 @@ import SwiftUI
 struct GlidrApp: App {
   @State private var app = AppModel()
 
+  init() { Font.dressBars() }
+
   var body: some Scene {
     WindowGroup {
       RootView()
@@ -20,15 +22,16 @@ struct RootView: View {
 
   @Environment(AppModel.self) private var app
   @State private var tab = Tab.boards
+  @State private var place = Place.boards
   @State private var boards = NavigationPath()
   @State private var mine = NavigationPath()
 
   var body: some View {
     @Bindable var app = app
     TabView(selection: $tab) {
-      SwiftUI.Tab(value: .boards) { Pages(path: $boards) { BoardsScreen() } } label: { Label("Boards", image: tab == .boards ? .boardFull : .board) }
+      SwiftUI.Tab(value: .boards) { Pages(path: $boards) { HomeScreen(place: $place) } } label: { Label("Browse", image: tab == .boards ? .boardFull : .board) }
       SwiftUI.Tab(value: .rate) { Color.paper.ignoresSafeArea() } label: { Label("Rate", image: .star) }
-      SwiftUI.Tab(value: .you) { Pages(path: $mine) { YouScreen() } } label: { Label("Your rack", image: tab == .you ? .userFull : .user) }
+      SwiftUI.Tab(value: .you) { Pages(path: $mine) { YouScreen() } } label: { Label("Quiver", image: tab == .you ? .userFull : .user) }
     }
     .onChange(of: tab) { before, now in
       guard now == .rate else { return }
@@ -46,13 +49,17 @@ struct RootView: View {
     }
     .onOpenURL { url in
       app.sheet = nil
-      app.destination = Page(url)
+      if let place = Place(rawValue: url.lastPathComponent) {
+        (tab, self.place, boards) = (.boards, place, NavigationPath())
+      } else {
+        app.destination = Page(url)
+      }
     }
   }
 }
 
 enum Page: Hashable {
-  case board(String), surfer(String), shaper(String), shapers, fin(String), fins, compare(String, String)
+  case board(String), surfer(String), shaper(String), fin(String), compare(String, String)
 
   init?(_ url: URL) {
     let parts = url.pathComponents.filter { $0 != "/" }
@@ -60,9 +67,7 @@ enum Page: Hashable {
     case ("board", let id?): self = .board(id)
     case ("surfer", let id?): self = .surfer(id)
     case ("shaper", let id?): self = .shaper(id)
-    case ("shapers", nil): self = .shapers
     case ("fin", let id?): self = .fin(id)
-    case ("fins", nil): self = .fins
     case ("compare", let pair?):
       let ids = pair.components(separatedBy: "-vs-")
       guard ids.count == 2 else { return nil }
@@ -76,9 +81,7 @@ enum Page: Hashable {
     case .board(let id): "board/\(id)"
     case .surfer(let id): "surfer/\(id)"
     case .shaper(let id): "shaper/\(id)"
-    case .shapers: "shapers"
     case .fin(let id): "fin/\(id)"
-    case .fins: "fins"
     case .compare(let left, let right): "compare/\(left)-vs-\(right)"
     }
     return URL(string: "https://glidr.surf/\(path)")!
@@ -96,9 +99,7 @@ struct Pages<Root: View>: View {
         case .board(let id): BoardScreen(id: id)
         case .surfer(let id): SurferScreen(id: id)
         case .shaper(let id): ShaperScreen(id: id)
-        case .shapers: ShapersScreen()
         case .fin(let id): FinScreen(id: id)
-        case .fins: FinsScreen()
         case .compare(let left, let right): CompareScreen(left: left, right: right)
         }
       }

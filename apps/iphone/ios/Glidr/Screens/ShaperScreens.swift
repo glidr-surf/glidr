@@ -1,19 +1,39 @@
 import SwiftUI
 
 struct ShapersScreen: View {
+  @State private var text = ""
+
+  private var typed: String { text.trimmingCharacters(in: .whitespaces) }
+
   var body: some View {
     Loading(key: "shapers") { try await Glidr.shapers() } content: { shapers in
-      List(shapers) { shaper in
-        NavigationLink(value: Page.shaper(shaper.id)) {
-          HStack { Text(shaper.name).font(.copyBold); Spacer(); Text("\(shaper.stats?.boardCount ?? 0)").font(.copy).foregroundStyle(Color.mid) }.frame(minHeight: 40)
+      let found = typed.isEmpty ? shapers : shapers.filter { $0.name.localizedStandardContains(typed) }
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 0) {
+          Headline("Shapers").padding(.top, 8)
+          Text("\(shapers.count.grouped) of them. Missing one? Add their board and they're in.").font(.copy).foregroundStyle(Color.mid).padding(.top, 4).padding(.bottom, 12)
+          if found.isEmpty { Heading("No “\(typed)” yet.") }
+          ForEach(found) { shaper in
+            NavigationLink(value: Page.shaper(shaper.id)) {
+              HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 0) {
+                  Text(shaper.name).font(.copyStrong).lineLimit(1)
+                  Text(plural(shaper.stats?.boardCount ?? 0, "board")).font(.small).foregroundStyle(Color.mid)
+                }
+                Spacer(minLength: 0)
+                Icon(.forward, size: .xs).foregroundStyle(Color.faint)
+              }
+              .frame(minHeight: 72).contentShape(.rect)
+              .underlined()
+            }
+          }
         }
-        .listRowBackground(Color.clear)
-        .listRowSeparatorTint(.line)
+        .foregroundStyle(Color.ink)
+        .padding(.horizontal, 20)
       }
-      .listStyle(.plain)
-      .scrollContentBackground(.hidden)
     }
-    .navigationTitle("Shapers")
+    .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Shaper")
+    .autocorrectionDisabled()
   }
 }
 
@@ -29,12 +49,11 @@ struct ShaperScreen: View {
       return all.first { $0.id == id }.map { ($0, theirs.sorted { $0.drawnLength < $1.drawnLength }) }
     } content: { shaper, boards in
       ScrollView {
-        VStack(alignment: .leading, spacing: 12) {
-          Headline(shaper.name)
-          if let location = shaper.location { Text(location).font(.copy) }
-          if let bio = shaper.bio { Text(bio).font(.copy).lineSpacing(4) }
-          Text(numbers(shaper, boards.count)).font(.small).foregroundStyle(Color.mid)
-          Rack(slots: boards.map { .init(board: $0) }).padding(.top, 28)
+        VStack(alignment: .leading, spacing: 0) {
+          Headline(shaper.name).padding(.top, 8)
+          Text(([shaper.location].compactMap(\.self) + numbers(shaper, boards.count)).joined(separator: " · ")).font(.small).foregroundStyle(Color.mid).padding(.top, 4)
+          if let bio = shaper.bio { Text(bio).font(.copy).lineSpacing(2).padding(.top, 12) }
+          Tiles(slots: boards.map { Slot(board: $0) }).padding(.vertical, 24)
         }
         .foregroundStyle(Color.ink)
         .padding(.horizontal, 20)
@@ -44,11 +63,8 @@ struct ShaperScreen: View {
     .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .shaper(id)) } }
   }
 
-  private func numbers(_ shaper: Shaper, _ boards: Int) -> String {
-    var parts = [plural(boards, "board")]
-    if let stats = shaper.stats, stats.opinionCount > 0, let average = stats.avgRating {
-      parts += [plural(stats.opinionCount, "opinion"), "\(average.oneDecimal) average"]
-    }
-    return parts.joined(separator: " · ")
+  private func numbers(_ shaper: Shaper, _ boards: Int) -> [String] {
+    guard let stats = shaper.stats, stats.opinionCount > 0, let average = stats.avgRating else { return [plural(boards, "board")] }
+    return [plural(boards, "board"), plural(stats.opinionCount, "opinion"), "\(average.oneDecimal) average"]
   }
 }

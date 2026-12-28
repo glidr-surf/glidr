@@ -8,7 +8,7 @@ struct Watch: View {
   var body: some View {
     Section("Watch a review") {
       VStack(alignment: .leading, spacing: 16) {
-        Text("From YouTube. Not counted in the rating.").font(.small).foregroundStyle(Color.mid).padding(.top, -12)
+        Text("From YouTube. Not counted in the rating.").font(.small).foregroundStyle(Color.mid)
         ForEach(videos) { video in
           if playing == video.id {
             YouTubePlayer(video: video)
@@ -38,7 +38,7 @@ struct Watch: View {
             .frame(width: 40, height: 40).background(Color.ink, in: .circle).padding(8)
         }
       VStack(alignment: .leading, spacing: 2) {
-        Text(video.critic).font(.copyBold)
+        Text(video.critic).font(.copyStrong)
         Text(video.about).font(.small).foregroundStyle(Color.mid)
         Text("\(video.minutes) min").font(.small).foregroundStyle(Color.mid)
       }
@@ -66,7 +66,7 @@ private struct YouTubePlayer: UIViewRepresentable {
     view.loadHTMLString("""
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <meta name="referrer" content="strict-origin-when-cross-origin">
-      <style>body { margin: 0; background: #1A1714 } iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0 }</style>
+      <style>body { margin: 0; background: #121110 } iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0 }</style>
       <iframe src="https://www.youtube-nocookie.com/embed/\(video.youtube)?autoplay=1&playsinline=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
       """, baseURL: URL(string: "https://glidr.surf"))
     return view

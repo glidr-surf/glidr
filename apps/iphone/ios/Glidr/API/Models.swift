@@ -41,6 +41,10 @@ struct Board: Decodable, Hashable, Identifiable, Sendable {
   var ink: Ink { imageInk ?? .red }
 }
 
+enum Owned: String, Codable, Sendable {
+  case now, before, never
+}
+
 struct Opinion: Decodable, Hashable, Identifiable, Sendable {
   struct Photo: Decodable, Hashable, Sendable {
     let id, path: String
@@ -55,6 +59,7 @@ struct Opinion: Decodable, Hashable, Identifiable, Sendable {
   let votes, myVote: Int
   let photo: Photo?
   let fin: FinChoice?
+  let owned: Owned
   let isMine, isMySize, isFollowed: Bool
 
   var rating: Int { Int(scores["overall_rating"] ?? 0) }
@@ -127,6 +132,7 @@ struct BoardPage: Decodable, Sendable {
   let favouriteFins: [Fin]
   let opinions: [Opinion]
   let videos: [Video]
+  let isWished: Bool
 }
 
 struct Comparison: Decodable, Sendable {
@@ -168,7 +174,7 @@ struct Newcomer: Decodable, Sendable {
 }
 
 struct SurferPage: Decodable, Sendable {
-  struct Slot: Decodable, Sendable, Identifiable {
+  struct Ridden: Decodable, Sendable, Identifiable {
     let board: Board
     let opinion: Opinion
     var id: String { opinion.id }
@@ -177,7 +183,10 @@ struct SurferPage: Decodable, Sendable {
   let surfer: Surfer
   let isFollowed: Bool
   let magic, upvotes, longest: Int
-  let rack: [Slot]
+  let quiver: [Ridden]
+  let wishlist: [Board]
+
+  private enum CodingKeys: String, CodingKey { case surfer, isFollowed, magic, upvotes, longest, quiver = "rack", wishlist }
 }
 
 struct HomePage: Decodable, Sendable {
@@ -186,9 +195,9 @@ struct HomePage: Decodable, Sendable {
     let best: Opinion?
   }
 
-  let highlight: Highlight?
+  let highlights: [Highlight]
   let picks: [Board]
-  let latest: [SurferPage.Slot]
+  let latest: [SurferPage.Ridden]
 }
 
 struct Shaper: Decodable, Hashable, Identifiable, Sendable {

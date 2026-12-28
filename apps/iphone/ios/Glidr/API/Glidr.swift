@@ -107,6 +107,7 @@ enum Glidr {
       let p_scores: [String: Double]
       let p_tags: [String: [String]]
       let p_keep_rest: Bool
+      @SentAsNull var p_owned: Owned?
     }
     var tags = draft.tags
     if let fin = draft.favouriteFin {
@@ -114,7 +115,7 @@ enum Glidr {
       tags["fin"] = [id]
     }
     let opinionId: String = try await backend.call("save_opinion", Body(
-      p_board_id: boardId, p_text: draft.savedText, p_scores: draft.scores, p_tags: tags, p_keep_rest: keepRest
+      p_board_id: boardId, p_text: draft.savedText, p_scores: draft.scores, p_tags: tags, p_keep_rest: keepRest, p_owned: draft.owned
     ))
     switch draft.photo {
     case .none, .saved: break
@@ -132,6 +133,18 @@ enum Glidr {
       try await backend.delete("opinion_votes", where: ["opinion_id": "eq.\(opinionId)", "user_id": "eq.\(userId)"])
     } else {
       try await backend.upsert("opinion_votes", Row(opinion_id: opinionId, user_id: userId, vote: vote), onConflict: "opinion_id,user_id")
+    }
+  }
+
+  static func setOwned(_ owned: Owned, _ opinionId: String) async throws {
+    try await backend.update("opinions", ["owned": owned], where: ["id": "eq.\(opinionId)"])
+  }
+
+  static func setWished(_ isWished: Bool, _ boardId: String, by userId: String) async throws {
+    if isWished {
+      try await backend.upsert("wishes", ["user_id": userId, "board_id": boardId], onConflict: "user_id,board_id", keepsOld: true)
+    } else {
+      try await backend.delete("wishes", where: ["user_id": "eq.\(userId)", "board_id": "eq.\(boardId)"])
     }
   }
 
@@ -158,7 +171,7 @@ enum Glidr {
 
   static func deleteAccount(_ id: String) async throws {
     try await backend.deleteFiles(in: "profile/\(id)")
-    for slot in try await surferPage(id)?.rack ?? [] { try await removePhoto(from: slot.opinion.id) }
+    for slot in try await surferPage(id)?.quiver ?? [] { try await removePhoto(from: slot.opinion.id) }
     try await backend.run("delete_account", [String: String]())
     await backend.signOut()
   }

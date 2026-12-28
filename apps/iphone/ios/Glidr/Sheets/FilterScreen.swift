@@ -10,16 +10,15 @@ struct FilterScreen: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
-          VStack(alignment: .leading, spacing: 12) {
-            Heading("What kind?")
+        VStack(alignment: .leading, spacing: 32) {
+          Ask("What kind?") {
             Picks(BoardKind.allCases.map(\.rawValue), isOn: { $0 == type?.rawValue }) { type = $0 == type?.rawValue ? nil : BoardKind(rawValue: $0) }
           }
           ForEach(Measure.allCases, id: \.self) { measure in
-            Rule()
             RangeSlider(measure: measure, span: Binding(get: { sizes[measure] ?? Span() }, set: { sizes[measure] = $0 == Span() ? nil : $0 }))
           }
           Text("Sizes are the shaper's stock sizes. Boards without any listed drop out.").font(.small).foregroundStyle(Color.mid)
+          if type != nil || !sizes.isEmpty { Button("Clear it all") { type = nil; sizes = [:] }.buttonStyle(.link).padding(.top, -24).accessibilityIdentifier("filter-clear") }
         }
         .padding(20)
       }
@@ -27,13 +26,10 @@ struct FilterScreen: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         CloseButton()
-        ToolbarItem(placement: .primaryAction) {
-          if type != nil || !sizes.isEmpty { Button("Clear") { type = nil; sizes = [:] }.accessibilityIdentifier("filter-clear") }
-        }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         Footer(problem: nil) {
-          Button(label) { dismiss() }.buttonStyle(.big).disabled(found == 0).accessibilityIdentifier("filter-done")
+          Button(label) { dismiss() }.buttonStyle(.main).disabled(found == 0).accessibilityIdentifier("filter-done")
         }
       }
     }
@@ -65,18 +61,18 @@ private struct RangeSlider: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack {
-        Heading(measure.name)
+        Text(measure.name).font(.copyStrong).accessibilityAddTraits(.isHeader)
         Spacer()
         Text(measure.describe(now)).font(.copy).foregroundStyle(now == Span() ? Color.mid : .ink).accessibilityIdentifier("span-\(measure.rawValue)")
       }
       GeometryReader { lane in
-        let width = lane.size.width - 24
+        let width = lane.size.width - 28
         let x = { (point: Double) in (point - measure.bounds.lowerBound) / (measure.bounds.upperBound - measure.bounds.lowerBound) * width }
         ZStack(alignment: .leading) {
-          Color.line.frame(width: width, height: .onLine).offset(x: 12)
-          Color.ink.frame(width: x(high) - x(low), height: .onLine).offset(x: 12 + x(low))
-          thumb(.from, at: low, width: width).offset(x: x(low) - 10).zIndex(low > measure.middle ? 1 : 0)
-          thumb(.to, at: high, width: width).offset(x: x(high) - 10)
+          Capsule().fill(Color.line).frame(width: width, height: 6).offset(x: 14)
+          Color.ink.frame(width: x(high) - x(low), height: 6).offset(x: 14 + x(low))
+          thumb(.from, at: low, width: width).offset(x: x(low) - 8).zIndex(low > measure.middle ? 1 : 0)
+          thumb(.to, at: high, width: width).offset(x: x(high) - 8)
         }
       }
       .frame(height: 44)
@@ -86,7 +82,7 @@ private struct RangeSlider: View {
 
   private func thumb(_ end: End, at point: Double, width: CGFloat) -> some View {
     let isPicked = (end == .from ? now.from : now.to) != nil
-    return Circle().fill(isPicked ? Color.surfRed : .ink).frame(width: 24)
+    return Circle().fill(isPicked ? Color.ink : .paper).stroke(Color.line, lineWidth: .ruleLine).frame(width: 28).floating()
       .frame(width: 44, height: 44).contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0, coordinateSpace: .global)

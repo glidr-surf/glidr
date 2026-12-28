@@ -18,11 +18,11 @@ struct Loading<Value: Sendable, Outline: View, Content: View>: View {
       case .loading: outline
       case .failed:
         ContentUnavailableView {
-          Text("Couldn't load that.").font(.copyBold)
+          Text("Couldn't load that.").font(.copyStrong)
         } actions: {
-          Button("Try again") { state = .loading; attempt += 1 }.buttonStyle(.outline)
+          Button("Try again") { state = .loading; attempt += 1 }.buttonStyle(.small(.quiet))
         }
-      case .missing: ContentUnavailableView { Text("That one went over the falls.").font(.copyBold) }
+      case .missing: ContentUnavailableView { Text("That one went over the falls.").font(.copyStrong) }
       case .ready(let value): content(value)
       }
     }
@@ -51,11 +51,10 @@ extension Loading where Outline == AnyView {
 
 struct Opens: ButtonStyle {
   let page: Page
-  var lifts = false
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .offset(y: lifts && configuration.isPressed ? -6 : 0).animation(.snappy(duration: 0.2), value: configuration.isPressed)
+      .modifier(Pressed(isPressed: configuration.isPressed))
       .onChange(of: configuration.isPressed) { if configuration.isPressed { page.getReady() } }
   }
 }
@@ -69,7 +68,7 @@ extension Page {
         case .fin(let id): _ = try await Glidr.finPage(id)
         case .surfer(let id): _ = try await Glidr.surferPage(id)
         case .compare(let left, let right): _ = try await Glidr.comparison(left, right)
-        case .shaper, .shapers, .fins: break
+        case .shaper: break
         }
       }
     }

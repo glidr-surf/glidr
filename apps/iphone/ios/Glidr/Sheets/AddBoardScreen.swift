@@ -21,7 +21,7 @@ struct AddBoardScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        HStack(alignment: .bottom, spacing: 28) {
+        HStack(alignment: .bottom, spacing: 24) {
           VStack(spacing: 12) {
             Field("Model", text: $name, prompt: "Flat Tracker").accessibilityIdentifier("new-model")
             Field("Shaper", text: $maker, prompt: "Christenson").accessibilityIdentifier("new-shaper")
@@ -31,15 +31,14 @@ struct AddBoardScreen: View {
         if !suggestions.isEmpty { Picks(suggestions.map(\.name), isOn: { _ in false }, label: \.self) { maker = $0 } }
         if !matches.isEmpty {
           VStack(alignment: .leading, spacing: 8) {
-            Text("Is it one of these?").font(.copyBold)
+            Text("Is it one of these?").font(.copyStrong)
             ForEach(matches) { board in
-              Button { step = .rate(board) } label: { BoardRow(board: board) { Icon(.forward, size: .xs).foregroundStyle(Color.mid) } }
+              Button { step = .rate(board) } label: { BoardRow(board: board) { Icon(.forward, size: .xs).foregroundStyle(Color.faint) } }
                 .buttonStyle(.plain).accessibilityIdentifier("match-\(board.id)")
             }
           }
         }
-        Text("What kind?").font(.copyBold)
-        Picks(BoardKind.allCases.map(\.rawValue), isOn: { $0 == kind?.rawValue }) { kind = BoardKind(rawValue: $0) }
+        Ask("What kind?") { Picks(BoardKind.allCases.map(\.rawValue), isOn: { $0 == kind?.rawValue }) { kind = BoardKind(rawValue: $0) } }
       }
       .padding(20)
     }
@@ -48,7 +47,7 @@ struct AddBoardScreen: View {
     .safeAreaInset(edge: .bottom) {
       Footer(problem: hasFailed ? "That didn't go through. Have another go." : nil) {
         Button(isSaving ? "Adding" : "Add it and rate it") { if app.surfer == nil { step = .signIn } else { Task { await add() } } }
-          .buttonStyle(.big).disabled(name.isEmpty || maker.isEmpty || kind == nil || isSaving).accessibilityIdentifier("add-it")
+          .buttonStyle(.main).disabled(name.isEmpty || maker.isEmpty || kind == nil || isSaving).accessibilityIdentifier("add-it")
       }
     }
     .navigationTitle("New board").navigationBarTitleDisplayMode(.inline)

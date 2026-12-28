@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BoardsScreen: View {
   private struct Query: Equatable { var text = ""; var type: BoardKind?; var sizes: Sizes = [:]; var order = BoardOrder.talked; var changes = 0; var stock = 0 }
+  private enum Feed { case loading, failed, ready(HomePage) }
   private enum Status { case loading, failed, ready(hasMore: Bool) }
 
   @Environment(AppModel.self) private var app
@@ -14,13 +15,13 @@ struct BoardsScreen: View {
   @State private var shapers: [Shaper] = []
   @State private var pair: [Board] = []
   @State private var fins: [Fin] = []
-  @State private var home: HomePage?
+  @State private var feed = Feed.loading
   @State private var upcoming: HomePage?
 
   private var typed: String { query.text.trimmingCharacters(in: .whitespaces) }
   private var showsFeed: Bool { typed.isEmpty && query.type == nil && query.sizes.isEmpty }
   private var makers: [Shaper] {
-    guard !typed.isEmpty else { return [] }
+    guard !typed.isEmpty, versus == nil else { return [] }
     let named = shapers.filter { $0.name.localizedStandardContains(typed) }
     guard named.isEmpty, let found = boards.first, boards.allSatisfy({ $0.shaperId == found.shaperId }) else { return named }
     return shapers.filter { $0.id == found.shaperId }
@@ -33,38 +34,41 @@ struct BoardsScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         if app.member == .guest && typed.isEmpty {
-          Headline("It's the board,\nsilly.")
-          Text("What boards actually ride like, from the people riding them.").font(.copy).padding(.top, 8).padding(.bottom, 12)
+          Headline("It's the board, silly.").padding(.top, 8)
+          Text("What boards actually ride like, from the people riding them.").font(.copy).foregroundStyle(Color.mid).padding(.top, 4).padding(.bottom, 12)
         }
-        kinds
-        if showsFeed, let home { HomeFeed(home: home) { shuffle() } }
+        PickRow(options: [nil] + BoardKind.allCases, name: "type", picked: $query.type, label: \.rawValue.asSentence) { filter }.padding(.bottom, 12)
+        if showsFeed {
+          switch feed {
+          case .loading: Color.well.frame(height: 392).clipShape(.rect(cornerRadius: .posterRadius)).accessibilityLabel("Loading")
+          case .failed: EmptyView()
+          case .ready(let home): HomeFeed(home: home, shuffle: shuffle)
+          }
+        }
         if !query.sizes.isEmpty {
           HStack(spacing: 16) {
-            Text(Measure.describe(query.sizes)).font(.copyMedium)
-            Button("Any size") { query.sizes = [:] }.buttonStyle(.link).font(.small).foregroundStyle(Color.ink).accessibilityIdentifier("any-size")
+            Text(Measure.describe(query.sizes)).font(.copyStrong)
+            Button("Any size") { query.sizes = [:] }.buttonStyle(.link).foregroundStyle(Color.mid).accessibilityIdentifier("any-size")
           }
-          .padding(.top, 12)
         }
         if versus == nil { order }
         if pair.count == 2 {
           row(.compare(pair[0].id, pair[1].id)) {
             HStack(spacing: 8) { ForEach(pair) { BoardPicture($0, height: 60) } }.padding(.vertical, 12)
-            Text("Compare \(pair[0].name) and \(pair[1].name)").font(.copyBold)
-            Spacer()
+            Text("Compare \(pair[0].name) and \(pair[1].name)").font(.copyStrong).multilineTextAlignment(.leading)
           }
         }
         ForEach(makers) { maker in
           row(.shaper(maker.id)) {
-            VStack(alignment: .leading) {
-              Text(maker.name).font(.copyBold)
-              Text(["Shaper", maker.location].compactMap(\.self).joined(separator: ", ")).font(.small).foregroundStyle(Color.mid)
+            VStack(alignment: .leading, spacing: 0) {
+              Text(maker.name).font(.copyStrong)
+              Text(["Shaper", maker.location, plural(maker.stats?.boardCount ?? 0, "board")].compactMap(\.self).joined(separator: " · ")).font(.small).foregroundStyle(Color.mid)
             }
-            Spacer()
-            Text(plural(maker.stats?.boardCount ?? 0, "board")).font(.copy).foregroundStyle(Color.mid)
+            .multilineTextAlignment(.leading)
           }
         }
         if !typed.isEmpty && versus == nil { ForEach(fins) { FinLink(fin: $0) } }
-        Rack(slots: versus == nil ? boards.map { .init(board: $0) } : [], onEnd: more).padding(.top, 16)
+        Tiles(slots: versus == nil ? boards.map { Slot(board: $0) } : [], onEnd: more).padding(.vertical, 12)
         footer
       }
       .padding(.horizontal, 20)
@@ -75,16 +79,6 @@ struct BoardsScreen: View {
     .autocorrectionDisabled()
     .onChange(of: [query.text, query.type?.rawValue]) { position.scrollTo(edge: .top) }
     .onChange(of: typed.isEmpty) { if !typed.isEmpty { (query.type, query.sizes) = (nil, [:]) } }
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .principal) { Image(.logo).resizable().scaledToFit().frame(height: 26).foregroundStyle(Color.ink).accessibilityLabel("Glidr").accessibilityAddTraits(.isHeader) }
-      ToolbarItem(placement: .primaryAction) {
-        Button("Filter", image: .filter) { isFiltering = true }
-          .tint(query.sizes.isEmpty ? Color.ink : .surfRed)
-          .accessibilityValue(Measure.describe(query.sizes))
-          .accessibilityIdentifier("filter")
-      }
-    }
     .sheet(isPresented: $isFiltering) { FilterScreen(type: $query.type, sizes: $query.sizes, found: found?.count, hasMore: found?.hasMore ?? false) }
     .refreshable { shuffle(); await app.stock() }
     .task(id: Query(text: typed, type: query.type, sizes: query.sizes, order: query.order, changes: app.changes, stock: app.restocked)) {
@@ -98,15 +92,19 @@ struct BoardsScreen: View {
   }
 
   private func shuffle() {
-    if let upcoming { withAnimation { home = upcoming } }
+    if let upcoming { withAnimation { feed = .ready(upcoming) } }
     Task { await prepareHome() }
   }
 
   private func prepareHome() async {
-    if home == nil { home = try? await Reads.$now.withValue(.saved) { try await Glidr.home(seed: "") } }
-    guard let fresh = try? await Glidr.home(seed: UUID().uuidString) else { return }
-    upcoming = fresh
-    home = home.map { HomePage(highlight: $0.highlight, picks: $0.picks, latest: fresh.latest) } ?? fresh
+    if case .loading = feed, let saved = try? await Reads.$now.withValue(.saved, operation: { try await Glidr.home(seed: "") }) { feed = .ready(saved) }
+    do {
+      let fresh = try await Glidr.home(seed: UUID().uuidString)
+      upcoming = fresh
+      feed = if case .ready(let home) = feed { .ready(HomePage(highlights: home.highlights, picks: home.picks, latest: fresh.latest)) } else { .ready(fresh) }
+    } catch {
+      if !Task.isCancelled, case .loading = feed { feed = .failed }
+    }
   }
 
   private var found: (count: Int, hasMore: Bool)? {
@@ -115,46 +113,37 @@ struct BoardsScreen: View {
 
   private var order: some View {
     HStack {
-      if showsFeed { Heading("Every board") }
+      Heading(showsFeed ? "Every board" : found.map { $0.hasMore ? "\($0.count)+ boards" : plural($0.count, "board") } ?? "Boards")
       Spacer()
       Menu {
         Picker("Order", selection: $query.order) { ForEach(BoardOrder.allCases, id: \.self) { Text($0.label) } }
       } label: {
-        Text(query.order.label).underline().font(.small).foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(.rect)
+        HStack(spacing: 4) { Text(query.order.label).font(.smallStrong); Icon(.expand, size: .xs) }.foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(.rect)
       }
       .accessibilityIdentifier("order")
     }
-    .padding(.top, 12)
+    .padding(.top, showsFeed ? 24 : 0)
   }
 
-  private var kinds: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: 20) {
-        kind("All", nil)
-        ForEach(BoardKind.allCases, id: \.self) { kind($0.rawValue.asSentence, $0) }
-        Color.line.frame(width: 1, height: 24)
-        NavigationLink(value: Page.shapers) { Text("Shapers").font(.copyMedium).foregroundStyle(Color.mid).frame(minHeight: 44) }
-        NavigationLink(value: Page.fins) { Text("Fins").font(.copyMedium).foregroundStyle(Color.mid).frame(minHeight: 44) }.accessibilityIdentifier("fins")
-      }
+  private var filter: some View {
+    let isOn = !query.sizes.isEmpty
+    return Button { isFiltering = true } label: {
+      Icon(.filter, size: .s).foregroundStyle(isOn ? Color.paper : .ink)
+        .frame(width: 44, height: 36).background(isOn ? Color.ink : .well, in: .capsule)
+        .frame(height: 44).contentShape(.rect)
     }
-    .scrollIndicators(.hidden)
-    .scrollClipDisabled()
-  }
-
-  private func kind(_ label: String, _ kind: BoardKind?) -> some View {
-    let isOn = query.type == kind
-    return Button { query.type = kind } label: {
-      Text(label).font(.copyMedium).foregroundStyle(isOn ? Color.ink : .mid).frame(minHeight: 44)
-        .overlay(alignment: .bottom) { Color.ink.frame(height: 2).opacity(isOn ? 1 : 0) }
-    }
-    .accessibilityAddTraits(isOn ? .isSelected : [])
-    .accessibilityIdentifier("type-\(label)")
+    .buttonStyle(.plain)
+    .accessibilityLabel("Filter")
+    .accessibilityValue(Measure.describe(query.sizes))
+    .accessibilityIdentifier("filter")
   }
 
   private func row(_ page: Page, @ViewBuilder _ content: () -> some View) -> some View {
-    NavigationLink(value: page) { HStack(spacing: 16, content: content).frame(minHeight: 72).contentShape(.rect) }
-      .foregroundStyle(Color.ink)
-      .overlay(alignment: .top) { Rule() }
+    NavigationLink(value: page) {
+      HStack(spacing: 16) { content(); Spacer(minLength: 0); Icon(.forward, size: .xs).foregroundStyle(Color.faint) }.frame(minHeight: 72).contentShape(.rect)
+    }
+    .foregroundStyle(Color.ink)
+    .underlined()
   }
 
   @ViewBuilder private var footer: some View {
@@ -162,16 +151,20 @@ struct BoardsScreen: View {
     case .loading: if boards.isEmpty { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
     case .failed:
       VStack(alignment: .leading, spacing: 12) {
-        Text("Couldn't load the boards.").font(.copyBold)
-        Button("Try again") { Task { await search() } }.buttonStyle(.outline)
+        Heading("Couldn't load the boards.")
+        Button("Try again") { Task { await search() } }.buttonStyle(.small(.quiet))
       }
     case .ready(let hasMore):
       if versus == nil && !hasMore {
-        VStack(spacing: 12) {
-          if boards.isEmpty && fins.isEmpty { Text(!query.sizes.isEmpty ? "Nothing that size." : typed.isEmpty ? "None of those yet." : "No “\(typed)” yet.").font(.copyBold) }
-          Button("Not here? Add it") { app.sheet = .rate(nil) }.buttonStyle(.link).font(.copy)
+        if boards.isEmpty && fins.isEmpty {
+          VStack(alignment: .leading, spacing: 4) {
+            Heading(!query.sizes.isEmpty ? "Nothing that size." : typed.isEmpty ? "None of those yet." : "No “\(typed)” yet.")
+            Text("Obscure shaper? Local legend? We want it all.").font(.copy).foregroundStyle(Color.mid)
+            Button("Add it and rate it") { app.sheet = .rate(nil) }.buttonStyle(.small(.main)).padding(.top, 16)
+          }
+        } else {
+          Button("Not here? Add it") { app.sheet = .rate(nil) }.buttonStyle(.link).frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
       }
     }
   }

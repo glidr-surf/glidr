@@ -22,29 +22,45 @@ extension Double {
 }
 
 extension Font {
-  private enum Cut: String { case regular = "DMSans-Regular", medium = "DMSans-Medium", bold = "DMSans-Bold" }
+  private enum Cut: String { case regular = "DMSans-Regular", strong = "DMSans-SemiBold", bold = "DMSans-Bold" }
 
-  static func display(_ size: DisplaySize) -> Font { fitted(size.rawValue) }
   static func fitted(_ size: CGFloat) -> Font { .custom("BebasNeue-Regular", fixedSize: size) }
   private static func sans(_ cut: Cut, _ size: TextSize, _ style: TextStyle) -> Font { .custom(cut.rawValue, size: size.rawValue, relativeTo: style) }
 
   static let tiny = sans(.regular, .tiny, .caption)
-  static let tinyMedium = sans(.medium, .tiny, .caption)
+  static let tinyStrong = sans(.strong, .tiny, .caption)
   static let small = sans(.regular, .small, .footnote)
-  static let smallMedium = sans(.medium, .small, .footnote)
-  static let smallBold = sans(.bold, .small, .footnote)
+  static let smallStrong = sans(.strong, .small, .footnote)
   static let copy = sans(.regular, .body, .body)
-  static let copyMedium = sans(.medium, .body, .body)
-  static let copyBold = sans(.bold, .body, .body)
-  static let largeMedium = sans(.medium, .large, .body)
-  static let largeBold = sans(.bold, .large, .body)
+  static let copyStrong = sans(.strong, .body, .body)
   static let title = sans(.bold, .title, .title3)
+  static let page = sans(.bold, .page, .title)
+
+  @MainActor static func dressBars() {
+    UINavigationBar.appearance().titleTextAttributes = [.font: UIFont(name: Cut.bold.rawValue, size: TextSize.body.rawValue)!, .foregroundColor: UIColor(.ink)]
+  }
 }
 
 extension View {
-  @ViewBuilder func tightLines(_ size: DisplaySize) -> some View {
-    if #available(iOS 26, *) { lineHeight(.exact(points: size.rawValue)) } else { self }
+  @ViewBuilder func tightLines(_ height: CGFloat) -> some View {
+    if #available(iOS 26, *) { lineHeight(.exact(points: height)) } else { self }
   }
+
+  func displayed(_ height: CGFloat) -> some View {
+    font(.fitted(height)).tightLines((height * 0.94).rounded()).textRenderer(Unclipped(by: height * 0.2)).offset(y: -height * 0.08)
+  }
+
+  func card() -> some View {
+    padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Color.well, in: .rect(cornerRadius: .cardRadius))
+  }
+
+  func floating() -> some View {
+    shadow(color: .ink.opacity(0.06), radius: 1, y: 1).shadow(color: .ink.opacity(0.1), radius: 12, y: 8)
+  }
+
+  func solid() -> some View { buttonStyle(.borderedProminent).tint(.paper).foregroundStyle(Color.ink) }
+
+  func underlined() -> some View { overlay(alignment: .bottom) { Rule() } }
 }
 
 struct Heading: View {
@@ -52,68 +68,99 @@ struct Heading: View {
 
   init(_ text: String) { self.text = text }
 
-  var body: some View { Text(text).font(.copyBold).accessibilityAddTraits(.isHeader) }
+  var body: some View { Text(text).font(.title).tracking(-0.4).accessibilityAddTraits(.isHeader) }
 }
 
 struct Headline: View {
   let text: String
+
+  init(_ text: String) { self.text = text }
+
+  var body: some View {
+    Name(text, size: .s).accessibilityAddTraits(.isHeader)
+  }
+}
+
+struct Name: View {
+  let text: String
   let size: DisplaySize
 
-  init(_ text: String, size: DisplaySize = .xl) { (self.text, self.size) = (text, size) }
+  init(_ text: String, size: DisplaySize) { (self.text, self.size) = (text, size) }
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
       ForEach(Array(stride(from: 1, through: 0.35, by: -0.05)), id: \.self) { lines(size.rawValue * $0) }
     }
+    .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(text.replacing("\n", with: " "))
-    .accessibilityAddTraits(.isHeader)
+    .accessibilityLabel(text)
   }
 
-  private func lines(_ size: CGFloat) -> some View {
-    VStack(alignment: .leading, spacing: -size * 0.24) {
-      ForEach(Array(text.uppercased().split(separator: "\n").enumerated()), id: \.offset) { Text($1).font(.fitted(size)).lineLimit(1).fixedSize() }
+  private func lines(_ height: CGFloat) -> some View {
+    ZStack(alignment: .topLeading) {
+      ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { Text($1).font(.fitted(height)).fixedSize().hidden() }
+      Text(text).displayed(height).fixedSize(horizontal: false, vertical: true).frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
+    .textCase(.uppercase)
   }
 }
 
-struct BigButton: ButtonStyle {
+private struct Unclipped: TextRenderer {
+  let displayPadding: EdgeInsets
+
+  init(by room: CGFloat) { displayPadding = EdgeInsets(top: room, leading: 0, bottom: room, trailing: 0) }
+
+  func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+    for line in layout { context.draw(line) }
+  }
+}
+
+struct FilledButton: ButtonStyle {
+  enum Look { case main, quiet }
+
   @Environment(\.isEnabled) private var isEnabled
+  let look: Look
+  var isSmall = false
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.largeBold)
-      .foregroundStyle(isEnabled ? .white : .mid)
-      .frame(maxWidth: .infinity, minHeight: 52)
-      .background(isEnabled ? Color.surfRed : .line, in: .capsule)
-      .opacity(configuration.isPressed ? 0.75 : 1)
+      .font(isSmall ? .smallStrong : .copyStrong)
+      .foregroundStyle(!isEnabled ? Color.faint : look == .main ? .white : .ink)
+      .lineLimit(1)
+      .padding(.horizontal, 20)
+      .frame(maxWidth: isSmall ? nil : .infinity, minHeight: isSmall ? 44 : 52)
+      .background(isEnabled && look == .main ? Color.ink : .well, in: .capsule)
+      .contentShape(.capsule)
+      .modifier(Pressed(isPressed: configuration.isPressed))
   }
 }
 
-struct OutlineButton: ButtonStyle {
-  var color = Color.ink
+struct Pressed: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  let isPressed: Bool
 
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .font(.copyBold)
-      .foregroundStyle(color)
-      .padding(.horizontal, 20)
-      .frame(minHeight: 44)
-      .overlay { Capsule().stroke(color, lineWidth: .inkLine) }
-      .contentShape(.capsule)
-      .opacity(configuration.isPressed ? 0.6 : 1)
+  func body(content: Content) -> some View {
+    content
+      .scaleEffect(isPressed && !isStill ? 0.97 : 1)
+      .opacity(isPressed && isStill ? 0.7 : 1)
+      .animation(.snappy(duration: 0.16), value: isPressed)
   }
 }
 
 struct LinkButton: ButtonStyle {
+  var font = Font.smallStrong
+
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label.underline().frame(minHeight: 44).contentShape(.rect).opacity(configuration.isPressed ? 0.6 : 1)
+    configuration.label.font(font).frame(minHeight: 44).contentShape(.rect).opacity(configuration.isPressed ? 0.5 : 1)
   }
 }
 
-extension ButtonStyle where Self == BigButton { static var big: BigButton { .init() } }
-extension ButtonStyle where Self == OutlineButton { static var outline: OutlineButton { .init() } }
+extension ButtonStyle where Self == FilledButton {
+  static var main: FilledButton { .init(look: .main) }
+  static var quiet: FilledButton { .init(look: .quiet) }
+  static func small(_ look: FilledButton.Look) -> FilledButton { .init(look: look, isSmall: true) }
+}
 extension ButtonStyle where Self == LinkButton { static var link: LinkButton { .init() } }
 
 struct Rule: View {
@@ -121,26 +168,21 @@ struct Rule: View {
 }
 
 struct Section<Content: View, Accessory: View>: View {
-  let title: String?
+  let title: String
   @ViewBuilder let accessory: Accessory
   @ViewBuilder let content: Content
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Rule()
-      if let title {
-        HStack { Heading(title); Spacer(); accessory }
-          .padding(.top, 28).padding(.bottom, 16)
-      } else {
-        Spacer().frame(height: 28)
-      }
-      content.padding(.bottom, 28)
+      HStack(spacing: 16) { Heading(title); Spacer(minLength: 0); accessory }.frame(minHeight: 44).padding(.bottom, 8)
+      content
     }
+    .padding(.vertical, 24)
   }
 }
 
 extension Section where Accessory == EmptyView {
-  init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
+  init(_ title: String, @ViewBuilder content: () -> Content) {
     self.init(title: title, accessory: { EmptyView() }, content: content)
   }
 }
@@ -149,14 +191,23 @@ struct Toast: View {
   let message: String?
 
   var body: some View {
-    if let message {
-      Text(message)
-        .font(.copy).foregroundStyle(Color.paper)
-        .padding(.vertical, 12).padding(.horizontal, 20)
-        .background(Color.ink, in: .capsule)
-        .padding(.bottom, 80)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-        .accessibilityAddTraits(.isStaticText)
+    ZStack {
+      if let message {
+        Text(message)
+          .font(.smallStrong).foregroundStyle(Color.paper)
+          .padding(.vertical, 12).padding(.horizontal, 20)
+          .background(Color.ink, in: .capsule)
+          .padding(.bottom, 80)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+          .accessibilityAddTraits(.isStaticText)
+      }
     }
+    .animation(.snappy, value: message)
+  }
+}
+
+extension ToolbarContent {
+  @ToolbarContentBuilder func bare() -> some ToolbarContent {
+    if #available(iOS 26, *) { sharedBackgroundVisibility(.hidden) } else { self }
   }
 }
