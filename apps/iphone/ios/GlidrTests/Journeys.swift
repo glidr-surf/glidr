@@ -373,7 +373,8 @@ private extension XCUIElement {
   @MainActor
   private func isClear(in app: XCUIApplication) -> Bool {
     guard exists, isHittable else { return false }
-    let bar = app.tabBars.firstMatch
-    return !(bar.exists && bar.isHittable) || frame.maxY < bar.frame.minY || bar.frame.contains(frame)
+    return [app.tabBars.firstMatch, app.buttons["post"]].allSatisfy { bar in
+      !(bar.exists && bar.isHittable) || frame.maxY < bar.frame.minY || bar.frame.contains(frame)
+    }
   }
 }
