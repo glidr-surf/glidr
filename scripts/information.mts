@@ -7,47 +7,41 @@ const contact = '<a href="mailto:contact@glidr.surf">contact@glidr.surf</a>';
 const cc0 = '<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>';
 const pages = {
   privacy: ['Privacy', `
-    <p>I’m Dominik Harz, the UK-based operator and data controller for Glidr’s website and iPhone app. Reach me at ${contact}.</p>
-    <h2>What other surfers see</h2>
-    <p>Anyone can read your display name, opinions, scores and published board photos, even without an account. A nickname is fine. Don’t include contact details or anything you want to keep private.</p>
-    <p>Height and weight are optional and private by default. Glidr uses them to put opinions from similar-sized surfers first. If you choose to share, your exact measurements are public alongside your opinions and on your profile. Switch sharing off in Settings at any time. This stops future display but can’t recall copies others have made.</p>
-    <h2>What stays private</h2>
-    <p>Browse without signing in. To post or save things, you need an email for sign-in codes. Your email, follows, blocks, individual votes, wishlist and which boards you own aren’t public. Glidr shows vote totals and puts surfers you follow higher up. New board and fin suggestions stay between you and Glidr until reviewed.</p>
-    <h2>Why and where</h2>
-    <p>I use account details and contributions to provide the service you request under the <a href="/terms">terms</a>. Public sharing of measurements relies on your consent. My legitimate interests are keeping Glidr working, answering requests and preventing abuse. I also keep or disclose information when legally required.</p>
-    <p><strong>Your right to object.</strong> You can object to uses based on legitimate interests at any time. Email ${contact} and explain your situation.</p>
-    <p>Supabase hosts accounts, photos and opinions in Ireland. GitHub Pages serves the site. Cloudflare routes support mail and may use AI to sort subject lines. Mail providers handle delivery. Hosts and security providers process IP addresses and request times. For overseas transfers that need safeguards, I rely on UK adequacy regulations or approved contract terms. Ask me for a copy.</p>
-    <p>Glidr uses device storage for sign-in and caching, not advertising. Playing a video connects you to <a href="https://policies.google.com/privacy">YouTube</a>.</p>
-    <h2>Leaving and getting a copy</h2>
-    <p>In Settings you can change your details, download your data and photos, or delete your account. You can also delete individual opinions. I keep account data while you have an account. Deletion removes your profile, opinions and uploads from the live service. Approved catalogue facts stay without your name. Anonymous statistics and copies saved by others may remain.</p>
-    <p>Reports are cleared when resolved. I keep correspondence only as long as needed to handle the issue or a legal claim. Technical logs and any backup copies expire on providers’ retention schedules.</p>
-    <p>To see, correct, delete, transfer or restrict the use of your data, or to complain, email ${contact}. I’ll acknowledge privacy complaints within 30 days, keep you informed and respond without undue delay. You can also <a href="https://ico.org.uk/make-a-complaint/">complain to the ICO</a>.</p>`],
+    <p>Dominik Harz (UK) runs Glidr and is the data controller for the website and app. Contact: ${contact}.</p>
+    <h2>Public or private?</h2>
+    <p>Anyone can see your display name, published opinions, scores and photos. You can use a nickname. Your email, follows, blocks, votes, wishlist and ownership history are private. We show vote totals.</p>
+    <p>Height and weight are optional and private by default. If you consent to sharing, your exact measurements are public. Switch sharing off in Settings to withdraw consent. This can’t recall copies others have saved.</p>
+    <h2>What we use</h2>
+    <p>To provide Glidr under our <a href="/terms">terms</a>, we use your account details and contributions. You can browse without an account. Signing in requires an email for codes. We use follows and measurements to put relevant opinions first.</p>
+    <p>We process reports, messages and technical data such as IP addresses for our legitimate interests in running Glidr, providing support and preventing abuse. We also process data where required by law.</p>
+    <p><strong>Right to object:</strong> you can object to uses based on legitimate interests at any time by emailing us.</p>
+    <h2>Where it goes</h2>
+    <p>Supabase hosts Glidr data in Ireland. GitHub Pages serves the website. Email providers deliver messages. Cloudflare routes support mail and may sort subject lines with AI. For overseas transfers we rely on UK adequacy regulations or approved contractual safeguards where required. Contact us for a copy.</p>
+    <p>We use device storage for sign-in and caching. Playing a video connects you to <a href="https://policies.google.com/privacy">YouTube</a>.</p>
+    <h2>Retention and your rights</h2>
+    <p>We keep account data until you delete it, reports until resolved and correspondence as needed for support or legal claims. Logs and backups expire on provider schedules. Approved catalogue facts stay without attribution.</p>
+    <p>Use Settings to edit, download or delete your account data. You can delete opinions individually. Email us for access, correction, erasure, restriction, portability or complaints. You can also <a href="https://ico.org.uk/make-a-complaint/">complain to the ICO</a>.</p>`],
   terms: ['Terms', `
-    <p>I’m Dominik Harz. I run Glidr, a free surfboard and fin catalogue, from the UK. You must be at least 13 to have an account. By signing in you agree to these terms and the <a href="/community">community rules</a>.</p>
+    <p>Glidr is a free surfboard and fin catalogue run by Dominik Harz (UK). By signing in, you confirm you’re at least 13 and agree to these terms and our <a href="/community">community rules</a>.</p>
     <h2>Your opinions are yours</h2>
-    <p>Only post what you have the right to share. You keep your rights. You let me and my hosting providers store, resize, cut out and display your contributions worldwide, free of charge, to run Glidr. This ends when you delete them, apart from copies temporarily held in backups or required by law.</p>
-    <p>Your name, opinions and photos are public when published. Glidr checks proposed catalogue entries before publication. Approved board and fin facts stay in the catalogue even if you leave. Glidr releases its rights in the <a href="/data">open dataset</a> under ${cc0}. That doesn’t include your writing or photos.</p>
+    <p>Only share content you have the right to post. You keep your rights and let us and our hosting providers store, adapt for display and publish it worldwide, free of charge, to run Glidr. Permission ends on deletion, except for temporary backups and copies required by law.</p>
+    <p>Catalogue suggestions are private until approved. Approved facts stay if you leave. We release our rights in the <a href="/data">open dataset</a> under ${cc0}, not your writing or photos.</p>
     <h2>Using Glidr</h2>
-    <p>Keep sign-in codes to yourself. Don’t impersonate anyone, rig votes or interfere with the service. I can hide content or suspend accounts to enforce the rules or comply with the law. You can <a href="/community">report a problem or appeal</a> without signing in.</p>
-    <p>Opinions are personal, not safety advice. Check dimensions with the shaper before buying. Nothing here limits your statutory rights or excludes liability that can’t legally be excluded.</p>
-    <p>See <a href="/privacy">privacy</a> for how your information is used. Questions? ${contact}.</p>`],
+    <p>Opinions aren’t safety advice. Check specifications with the maker. Don’t misuse the service or impersonate others. We may remove content or suspend accounts for breaches or legal reasons. Your statutory rights are unaffected.</p>
+    <p><a href="/privacy">Privacy</a> · <a href="/community">Reports and appeals</a> · ${contact}</p>`],
   community: ['Community rules', `
-    <p>Review the board, not the person who shaped it.</p>
-    <h2>Ridden it?</h2>
-    <p>Share first-hand experience. Say if you got a freebie, a discount, sponsorship or have a connection to the maker. No made-up opinions, hidden incentives, vote rings or adverts. Good and bad opinions get the same checks.</p>
-    <h2>Keep it safe</h2>
-    <p>No harassment, threats, hate, sexual or exploitative material, encouragement of self-harm, illegal content or private details. Only upload board photos you have permission to share. Leave people, number plates and addresses out of the shot.</p>
-    <h2>Report something</h2>
-    <p>Use Report on an opinion or profile. Block a surfer to hide their opinions from your signed-in view. Anyone can email ${contact}, including without an account. For immediate danger contact local emergency services.</p>
-    <p>Send the page link, what’s wrong and how to reach you. For copyright or a photo takedown, identify your work and your authority to act. Don’t send illegal images or videos.</p>
-    <h2>What happens next</h2>
-    <p>Automatic checks catch some links, email addresses and abusive language. I review reports, prioritise immediate risks, remove illegal material promptly and notify the authorities where required. I can hide opinions or suspend accounts. To challenge a decision or a missed report, email me the details. I’ll review it and explain the outcome.</p>`],
+    <h2>Review the gear, not the person</h2>
+    <p>Only rate what you’ve ridden. No fake or misleading opinions, adverts or manipulated scores. Disclose freebies, payment, discounts, sponsorship and connections to the maker. Don’t accept rewards for a particular score.</p>
+    <p>The same rules apply to positive and negative opinions. We average the ratings visible to you. We review reports and may remove content or suspend accounts.</p>
+    <p>No harassment, threats, hate, exploitation, sexual or illegal content, encouragement of self-harm or sharing someone else’s private details.</p>
+    <h2>Reports and appeals</h2>
+    <p>Use Report on an opinion or profile. Block hides that surfer’s opinions while you’re signed in. To report a problem, request removal or appeal a decision without signing in, email ${contact} with the link and reason.</p>`],
   data: ['Open data', `
     <p>Take the catalogue with you. Build a different app, compare shapes or settle an argument about volume.</p>
     <p><a class="download" href="/catalogue.json" download>Download the catalogue · JSON</a></p>
     <h2>What’s inside</h2>
     <p>Published board and fin facts and sources, updated when the site ships. Stock sizes are length, width and thickness in inches, then volume in litres. Unknown values are left out or shown as null. Average scores out of five are included only after at least ten opinions, rounded to the nearest half star.</p>
-    <p>Glidr dedicates its rights in this download to the public under ${cc0}. No photos, written opinions, individual scores or personal profiles. Third-party rights, including trade marks, stay with their owners.</p>
+    <p>We dedicate our rights in this download to the public under ${cc0}. No photos, written opinions, individual scores or personal profiles. Third-party rights, including trade marks, stay with their owners.</p>
     <h2>Make your own Glidr</h2>
     <p>The <a href="https://github.com/glidr-surf/glidr">source code</a> is MIT licensed. To download your own opinions and photos, sign in and open Settings.</p>`],
 } as const;
