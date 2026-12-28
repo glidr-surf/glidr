@@ -7,7 +7,7 @@ import { supabase } from './supabase';
 export type Home = { status: 'loading' | 'failed' } | { status: 'ready'; data: HomePage };
 
 let seed = (globalThis as { glidrSeed?: string }).glidrSeed ?? String(Math.random());
-const next = (): Source<HomePage> => ({ key: 'home', load: () => { const now = seed; seed = String(Math.random()); return getHomePage(supabase, now); }, keeps: true });
+const next = (): Source<HomePage> => ({ key: 'lineup', load: () => { const now = seed; seed = String(Math.random()); return getHomePage(supabase, now); }, keeps: true });
 
 export function useHome(): Home & { shuffle: () => void } {
   const [home, setHome] = useState<Home>(() => { const data = lastKnown(next()) ?? publishedHome; return data ? { status: 'ready', data } : { status: 'loading' }; });

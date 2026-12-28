@@ -11,7 +11,7 @@ import { Bar } from '../src/ui/Bar';
 const FONTS = {
   BebasNeue_400Regular: require('../assets/fonts/BebasNeue_400Regular.ttf'),
   DMSans_400Regular: require('../assets/fonts/DMSans_400Regular.ttf'),
-  DMSans_500Medium: require('../assets/fonts/DMSans_500Medium.ttf'),
+  DMSans_600SemiBold: require('../assets/fonts/DMSans_600SemiBold.ttf'),
   DMSans_700Bold: require('../assets/fonts/DMSans_700Bold.ttf'),
 };
 

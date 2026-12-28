@@ -10,9 +10,10 @@ import { supabase } from '../../src/lib/supabase';
 import { useTitle } from '../../src/lib/useTitle';
 import { plural } from '../../src/lib/words';
 import { useSheet } from '../../src/sheet/SheetContext';
+import { colors } from '../../src/theme';
 import { IconButton } from '../../src/ui/Button';
 import { Foot, Top, Trouble } from '../../src/ui/Page';
-import { Rack } from '../../src/ui/Rack';
+import { Tiles } from '../../src/ui/Tiles';
 import { Headline, Small, T } from '../../src/ui/T';
 import { useLayout } from '../../src/ui/useLayout';
 
@@ -40,16 +41,15 @@ export default function ShaperPage() {
   const tell = async () => { if ((await share(`/shaper/${id}`, shaper.name)) === 'copied') say('Link copied'); };
 
   return (
-    <Rack
+    <Tiles
       boards={boards}
       foot={<Foot />}
       head={(
-        <View style={{ paddingBottom: 40 }}>
-          <Top end={<IconButton name="share" label="Share this shaper" onPress={tell} />} />
-          <Headline style={{ marginTop: 16 }}>{shaper.name}</Headline>
-          {shaper.location && <T style={{ marginTop: 12 }}>{shaper.location}</T>}
+        <View style={{ paddingBottom: 24 }}>
+          <Top end={<IconButton name="share" label="Share this shaper" fill={colors.well} onPress={tell} />} />
+          <Headline style={{ marginTop: wide ? 32 : 8 }}>{shaper.name}</Headline>
+          <Small style={{ marginTop: 4 }}>{[shaper.location, numbers].filter(Boolean).join(' · ')}</Small>
           {shaper.bio && <T style={{ marginTop: 12, maxWidth: 580 }}>{shaper.bio}</T>}
-          <Small style={{ marginTop: 12 }}>{numbers}</Small>
         </View>
       )}
     />

@@ -122,7 +122,7 @@ describe('a member', () => {
     expect(screen.getByText('Drive for days.')).toBeTruthy();
     await user.press(screen.getByTestId('delete-fin-opinion'));
     await user.press(screen.getByTestId('confirm-delete-fin-opinion'));
-    expect(await screen.findByText("Nobody's rated these yet.")).toBeTruthy();
+    expect(await screen.findByText("No ratings yet")).toBeTruthy();
     await admin.delete('fins', { name: `eq.${name}` });
   });
 
@@ -145,7 +145,22 @@ describe('a member', () => {
     await waitFor(async () => expect(await savedVote(HYPTO_OPINION, member.userId)).toBe(1));
   });
 
-  it('deletes an opinion from their rack', async () => {
+  it('rates a board they sold, and buys it back', async () => {
+    const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    await user.press(await screen.findByTestId('star-4'));
+    await user.press(await screen.findByTestId('owned-before'));
+    await user.press(screen.getByTestId('post'));
+    expect(await screen.findByText('Noted.')).toBeTruthy();
+    await user.press(screen.getByTestId('done'));
+    await user.press(screen.getByTestId('bar-you'));
+    expect(await screen.findByText('Quiver 0')).toBeTruthy();
+    await user.press(screen.getByTestId('quiver-past'));
+    await user.press(await screen.findByTestId(/^owned-.*-now$/));
+    expect(await screen.findByText('Quiver 1')).toBeTruthy();
+    expect(screen.getByText('Past 0')).toBeTruthy();
+  });
+
+  it('deletes an opinion from their quiver', async () => {
     await post();
     const { user } = renderApp('/');
     await user.press(await screen.findByTestId('bar-you'));
@@ -161,7 +176,8 @@ describe('a member', () => {
     await user.press(await screen.findByTestId('settings'));
     await user.press(await screen.findByTestId('delete-account'));
     await user.press(screen.getByTestId('confirm-delete'));
-    expect(await screen.findByText('Your rack\nis empty')).toBeTruthy();
+    expect(await screen.findByTestId('sign-in')).toBeTruthy();
+    expect(screen.getByText('Your quiver is empty')).toBeTruthy();
     expect(await supabase.session()).toBeNull();
     expect(await userExists(member.userId)).toBe(false);
   });

@@ -71,6 +71,20 @@ describe('a guest', () => {
     await cleanupUser(member);
   });
 
+  it('puts a board on their wishlist after signing in, and takes it off again', async () => {
+    const member = await createTestUser();
+    const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    await user.press(await screen.findByTestId('bookmark'));
+    await signInOnScreen(user, member.email);
+    expect(await screen.findByLabelText('Take off your wishlist')).toBeTruthy();
+    await user.press(screen.getByTestId('bar-you'));
+    await user.press(await screen.findByTestId('quiver-wishlist'));
+    await user.press(await screen.findByTestId(`board-${FLAT_TRACKER}`));
+    await user.press((await screen.findAllByTestId('bookmark')).at(-1)!);
+    await waitFor(async () => expect(await admin.select('wishes', { select: 'board_id', user_id: `eq.${member.userId}` })).toEqual([]));
+    await cleanupUser(member);
+  });
+
   it('follows the surfer they tapped after signing in', async () => {
     const member = await createTestUser();
     const { user } = renderApp(`/surfer/${SALTY_DAWG}`);

@@ -1,30 +1,43 @@
 import type { ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Link, usePathname, type Href } from 'expo-router';
+import { Link, usePathname, useRouter, type Href } from 'expo-router';
 import { useSheet } from '../sheet/SheetContext';
 import type { Loaded } from '../lib/load';
-import { colors, PAD, PAGE, TOUCH, radius, stroke } from '../theme';
-import { Button, TextButton } from './Button';
+import { colors, moves, PAD, PAGE, radius, stroke, TOUCH } from '../theme';
+import { Button, IconButton, TextButton } from './Button';
+import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { Heading, Small, T } from './T';
 import { useLayout } from './useLayout';
 
 const TESTFLIGHT = 'https://testflight.apple.com/join/BdtHX6rm';
+const SOURCE = 'https://github.com/glidr-surf/glidr';
+const PLACES = [{ href: '/', label: 'Boards' }, { href: '/fins', label: 'Fins' }, { href: '/shapers', label: 'Shapers' }] as const;
 
 export function Top({ end }: { end?: ReactNode }) {
   const { wide, top } = useLayout();
   const { open } = useSheet();
+  const router = useRouter();
   const path = usePathname();
+  const isPlace = PLACES.some(({ href }) => href === path);
   const link = (href: Href, label: string, on: boolean) => (
-    <Link href={href} style={[styles.link, on && styles.on]}><T weight="medium">{label}</T></Link>
+    <Link key={label} href={href} asChild>
+      <Pressable testID={`go-${label}`} aria-current={on ? 'page' : undefined} style={{ ...styles.link, ...(on && styles.on) }}>
+        <T size="small" weight="strong" color={on ? colors.ink : colors.mid}>{label}</T>
+      </Pressable>
+    </Link>
   );
 
   return (
-    <View style={[styles.top, { paddingTop: top, minHeight: (wide ? 72 : 60) + top }]}>
-      <Link href="/" aria-label="Glidr home"><Logo /></Link>
-      {wide && link('/', 'Boards', path !== '/you')}
-      {wide && link('/you', 'Your rack', path === '/you')}
-      <View style={{ flex: 1 }} />
+    <View style={[styles.top, { paddingTop: top, minHeight: (wide ? 80 : 64) + top }]}>
+      {!wide && !isPlace && path !== '/you'
+        ? <IconButton name="back" label="Back" fill={colors.well} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        : <Link href="/" aria-label="Glidr home"><Logo /></Link>}
+      {(wide || isPlace) && <View style={[styles.places, !wide && { marginLeft: 'auto' }]}>
+        {PLACES.map(({ href, label }) => link(href, label, href === path))}
+        {wide && link('/you', 'Your quiver', path === '/you')}
+      </View>}
+      {(wide || !isPlace) && <View style={{ flex: 1 }} />}
       {end}
       {wide && <Button small label="Rate a board" onPress={() => open({ step: 'find' })} />}
     </View>
@@ -39,8 +52,10 @@ export function UnderClock() {
 export function Foot() {
   return (
     <View style={styles.foot}>
-      <Small style={{ flexGrow: 1 }}>Community-owned. Open source. Nobody pays to be on here.</Small>
-      <TextButton size="small" color={colors.mid} onPress={() => void Linking.openURL(TESTFLIGHT)}>Get the iPhone app</TextButton>
+      <Small style={{ flexGrow: 1 }}>
+        Community-owned. <Small testID="source" role="link" weight="strong" color={colors.ink} onPress={() => void Linking.openURL(SOURCE)}>Open source</Small>. Nobody pays to be on here.
+      </Small>
+      <TextButton onPress={() => void Linking.openURL(TESTFLIGHT)}>Get the iPhone app</TextButton>
     </View>
   );
 }
@@ -64,10 +79,10 @@ export function Trouble({ state, missing }: { state: Exclude<Loaded<unknown>, { 
   return (
     <Page>
       <View style={styles.trouble}>
-        <Heading size="title">{missing ? 'That one went over the falls.' : "Couldn't load that."}</Heading>
+        <Heading>{missing ? 'That one went over the falls.' : "Couldn't load that."}</Heading>
         {state?.status === 'failed'
-          ? <TextButton onPress={state.retry}>Try again</TextButton>
-          : <Link href="/" style={{ paddingVertical: 12 }}><T underline>Back to the boards</T></Link>}
+          ? <TextButton size="body" onPress={state.retry}>Try again</TextButton>
+          : <Link href="/" style={{ paddingVertical: 12 }}><T weight="strong">Back to the boards</T></Link>}
       </View>
     </Page>
   );
@@ -77,7 +92,7 @@ export function Rest({ state }: { state: Exclude<Loaded<unknown>, { status: 'rea
   if (state.status === 'loading') return <View style={{ height: 280 }} aria-busy aria-label="Loading" />;
   return (
     <View style={styles.trouble}>
-      <Heading>Couldn't load the rest.</Heading>
+      <T weight="strong">Couldn't load the rest.</T>
       <TextButton onPress={state.retry}>Try again</TextButton>
     </View>
   );
@@ -92,21 +107,34 @@ export function Section({ title, end, children }: { title?: string; end?: ReactN
   );
 }
 
-export function Row({ href, children }: { href: Href; children: ReactNode }) {
-  return <Link href={href} asChild><Pressable style={styles.row}>{children}</Pressable></Link>;
+export function Card({ children }: { children: ReactNode }) {
+  return <View style={styles.card}>{children}</View>;
+}
+
+export function Row({ href, onPress, testID, children, end }: { href?: Href; onPress?: () => void; testID?: string; children: ReactNode; end?: ReactNode }) {
+  const row = (
+    <Pressable testID={testID} role={onPress ? 'button' : undefined} onPress={onPress} style={styles.row}>
+      {children}
+      {end}
+      {(href || onPress) && !end && <Icon name="forward" size="xs" color={colors.faint} />}
+    </Pressable>
+  );
+  return href ? <Link href={href} asChild>{row}</Link> : row;
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 28 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  places: { flexDirection: 'row' },
   underClock: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.paper },
-  link: { minHeight: TOUCH, paddingTop: 12, borderBottomWidth: stroke.on, borderBottomColor: 'transparent' },
-  on: { borderBottomColor: colors.ink },
+  link: { minHeight: TOUCH, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.round, ...moves, transitionProperty: 'background-color' } as object,
+  on: { backgroundColor: colors.well },
   page: { flex: 1, backgroundColor: colors.paper },
   wrap: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: PAD, flexGrow: 1 },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 28, paddingVertical: 28, marginTop: 'auto' },
-  loading: { height: 280, marginTop: 28, borderRadius: radius.well, backgroundColor: colors.well, opacity: 0.6 },
-  trouble: { paddingVertical: 28, gap: 8 },
-  section: { paddingVertical: 28, borderTopWidth: stroke.rule, borderTopColor: colors.line },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, borderTopWidth: stroke.rule, borderTopColor: colors.line },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 24, paddingVertical: 32, marginTop: 'auto' },
+  loading: { height: 280, marginTop: 24, borderRadius: radius.card, backgroundColor: colors.well },
+  trouble: { paddingVertical: 32, gap: 4 },
+  section: { paddingTop: 24, paddingBottom: 24 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: TOUCH, marginBottom: 8 },
+  card: { borderRadius: radius.card, backgroundColor: colors.well, padding: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, paddingVertical: 12, borderBottomWidth: stroke.rule, borderBottomColor: colors.line },
 });

@@ -1,25 +1,29 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import { deleteOpinion, voteOnOpinion, type Board, type Opinion } from '@glidr/data';
+import { deleteOpinion, setOwned, voteOnOpinion, type Board, type Opinion, type Owned } from '@glidr/data';
 import { refreshEverything } from '../lib/catalogue';
 import { supabase } from '../lib/supabase';
+import { refreshScreens } from '../lib/load';
 import { describeSize } from '../lib/surfer';
-import { sentence } from '../lib/words';
+import { OWNED, sentence } from '../lib/words';
 import { useSheet } from '../sheet/SheetContext';
-import { colors, radius, stroke } from '../theme';
+import { colors, radius } from '../theme';
 import { IconButton, TextButton } from './Button';
+import { Switch } from './Picks';
 import { Pic } from './Pic';
 import { Stars } from './Stars';
-import { Display, Small, T } from './T';
+import { Small, T } from './T';
 
 export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; board: Board; showBoard?: boolean }) {
   const { open, say } = useSheet();
   const [deleting, setDeleting] = useState<'no' | 'asked' | 'going'>('no');
   const { tags, scores, isMine } = opinion;
+  const [owned, setOwnedHere] = useState(opinion.owned);
   const size = describeSize(opinion);
   const details = [
     [tags.board_length?.[0], tags.board_volume?.[0]].filter(Boolean).join(', '),
+    !(isMine && showBoard) && owned !== 'now' && OWNED.find(({ value }) => value === owned)?.label,
     ...[tags.wave_size, tags.fin_setup, tags.quiver_role].flatMap((tag) => tag ?? []).map(sentence),
   ].filter(Boolean).join(' · ');
 
@@ -35,23 +39,34 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
     }
   };
 
+  const move = async (next: Owned) => {
+    setOwnedHere(next);
+    try {
+      await setOwned(supabase, opinion.id, next);
+      refreshScreens();
+    } catch {
+      setOwnedHere(owned);
+      say("That didn't go through. Try again in a sec.");
+    }
+  };
+
   return (
     <View style={styles.card} testID={`opinion-${opinion.id}`}>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           {showBoard ? (
-            <Link href={{ pathname: '/board/[id]', params: { id: board.id } }}><Display size="m">{board.name}</Display></Link>
+            <Link href={{ pathname: '/board/[id]', params: { id: board.id } }}><T weight="strong">{board.name}</T></Link>
           ) : (
             <>
               <View style={styles.name}>
-                <Link href={isMine ? '/you' : { pathname: '/surfer/[id]', params: { id: opinion.userId } }}><T weight="bold">{opinion.username}</T></Link>
-                {opinion.isMySize && <Small weight="bold" color={colors.ink} style={styles.tag}>Your size</Small>}
+                <Link href={isMine ? '/you' : { pathname: '/surfer/[id]', params: { id: opinion.userId } }}><T weight="strong">{opinion.username}</T></Link>
+                {opinion.isMySize && <T size="tiny" weight="strong" style={styles.tag}>Your size</T>}
               </View>
               {size !== '' && <Small>{size}</Small>}
             </>
           )}
         </View>
-        <Stars rating={scores.overall_rating} size="s" />
+        <Stars rating={scores.overall_rating} size="xs" />
       </View>
       {(opinion.text || opinion.photo) && (
         <View style={styles.said}>
@@ -61,8 +76,9 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
       )}
       {details !== '' && <Small>{details}</Small>}
       {opinion.fin && (
-        <Link href={{ pathname: '/fin/[id]', params: { id: opinion.fin.id } }}><Small underline>{opinion.fin.maker} {opinion.fin.name}</Small></Link>
+        <Link href={{ pathname: '/fin/[id]', params: { id: opinion.fin.id } }}><Small weight="strong">{opinion.fin.maker} {opinion.fin.name}</Small></Link>
       )}
+      {isMine && showBoard && <Switch testID={`owned-${opinion.id}`} options={OWNED} picked={owned} onPick={(next) => void move(next)} />}
       <View style={[styles.row, { minHeight: 44 }]}>
         <Small color={colors.ink} style={{ flex: 1 }}>
           {scores.buy_again === undefined ? '' : scores.buy_again ? 'Would buy it again' : "Wouldn't buy it again"}
@@ -106,16 +122,16 @@ function VoteButtons({ opinion }: { opinion: Opinion }) {
     <View style={styles.vote}>
       <IconButton testID={`up-${opinion.id}`} name={vote === 1 ? 'upFull' : 'up'} size="s" label="Helpful" color={colour(vote === 1)} onPress={() => cast(1)} />
       <T color={colors.mid}>{opinion.votes - opinion.myVote + vote}</T>
-      <IconButton testID={`down-${opinion.id}`} name={vote === -1 ? 'downFull' : 'down'} size="s" edge="Right" label="Not helpful" color={colour(vote === -1)} onPress={() => cast(-1)} />
+      <IconButton testID={`down-${opinion.id}`} name={vote === -1 ? 'downFull' : 'down'} size="s" label="Not helpful" color={colour(vote === -1)} onPress={() => cast(-1)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 28, borderTopWidth: stroke.rule, borderTopColor: colors.line },
+  card: { padding: 20, gap: 8, borderRadius: radius.card, backgroundColor: colors.well },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tag: { backgroundColor: colors.yellow, paddingHorizontal: 8, borderRadius: radius.round, overflow: 'hidden' },
-  said: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginVertical: 12 },
-  vote: { flexDirection: 'row', alignItems: 'center' },
+  tag: { backgroundColor: colors.yellow, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.round, overflow: 'hidden' },
+  said: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginVertical: 4 },
+  vote: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingRight: 4 },
 });

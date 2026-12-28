@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { SurferRack } from '../../src/ui/SurferRack';
+import { SurferQuiver } from '../../src/ui/SurferQuiver';
 
 export default function SurferPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <SurferRack surferId={id} />;
+  return <SurferQuiver surferId={id} />;
 }

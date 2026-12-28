@@ -68,7 +68,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     <SheetContext.Provider value={{ open, close, say: setToast, asMember, drafts }}>
       {children}
       {toast !== '' && (
-        <View style={styles.toast} role="status"><T color={colors.paper}>{toast}</T></View>
+        <View style={styles.toast} role="status"><T size="small" weight="strong" color={colors.paper}>{toast}</T></View>
       )}
       <Modal visible={state.visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={close}>
         <View style={[styles.veil, { paddingTop: top }, wide && styles.centred]}>
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   veil: { flex: 1, backgroundColor: colors.veil, justifyContent: 'flex-end' },
   centred: { justifyContent: 'center', alignItems: 'center' },
   sheet: { backgroundColor: colors.paper, overflow: 'hidden', flexShrink: 1 },
-  drawer: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
-  dialog: { width: 560, borderRadius: radius.sheet },
+  drawer: { borderTopLeftRadius: radius.poster, borderTopRightRadius: radius.poster },
+  dialog: { width: 520, borderRadius: radius.poster },
   toast: { position: 'absolute', bottom: 104, alignSelf: 'center', backgroundColor: colors.ink, paddingVertical: 12, paddingHorizontal: 20, borderRadius: radius.round, zIndex: 60 },
 });

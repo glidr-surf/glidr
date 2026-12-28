@@ -21,7 +21,7 @@ export type Outline = Pick<Board, 'type' | 'length' | 'width'>;
 
 export function lifted(lift: keyof typeof LIFT): ViewStyle {
   const [y, blur, opacity] = LIFT[lift];
-  return { filter: `drop-shadow(0 0 0.6px rgba(26,23,20,0.55)) drop-shadow(0 ${y}px ${blur}px rgba(26,23,20,${opacity}))` };
+  return { filter: `drop-shadow(0 0 0.6px rgba(18,17,16,0.35)) drop-shadow(0 ${y}px ${blur}px rgba(18,17,16,${opacity}))` };
 }
 
 export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; photo?: string; height: number; lift?: keyof typeof LIFT }) {
@@ -55,8 +55,8 @@ function OutlineDrawing({ centre, half, shape }: { centre: number; half: number;
 
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${2 * centre} ${LONG + 3}`}>
-      <Path d={outline} fill={colors.blank} stroke={colors.ink} strokeWidth={2.5} strokeLinejoin="round" />
-      <Path d={`M${centre} 2V${LONG - notch}`} stroke={colors.ink} strokeWidth={1.5} />
+      <Path d={outline} fill={colors.blank} stroke={colors.faint} strokeWidth={2.5} strokeLinejoin="round" />
+      <Path d={`M${centre} 2V${LONG - notch}`} stroke={colors.faint} strokeWidth={1.5} />
     </Svg>
   );
 }

@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View, type ViewProps } from 'react-native';
 import type { Span } from '@glidr/data';
 import { describeSpan, type Scale } from '../lib/sizes';
-import { colors, radius, stroke, TOUCH } from '../theme';
-import { Heading, T } from './T';
+import { colors, floating, radius, stroke, TOUCH } from '../theme';
+import { T } from './T';
 
-const THUMB = 24;
+const THUMB = 28;
 const STEPS_FOR_KEY: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
 
 export function RangeSlider({ scale, value, onChange }: { scale: Scale; value: Span; onChange: (value: Span) => void }) {
@@ -38,7 +38,7 @@ export function RangeSlider({ scale, value, onChange }: { scale: Scale; value: S
   return (
     <View>
       <View style={styles.head}>
-        <Heading style={{ flex: 1 }}>{scale.name}</Heading>
+        <T weight="strong" style={{ flex: 1 }}>{scale.name}</T>
         <T testID={`span-${scale.measure}`} color={from === undefined && to === undefined ? colors.mid : colors.ink}>{describeSpan(scale, { from, to })}</T>
       </View>
       <View style={styles.lane}>
@@ -98,7 +98,7 @@ function Thumb(props: {
       {...keys}
       style={[styles.grip, { left: x - TOUCH / 2 }]}
     >
-      <View style={[styles.thumb, { backgroundColor: isPicked ? colors.red : colors.ink }]} />
+      <View style={[styles.thumb, isPicked && styles.picked]} />
     </View>
   );
 }
@@ -107,7 +107,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center' },
   lane: { height: TOUCH, paddingHorizontal: THUMB / 2 },
   track: { flex: 1, justifyContent: 'center' },
-  line: { position: 'absolute', left: 0, right: 0, height: stroke.on },
+  line: { position: 'absolute', left: 0, right: 0, height: 6, borderRadius: radius.round },
   grip: { position: 'absolute', width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'pan-y', userSelect: 'none' } as object,
-  thumb: { width: THUMB, height: THUMB, borderRadius: radius.round },
+  thumb: { width: THUMB, height: THUMB, borderRadius: radius.round, backgroundColor: colors.paper, borderWidth: stroke.rule, borderColor: colors.line, ...floating },
+  picked: { backgroundColor: colors.ink },
 });

@@ -7,14 +7,14 @@ import { asDims, describe, feet, parseDims } from '../lib/dims';
 import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft';
 import { pickPhoto } from '../lib/pickPhoto';
 import { supabase } from '../lib/supabase';
-import { FINS, QUIPS, RIDE, ROLES, sentence, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
+import { FINS, OWNED, QUIPS, RIDE, ROLES, sentence, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
 import { colors, radius, stroke, TALL, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Pic } from '../ui/Pic';
 import { Pick, Picks } from '../ui/Picks';
 import { TapStars, type Rating } from '../ui/Stars';
-import { Display, Heading, Small, T } from '../ui/T';
+import { Small, T } from '../ui/T';
 import { Ask, Field, Frame, writing } from './Frame';
 import { PhotoStep } from './PhotoStep';
 import { PickFin } from './PickFin';
@@ -139,7 +139,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
         <>
           <Pic board={board} photo={photo ?? board.photo?.url} height={52} />
           <View style={{ flex: 1 }}>
-            <Display size="m" numberOfLines={1}>{board.name}</Display>
+            <T weight="strong" numberOfLines={1}>{board.name}</T>
             <Small>{board.shaper}</Small>
           </View>
           {!isEdit && <TextButton size="small" onPress={() => open({ step: 'find' })}>Change</TextButton>}
@@ -162,10 +162,18 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
         <T color={colors.mid} aria-live="polite">{QUIPS[draft.rating ?? 0]}</T>
       </Ask>
 
+      <Ask title="Is it yours?">
+        <View style={styles.pair}>
+          {OWNED.map(({ value, label }) => (
+            <Pick key={value} grow testID={`owned-${value}`} label={label} on={(draft.owned ?? 'now') === value} onPress={() => change({ owned: value })} />
+          ))}
+        </View>
+      </Ask>
+
       <Ask title="Would you buy it again?">
         <View style={styles.pair}>
           <Pick grow testID="buy-yes" label="Take my money" on={draft.buyAgain === true} onPress={() => change({ buyAgain: draft.buyAgain === true ? undefined : true })} />
-          <Pick grow testID="buy-no" label="Flogged it" on={draft.buyAgain === false} onPress={() => change({ buyAgain: draft.buyAgain === false ? undefined : false })} />
+          <Pick grow testID="buy-no" label="Never again" on={draft.buyAgain === false} onPress={() => change({ buyAgain: draft.buyAgain === false ? undefined : false })} />
         </View>
       </Ask>
 
@@ -190,13 +198,13 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
         ) : (
           <Pressable testID="add-photo" role="button" onPress={async () => setPicked(await pickPhoto())} style={styles.addPhoto}>
             <Icon name="camera" size="s" />
-            <T weight="medium">Add a photo</T>
+            <T size="small" weight="strong">Add a photo</T>
           </Pressable>
         )}
       </Ask>
 
       <Ask>
-        <Heading style={{ marginBottom: 12 }}>For the nerds</Heading>
+        <T weight="strong" style={{ marginBottom: 4 }}>For the nerds</T>
         {section('ride', 'How it rides', RIDE.filter(({ key }) => draft.ride[key]).map(({ key, name }) => `${name} ${draft.ride[key]}`).join(', '),
           RIDE.map(({ key, name, low, high }) => (
             <View key={key} style={{ marginTop: 12 }}>
@@ -226,7 +234,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
             <Picks options={FINS} picked={draft.fins} onPick={(fin) => change({ fins: toggle(draft.fins, fin) })} />
             <Small style={{ marginTop: 16 }}>Your favourites in it</Small>
             <View style={styles.favourite}>
-              {draft.favouriteFin && <T weight="bold" style={{ flex: 1 }}>{draft.favouriteFin.maker} {draft.favouriteFin.name}</T>}
+              {draft.favouriteFin && <T weight="strong" style={{ flex: 1 }}>{draft.favouriteFin.maker} {draft.favouriteFin.name}</T>}
               <TextButton testID="pick-favourite-fin" onPress={() => setPickingFin(true)}>{draft.favouriteFin ? 'Change' : 'Pick your fins'}</TextButton>
               {draft.favouriteFin && <TextButton testID="drop-favourite-fin" color={colors.mid} onPress={() => change({ favouriteFin: undefined })}>Remove</TextButton>}
             </View>
@@ -268,17 +276,17 @@ function OneToTen({ name, value, onPick }: { name: string; value?: number; onPic
 }
 
 const styles = StyleSheet.create({
-  pair: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  pair: { flexDirection: 'row', gap: 8, marginTop: 8 },
   favourite: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: TOUCH },
   photo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
-  addPhoto: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start', marginTop: 12, minHeight: 48, paddingHorizontal: 16, borderRadius: radius.round, borderWidth: stroke.ink, borderColor: colors.line },
-  section: { borderTopWidth: stroke.rule, borderTopColor: colors.line },
+  addPhoto: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start', marginTop: 12, minHeight: TOUCH, paddingHorizontal: 16, borderRadius: radius.round, backgroundColor: colors.well },
+  section: { borderBottomWidth: stroke.rule, borderBottomColor: colors.line },
   more: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TALL },
   summary: { flex: 1, textAlign: 'right' },
   ends: { flexDirection: 'row', justifyContent: 'space-between' },
   scale: { flexDirection: 'row', marginVertical: 4 },
-  line: { position: 'absolute', left: 0, right: 0, top: TOUCH / 2 - 1, height: stroke.ink, backgroundColor: colors.ink },
+  line: { position: 'absolute', left: 0, right: 0, top: TOUCH / 2 - 3, height: 6, borderRadius: radius.round, backgroundColor: colors.line },
   step: { flex: 1, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: radius.round, backgroundColor: colors.ink },
+  dot: { width: 6, height: 6, borderRadius: radius.round, backgroundColor: colors.faint },
   dotOn: { width: 24, height: 24, borderRadius: radius.round, backgroundColor: colors.red },
 });

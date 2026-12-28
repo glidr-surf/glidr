@@ -1,6 +1,6 @@
 const PREFIX = 'glidr/1/';
 
-try { localStorage.removeItem(`${PREFIX}catalogue`); } catch {}
+try { for (const old of ['catalogue', 'home']) localStorage.removeItem(PREFIX + old); } catch {}
 
 export function readDisk<Value>(name: string): Value | undefined {
   try {

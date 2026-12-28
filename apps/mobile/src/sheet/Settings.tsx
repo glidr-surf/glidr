@@ -43,7 +43,7 @@ function MySettings({ user, step }: { user: Surfer; step: 'settings' | 'size' })
       {step === 'size' ? <T>We'll put opinions from surfers within ten pounds of you first.</T> : nameField('Name')}
       {sizeFields}
       {step === 'settings' && (
-        <View style={{ marginTop: 28 }}>
+        <View style={{ marginTop: 20 }}>
           <Ask>
             <TextButton testID="sign-out" onPress={async () => { close(); await signOut(); }}>Sign out</TextButton>
             {leaving === 'no' ? (
@@ -51,7 +51,7 @@ function MySettings({ user, step }: { user: Surfer; step: 'settings' | 'size' })
             ) : (
               <View style={{ gap: 12, marginTop: 8 }}>
                 <T>{leaving === 'failed' ? "Couldn't delete it. Try again in a sec." : 'Your opinions, photos and votes go for good. No undo.'}</T>
-                <Button testID="confirm-delete" label={leaving === 'going' ? 'Deleting' : 'Delete it all'} disabled={leaving === 'going'} onPress={leave} />
+                <Button look="danger" testID="confirm-delete" label={leaving === 'going' ? 'Deleting' : 'Delete it all'} disabled={leaving === 'going'} onPress={leave} />
                 <Button look="quiet" label="Keep it" onPress={() => setLeaving('no')} />
               </View>
             )}

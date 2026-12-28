@@ -1,4 +1,4 @@
-import type { BoardType, FinSetup, QuiverRole, WaveQuality, WaveSize } from '@glidr/data';
+import type { BoardType, FinSetup, Owned, QuiverRole, WaveQuality, WaveSize } from '@glidr/data';
 
 export const BOARD_TYPES: BoardType[] = ['FISH', 'SHORT', 'MID', 'LOG', 'ALT', 'GUN'];
 export const QUIPS = ['Tap a star.', 'Binned it.', 'Meh.', 'Does the job.', 'Proper good. Would tell your mates.', 'The magic board.'];
@@ -16,4 +16,15 @@ export const ROLES: QuiverRole[] = ['DAILY DRIVER', 'GROVELLER', "WHEN IT'S PUMP
 
 export const sentence = (shout: string): string =>
   shout.charAt(0) + shout.slice(1).toLowerCase().replace(/\beddie\b/, 'Eddie');
+const QUOTE = 130;
+export function quoted(text: string): string {
+  const whole = text.match(new RegExp(`^.{1,${QUOTE}}[.!?](?=\\s|$)`, 's'))?.[0];
+  if (whole) return `“${whole}”`;
+  return text.length <= QUOTE ? `“${text}”` : `“${text.slice(0, QUOTE).replace(/\s+\S*$/, '')}…”`;
+}
 export const plural = (count: number, thing: string): string => `${count.toLocaleString('en-GB')} ${thing}${count === 1 ? '' : 's'}`;
+export const OWNED: { value: Owned; label: string }[] = [
+  { value: 'now', label: 'Have it' },
+  { value: 'before', label: 'Sold it' },
+  { value: 'never', label: 'Tried it' },
+];

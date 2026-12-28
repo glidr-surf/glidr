@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { Photo } from './Photo';
 import type { Angle, BoardPage } from '@glidr/data';
 import { lifted } from './Pic';
-import { Heading, Small } from './T';
+import { colors, radius } from '../theme';
+import { Section } from './Page';
+import { T } from './T';
 
 const VIEWS: { angle: Angle; name: string; ratio: number }[] = [
   { angle: 'bottom', name: 'Bottom', ratio: 4 },
@@ -14,13 +16,10 @@ export function Angles({ board, angles }: Pick<BoardPage, 'board' | 'angles'>) {
   const shown = VIEWS.flatMap(({ angle, ...view }) => (angles[angle] ? [{ ...view, url: angles[angle] }] : []));
   if (shown.length === 0) return null;
   return (
-    <View style={styles.angles}>
-      <View style={styles.head}>
-        <Heading style={{ flex: 1 }}>{shown.map(({ name }, index) => (index ? name.toLowerCase() : name)).join(' and ')}</Heading>
-        <Small>Photo: {board.shaper}</Small>
-      </View>
-      {shown.map((view) => <Lying key={view.name} {...view} />)}
-    </View>
+    <Section title={shown.map(({ name }, index) => (index ? name.toLowerCase() : name)).join(' and ')}>
+      <View style={styles.well}>{shown.map((view) => <Lying key={view.name} {...view} />)}</View>
+      <T size="tiny" color={colors.mid} style={{ marginTop: 8 }}>Photo by {board.shaper}</T>
+    </Section>
   );
 }
 
@@ -34,6 +33,5 @@ function Lying({ url, name, ratio }: { url: string; name: string; ratio: number 
 }
 
 const styles = StyleSheet.create({
-  angles: { gap: 20, paddingBottom: 28 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  well: { gap: 24, paddingHorizontal: 20, paddingVertical: 24, borderRadius: radius.card, backgroundColor: colors.well },
 });

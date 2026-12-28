@@ -74,7 +74,7 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
           textContentType="oneTimeCode"
           maxLength={CODE_LENGTH}
           autoFocus
-          style={{ height: 72, fontFamily: fonts.display, fontSize: display.l, letterSpacing: 12, textAlign: 'center' }}
+          style={{ height: 72, fontFamily: fonts.display, fontSize: display.s, letterSpacing: 12, textAlign: 'center' }}
         />
         <TextButton onPress={send}>Send it again</TextButton>
       </Frame>

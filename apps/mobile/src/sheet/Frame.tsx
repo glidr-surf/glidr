@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, PAD, radius, stroke, TALL, text } from '../theme';
+import { colors, fonts, PAD, radius, TALL, text } from '../theme';
 import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Heading, Small, T } from '../ui/T';
@@ -32,9 +32,9 @@ export function Frame({ title, head, onBack, foot, fixed, children }: {
   return (
     <>
       <View style={styles.head}>
-        {onBack && <IconButton name="back" label="Back" onPress={onBack} edge="Left" />}
+        {onBack && <IconButton name="back" size="s" label="Back" fill={colors.well} onPress={onBack} />}
         {head ?? <Heading style={styles.title}>{title}</Heading>}
-        {!onBack && <IconButton name="close" label="Close" onPress={close} testID="sheet-close" />}
+        {!onBack && <IconButton name="close" size="s" label="Close" fill={colors.well} onPress={close} testID="sheet-close" />}
       </View>
       {fixed && <View style={styles.fixed}>{fixed}</View>}
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={[styles.body, !foot && { paddingBottom: bottom + PAD }]} keyboardShouldPersistTaps="handled">
@@ -48,7 +48,7 @@ export function Frame({ title, head, onBack, foot, fixed, children }: {
 export function Ask({ title, first, children }: { title?: string; first?: boolean; children: ReactNode }) {
   return (
     <View style={[styles.ask, first && styles.first]}>
-      {title && <Heading>{title}</Heading>}
+      {title && <T weight="strong">{title}</T>}
       {children}
     </View>
   );
@@ -57,7 +57,7 @@ export function Ask({ title, first, children }: { title?: string; first?: boolea
 export function Field({ label, problem, style, ...input }: TextInputProps & { label?: string; problem?: string }) {
   return (
     <View style={{ flex: 1 }}>
-      {label && <T weight="medium" style={{ marginBottom: 8 }}>{label}</T>}
+      {label && <T size="small" weight="strong" style={{ marginBottom: 8 }}>{label}</T>}
       <TextInput
         aria-label={label}
         placeholderTextColor={colors.mid}
@@ -69,10 +69,10 @@ export function Field({ label, problem, style, ...input }: TextInputProps & { la
   );
 }
 
-export function SearchField({ value, onChangeText, testID, end, ...input }: TextInputProps & { end?: ReactNode }) {
+export function SearchField({ value, onChangeText, testID, ...input }: TextInputProps) {
   return (
     <View style={styles.search}>
-      <Icon name="search" />
+      <Icon name="search" size="s" color={colors.mid} />
       <TextInput
         testID={testID}
         value={value}
@@ -86,8 +86,7 @@ export function SearchField({ value, onChangeText, testID, end, ...input }: Text
         style={styles.searchInput}
         {...input}
       />
-      {!!value && <IconButton name="close" size="xs" label="Clear" onPress={() => onChangeText?.('')} edge={end ? undefined : 'Right'} />}
-      {end}
+      {!!value && <IconButton name="close" size="xs" color={colors.mid} label="Clear" onPress={() => onChangeText?.('')} />}
     </View>
   );
 }
@@ -98,15 +97,15 @@ export const writing = {
 } as const;
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: PAD, paddingRight: 12, minHeight: 72 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 20, paddingBottom: 12, paddingHorizontal: PAD },
   title: { flex: 1 },
-  fixed: { paddingHorizontal: PAD },
+  fixed: { paddingHorizontal: PAD, paddingBottom: 8 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   body: { paddingHorizontal: PAD, paddingTop: 4, paddingBottom: PAD },
-  foot: { paddingHorizontal: PAD, paddingTop: 12, borderTopWidth: stroke.rule, borderTopColor: colors.line },
-  ask: { paddingVertical: 20, borderTopWidth: stroke.rule, borderTopColor: colors.line },
-  first: { borderTopWidth: 0, paddingTop: 0 },
+  foot: { paddingHorizontal: PAD, paddingTop: 12 },
+  ask: { paddingVertical: 16 },
+  first: { paddingTop: 0 },
   input: { height: TALL, borderRadius: radius.well, backgroundColor: colors.well, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: text.body, color: colors.ink },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, borderBottomWidth: stroke.on, borderBottomColor: colors.ink },
-  searchInput: { flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: text.large, color: colors.ink, outlineWidth: 0 } as object,
+  search: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, height: TALL, paddingHorizontal: 16, borderRadius: radius.round, backgroundColor: colors.well },
+  searchInput: { flex: 1, minWidth: 0, height: '100%', fontFamily: fonts.regular, fontSize: text.body, color: colors.ink, outlineWidth: 0 } as object,
 });

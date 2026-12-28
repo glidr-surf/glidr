@@ -1,6 +1,6 @@
 import {
   addFin, removePhoto, savePhoto, submitOpinion,
-  type FinSetup, type Ink, type Opinion, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
+  type FinSetup, type Ink, type Opinion, type Owned, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
 } from '@glidr/data';
 import type { FinChoice } from '../sheet/PickFin';
 import type { Rating } from '../ui/Stars';
@@ -17,6 +17,7 @@ export type DraftPhoto = { kind: 'none' | 'removed' } | { kind: 'saved'; photo: 
 export interface Draft {
   rating?: Rating;
   buyAgain?: boolean;
+  owned?: Owned;
   text: string;
   photo: DraftPhoto;
   ride: Record<string, number>;
@@ -30,11 +31,12 @@ export interface Draft {
 
 export const BLANK: Draft = { text: '', photo: { kind: 'none' }, ride: {}, waveSizes: [], waveQualities: [], fins: [], roles: [], dims: '' };
 
-export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags, text, photo, fin }: Opinion): Draft {
+export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags, text, photo, fin, owned }: Opinion): Draft {
   const outline = [tags.board_length, tags.board_width, tags.board_thickness].flatMap((tag) => tag?.[0] ?? []).join(' x ');
   return {
     rating: overall_rating as Rating,
     buyAgain: buy_again === undefined ? undefined : buy_again === 1,
+    owned,
     text: text ?? '',
     photo: photo ? { kind: 'saved', photo } : { kind: 'none' },
     ride,
@@ -57,6 +59,7 @@ export async function postDraft(boardId: string, draft: Draft, { keepRest = fals
   const opinionId = await submitOpinion(supabase, {
     boardId,
     keepRest,
+    owned: draft.owned,
     text: draft.text.trim() || undefined,
     scores: {
       overall_rating: draft.rating!,

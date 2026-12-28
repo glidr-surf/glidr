@@ -6,12 +6,11 @@ import { CHRISTENSON, FLAT_TRACKER, HYPTO_KRYPTO, PERFORMER, SALTY_DAWG } from '
 beforeEach(() => supabase.signOut());
 
 describe('looking around', () => {
-  it('opens a board from the rack and shows what surfers said', async () => {
+  it('opens a board from the list and shows what surfers said', async () => {
     const { user } = renderApp('/');
     await user.press(await screen.findByTestId(`board-${FLAT_TRACKER}`));
-    expect(await screen.findByText('FLAT\nTRACKER')).toBeTruthy();
-    expect(screen.getByText('Christenson')).toBeTruthy();
     expect(await screen.findByText('WaxedPoetic')).toBeTruthy();
+    expect(screen.getAllByText('Christenson').length).toBeGreaterThan(0);
     expect(screen.getByTestId('rating')).toHaveTextContent('4.5');
   });
 
@@ -31,6 +30,19 @@ describe('looking around', () => {
     expect(await screen.findByTestId(`board-${FLAT_TRACKER}`)).toBeTruthy();
   });
 
+  it('turns the highlights round without an end, and opens the one they tap', async () => {
+    const { user } = renderApp('/');
+    const list = await screen.findByTestId('highlights');
+    const count = Number(screen.getByLabelText(/^1 of \d+$/).props.accessibilityLabel?.split(' of ')[1] ?? screen.getByLabelText(/^1 of \d+$/).props['aria-label'].split(' of ')[1]);
+    const { x: start } = list.props.contentOffset;
+    fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: start - start / count, y: 0 } } });
+    expect(await screen.findByLabelText(`${count} of ${count}`)).toBeTruthy();
+    fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 2 * start, y: 0 } } });
+    expect(await screen.findByLabelText(`1 of ${count}`)).toBeTruthy();
+    await user.press(screen.getByTestId('highlight'));
+    expect(await screen.findByTestId('compare')).toBeTruthy();
+  });
+
   it('finds boards by name', async () => {
     const { user } = renderApp('/');
     await user.type(await screen.findByTestId('search'), 'flat');
@@ -43,7 +55,7 @@ describe('looking around', () => {
   it('finds boards and their shaper despite a typo', async () => {
     const { user } = renderApp('/');
     await user.type(await screen.findByTestId('search'), 'cristensen');
-    expect(await screen.findByText('2 boards')).toBeTruthy();
+    expect(await screen.findByText(/^Shaper .*2 boards$/)).toBeTruthy();
     expect(screen.getByText('FLAT TRACKER')).toBeTruthy();
     expect(screen.queryByText('SPROUT')).toBeNull();
   });
@@ -57,6 +69,7 @@ describe('looking around', () => {
     await user.press(await screen.findByText('Show 2 boards'));
     expect(await screen.findByText('SPROUT')).toBeTruthy();
     expect(screen.queryByTestId('highlight')).toBeNull();
+    await user.press(screen.getByTestId('sort'));
     await user.press(screen.getByText('Controversial'));
     await user.press(screen.getByTestId('any-size'));
     expect(await screen.findByTestId('highlight')).toBeTruthy();
@@ -90,10 +103,12 @@ describe('looking around', () => {
     expect(screen.getByText('CHRISTENSON FISH')).toBeTruthy();
   });
 
-  it("shows a surfer's rack", async () => {
+  it("shows a surfer's quiver, but not their wishlist", async () => {
     renderApp(`/surfer/${SALTY_DAWG}`);
     expect(await screen.findByText('SaltyDawg')).toBeTruthy();
     expect(screen.getAllByText('HYPTO KRYPTO').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('quiver-past')).toBeTruthy();
+    expect(screen.queryByTestId('quiver-wishlist')).toBeNull();
   });
 
   it('goes straight to picking fins when asked for a favourite', async () => {

@@ -13,7 +13,7 @@ export function Watch({ videos }: { videos: Video[] }) {
 
   return (
     <Section title="Watch a review">
-      <Small style={{ marginTop: -12, marginBottom: 16 }} color={colors.mid}>From YouTube. Not counted in the rating.</Small>
+      <Small style={{ marginBottom: 16 }} color={colors.mid}>From YouTube. Not counted in the rating.</Small>
       <View style={{ gap: 16 }}>
         {videos.map(({ youtube, critic, about, minutes }) => playing === youtube ? (
           <View key={youtube} testID={`player-${youtube}`} style={styles.player}>
@@ -33,7 +33,7 @@ export function Watch({ videos }: { videos: Video[] }) {
               <View style={styles.play}><Icon name="playFull" size="s" color={colors.paper} /></View>
             </View>
             <View style={{ flex: 1 }}>
-              <T weight="bold">{critic}</T>
+              <T weight="strong">{critic}</T>
               <Small color={colors.mid}>{about}</Small>
               <Small color={colors.mid}>{minutes} min</Small>
             </View>

@@ -1,69 +1,73 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, icon, radius, stroke, TALL, TOUCH, type IconSize, type TextSize } from '../theme';
+import { colors, icon, moves, radius, TALL, TOUCH, type IconSize, type TextSize } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { T } from './T';
 
-const ICON_BOX = 48;
+const LOOKS = {
+  main: { fill: colors.ink, text: colors.white },
+  quiet: { fill: colors.well, text: colors.ink },
+  danger: { fill: colors.red, text: colors.white },
+} as const;
 
 interface Props {
   label: string;
   onPress: () => void;
-  look?: 'solid' | 'quiet';
-  color?: string;
+  look?: keyof typeof LOOKS;
   small?: boolean;
   disabled?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, onPress, look = 'solid', color = colors.ink, small, disabled, testID, style }: Props) {
+export function Button({ label, onPress, look = 'main', small, disabled, testID, style }: Props) {
+  const { fill, text } = LOOKS[look];
   return (
     <Pressable
       testID={testID}
       role="button"
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        small && styles.small,
-        look === 'solid' ? styles.solid : { borderWidth: stroke.ink, borderColor: color },
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-        style,
-      ]}
+      style={({ pressed }) => [styles.button, small && styles.small, { backgroundColor: disabled ? colors.well : fill }, pressed && styles.pressed, style]}
     >
-      <T weight="bold" size={small || look !== 'solid' ? 'body' : 'large'} color={disabled ? colors.mid : look === 'solid' ? colors.white : color}>{label}</T>
+      <T weight="strong" size={small ? 'small' : 'body'} color={disabled ? colors.faint : text}>{label}</T>
     </Pressable>
   );
 }
 
-export function IconButton({ name, label, onPress, color, size = 'm', edge, testID, style }: {
-  name: IconName; label: string; onPress: () => void; color?: string; size?: IconSize; edge?: 'Left' | 'Right'; testID?: string; style?: StyleProp<ViewStyle>;
+export function IconButton({ name, label, onPress, color, fill, size = 'm', testID, style, ...state }: {
+  name: IconName; label: string; onPress: () => void; color?: string; fill?: string; size?: IconSize; testID?: string; style?: StyleProp<ViewStyle>; 'aria-pressed'?: boolean;
 }) {
   return (
-    <Pressable testID={testID} role="button" aria-label={label} onPress={onPress} style={({ pressed }) => [styles.icon, edge && { [`margin${edge}`]: (icon[size] - ICON_BOX) / 2 }, pressed && styles.pressed, style]}>
+    <Pressable
+      testID={testID}
+      role="button"
+      aria-label={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.icon, fill ? { backgroundColor: fill } : { margin: (icon[size] - TOUCH) / 2 }, pressed && styles.pressed, style]}
+      {...state}
+    >
       <Icon name={name} size={size} color={color} />
     </Pressable>
   );
 }
 
-export function TextButton({ onPress, color = colors.ink, size = 'body', testID, children }: {
-  onPress: () => void; color?: string; size?: TextSize; testID?: string; children: ReactNode;
+export function TextButton({ onPress, color = colors.ink, size = 'small', leads, testID, children }: {
+  onPress: () => void; color?: string; size?: TextSize; leads?: boolean; testID?: string; children: ReactNode;
 }) {
   return (
-    <Pressable testID={testID} role="button" onPress={onPress} style={({ pressed }) => [styles.text, pressed && styles.pressed]}>
-      <T size={size} color={color} underline>{children}</T>
+    <Pressable testID={testID} role="button" onPress={onPress} style={({ pressed }) => [styles.text, pressed && styles.faded]}>
+      <T size={size} weight="strong" color={color}>{children}</T>
+      {leads && <Icon name="forward" size="xs" color={colors.faint} />}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: TALL, paddingHorizontal: 28, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: TALL, paddingHorizontal: 24, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'transform, background-color' } as object,
   small: { minHeight: TOUCH, paddingHorizontal: 20 },
-  solid: { backgroundColor: colors.red },
-  disabled: { backgroundColor: colors.line },
-  pressed: { opacity: 0.7 },
-  icon: { width: ICON_BOX, height: ICON_BOX, alignItems: 'center', justifyContent: 'center' },
-  text: { minHeight: TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
+  pressed: { transform: [{ scale: 0.97 }] },
+  faded: { opacity: 0.5 },
+  icon: { width: TOUCH, height: TOUCH, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'transform' } as object,
+  text: { flexDirection: 'row', gap: 4, minHeight: TOUCH, alignItems: 'center', alignSelf: 'flex-start' },
 });

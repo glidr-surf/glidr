@@ -9,7 +9,7 @@ const TYPING_PAUSE_MS = 120;
 
 type Fins = { status: 'loading' | 'failed'; fins: Fin[] } | { status: 'ready'; fins: Fin[]; hasMore: boolean };
 
-export function useFins({ search, setup, page = PAGE }: { search: string; setup?: FinSetup; page?: number }): Fins & { more: () => void } {
+export function useFins({ search, setup, page = PAGE }: { search: string; setup?: FinSetup; page?: number }): Fins & { isExact: boolean; more: () => void } {
   const catalogue = useCatalogue();
   const question = `${search}/${setup}`;
   const [shown, setShown] = useState({ question, count: page });
@@ -32,5 +32,5 @@ export function useFins({ search, setup, page = PAGE }: { search: string; setup?
   }, [question, count, knowsBetter]);
 
   const more = () => setShown({ question, count: count + page });
-  return knowsBetter ? { status: 'ready', fins: here.slice(0, count), hasMore: here.length > count, more } : { ...there, more };
+  return knowsBetter ? { status: 'ready', fins: here.slice(0, count), hasMore: here.length > count, isExact: true, more } : { ...there, isExact: false, more };
 }

@@ -38,7 +38,7 @@ export function TapStars({ rating = 0, size = 'l', box = 52, onRate, testID = 's
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 4 },
+  row: { flexDirection: 'row', gap: 2 },
   empty: { opacity: 0.2 },
   tap: { flexDirection: 'row' },
   star: { alignItems: 'center', justifyContent: 'center' },

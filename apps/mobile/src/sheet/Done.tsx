@@ -10,7 +10,7 @@ import { colors } from '../theme';
 import { Button } from '../ui/Button';
 import { Pic } from '../ui/Pic';
 import { Stars, TapStars } from '../ui/Stars';
-import { Display, Heading, Small, T } from '../ui/T';
+import { Display, Small, T } from '../ui/T';
 import { BoardRow } from './BoardRow';
 import { Ask, Frame } from './Frame';
 import { useSheet } from './SheetContext';
@@ -28,7 +28,7 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
     key: `done/${boardId}/${user.id}`,
     load: async () => {
       const [page, next] = await Promise.all([ask(surferPage(user.id, user.id)), getNextBoards(supabase)]);
-      return { ...page!.rack.find(({ board }) => board.id === boardId)!, count: page!.rack.length, next };
+      return { ...page!.quiver.find(({ board }) => board.id === boardId)!, count: page!.quiver.length, next };
     },
   });
 
@@ -49,9 +49,9 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
         <View style={styles.board}>
           <Pic board={loaded.data.board} photo={loaded.data.opinion.photo?.url ?? loaded.data.board.photo?.url} height={150} />
           <View style={{ flex: 1, gap: 8 }}>
-            <Display size="l">{loaded.data.board.name}</Display>
+            <Display size="s">{loaded.data.board.name}</Display>
             <Stars rating={loaded.data.opinion.scores.overall_rating} size="m" />
-            <T color={colors.mid}>{plural(loaded.data.count, 'board')} on your rack. One step closer to the magic one. Probably.</T>
+            <T color={colors.mid}>{plural(loaded.data.count, 'board')} in your quiver. One step closer to the magic one. Probably.</T>
           </View>
         </View>
       )}
@@ -64,7 +64,7 @@ function Noted({ boardId, isNew, user }: { boardId: string; isNew: boolean; user
       )}
       {loaded.status === 'ready' && loaded.data.next.length > 0 && (
         <Ask>
-          <Heading style={{ marginBottom: 8 }}>Ridden any of these?</Heading>
+          <T weight="strong" style={{ marginBottom: 8 }}>Ridden any of these?</T>
           {loaded.data.next.map((board) => (
             <BoardRow
               key={board.id}
