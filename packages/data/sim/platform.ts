@@ -106,7 +106,7 @@ export class Platform {
 
   async reset(): Promise<void> {
     this.files.clear();
-    await this.db.exec('truncate auth.users, storage.objects, public.profiles, public.shapers, public.boards, public.images cascade');
+    await this.db.exec('truncate auth.users, storage.objects, public.profiles, public.shapers, public.boards, public.images cascade; select public.build_shelf()');
   }
 
   async handle(request: Request): Promise<Response> {

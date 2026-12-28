@@ -10,7 +10,14 @@ struct Shelf: Sendable {
     let pending: Pending?
   }
   struct Scores: Codable, Sendable {
-    struct Score: Codable, Sendable { let avgRating: Double?; let opinionCount: Int; let controversy: Double? }
+    struct Score: Codable, Sendable {
+      let avgRating: Double?
+      let opinionCount: Int
+      let controversy: Double?
+      let imageId, imagePath: String?
+      let imageInk: Ink?
+      let imageBy, imageByName: String?
+    }
     let boards, fins: [String: Score]
   }
 
@@ -26,6 +33,10 @@ struct Shelf: Sendable {
       var board = board
       let score = scores.boards[board.id]
       (board.avgRating, board.opinionCount, board.controversy) = (score?.avgRating, score?.opinionCount ?? 0, score?.controversy)
+      if score?.imageBy != nil || board.imageBy != nil {
+        (board.imageId, board.imagePath, board.imageInk) = (score?.imageId, score?.imagePath, score?.imageInk)
+        (board.imageBy, board.imageByName) = (score?.imageBy, score?.imageByName)
+      }
       return board
     }) { ($0.opinionCount, $0.avgRating ?? 0) }
     self.fins = Self.ranked(fins.map { fin in

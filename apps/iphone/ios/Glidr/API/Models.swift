@@ -31,9 +31,9 @@ struct Board: Decodable, Hashable, Identifiable, Sendable {
   var avgRating: Double?
   var opinionCount: Int
   var controversy: Double?
-  let imageId, imagePath: String?
-  let imageInk: Ink?
-  let imageBy, imageByName: String?
+  var imageId, imagePath: String?
+  var imageInk: Ink?
+  var imageBy, imageByName: String?
 
   var photo: URL? {
     guard imageInk != nil, let imagePath, let imageId else { return nil }

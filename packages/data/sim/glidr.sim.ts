@@ -4,7 +4,7 @@ import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
   addBoard, addFin, getCatalogue, openCatalogue, searchBoards, searchFins, deleteAccount, deleteFinOpinion, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShapers, getSurferPage, join,
   getBlocked, rateFin, removePhoto, reportContent, savePhoto, setBlocked, setOwned, submitOpinion, unfollow, unwish, updateSurfer, voteOnOpinion, wish,
-  type Angle, type BoardType, type Client, type Owned, type SavedCatalogue, type Sizes, type StockSize,
+  type Angle, type Board, type BoardType, type Client, type Owned, type SavedCatalogue, type Sizes, type StockSize,
 } from '../src/index.ts';
 import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, reviewSuggestion, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { misspell, pickFrom, randomFrom, SEEDS } from './random.ts';
@@ -170,6 +170,13 @@ it.each(SEEDS)('seed %i', async (seed) => {
     expect((await getCatalogue(world.anon, shelf.version)).news, `An unchanged catalogue was sent again:${story()}`).toBeUndefined();
     const { boards, fins } = openCatalogue(world.anon, shelf, scores);
     const names = (found: { name: string }[]) => found.map(({ name }) => name).sort();
+    const shown = (found: Board[]) => found.map(({ name, shaper, type, photo, stockSizes }) => ({ name, shaper, type, photo, stockSizes })).sort((a, b) => (a.name < b.name ? -1 : 1));
+    expect(shown(boards), `The phone's list shows boards differently from the server:${story()}`).toEqual(shown(await getBoards(world.anon)));
+    const pictured = (found: { name: string; photo?: string }[]) => found.map(({ name, photo }) => `${name} ${photo}`).sort();
+    expect(pictured(fins), `The phone's list shows fins differently from the server:${story()}`).toEqual(pictured(await getFins(world.anon)));
+    const older = await world.anon.read<Omit<SavedCatalogue, 'version'>>('catalogue', {});
+    const rated = (rows: { id: string; opinion_count: number; avg_rating?: number | null }[]) => rows.map(({ id, opinion_count, avg_rating }) => [id, opinion_count, avg_rating ?? 0]).sort();
+    expect(rated(older.boards), `Older apps get different ratings:${story()}`).toEqual(boards.map(({ id, opinionCount, rating }) => [id, opinionCount, rating]).sort());
     const sizes = pick(WANTED);
     const sort = pick(['talked', 'rated', 'controversial'] as const);
     const type = pick<BoardType | undefined>([undefined, 'FISH', 'LOG']);

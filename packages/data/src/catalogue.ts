@@ -6,7 +6,7 @@ import type { Board, Fin } from './types.ts';
 
 export interface SavedCatalogue { version: string; boards: BoardRow[]; fins: FinRow[] }
 export interface Scores {
-  boards: Record<string, Pick<BoardRow, 'avg_rating' | 'opinion_count' | 'controversy'>>;
+  boards: Record<string, Pick<BoardRow, 'avg_rating' | 'opinion_count' | 'controversy'> & Partial<Pick<BoardRow, 'image_id' | 'image_path' | 'image_ink' | 'image_by' | 'image_by_name'>>>;
   fins: Record<string, Pick<FinRow, 'avg_rating' | 'opinion_count' | 'rider_count'>>;
 }
 export interface Catalogue { boards: Findable<Board>[]; fins: Findable<Fin>[] }
