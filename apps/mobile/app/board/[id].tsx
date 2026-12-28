@@ -29,6 +29,7 @@ import { useLayout } from '../../src/ui/useLayout';
 
 const REPORT = 'mailto:dominik.harz@gmail.com?subject=';
 const SIZES_SHOWN = 5;
+const NO_BREAK = '\u00a0';
 const POSTER = 480;
 
 export default function BoardPage() {
@@ -94,7 +95,7 @@ function Poster({ board, page }: { board: Board; page: Page | null }) {
       <View style={styles.words}>
         <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T weight="strong" color={color}>{board.shaper}</T></Link>
         <Display size={wide ? 'xl' : 'l'} room={room} color={color} role="heading">{board.name}</Display>
-        <T size="small" color={color} style={{ marginTop: 8 }}>{[sentence(board.type), ...stock].filter(Boolean).join(' · ')}</T>
+        <T size="small" color={color} style={{ marginTop: 8 }}>{[sentence(board.type), ...stock].flatMap((part) => part ? part.replaceAll(' ', NO_BREAK) : []).join(' · ')}</T>
         {photo && !photo.by && (board.sourceUrl
           ? <TextButton size="tiny" color={color} onPress={() => void Linking.openURL(board.sourceUrl!)}>Photo by {board.shaper}</TextButton>
           : <T size="tiny" weight="strong" color={color} style={{ marginTop: 12 }}>Photo by {board.shaper}</T>)}
