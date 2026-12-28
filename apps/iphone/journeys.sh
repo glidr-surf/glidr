@@ -6,6 +6,8 @@ SIMULATOR="${SIMULATOR:-iPhone 17}"
 
 pnpm --filter @glidr/data build >/dev/null
 log="$(mktemp)"
+export PORT="${PORT:-54321}"
+export TEST_RUNNER_GLIDR_PORT="$PORT"
 node ../../../packages/data/sim/serve.ts >"$log" &
 backend=$!
 trap 'kill $backend 2>/dev/null; rm -f "$log"' EXIT

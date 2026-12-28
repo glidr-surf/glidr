@@ -13,8 +13,8 @@ interface SavedVideo { board_id: string; youtube: string }
 const videos: Video[] = JSON.parse(readFileSync(new URL('../catalogue/videos.json', import.meta.url), 'utf8'));
 const client = new Client(process.env.SB_URL!, process.env.SB_SERVICE_KEY!);
 
-const shapers = new Map((await all<{ id: string; name: string }>(client, 'shapers', { select: 'id,name' })).map(({ id, name }) => [id, plain(name)]));
-const boards = new Map((await all<{ id: string; name: string; shaper_id: string }>(client, 'boards', { select: 'id,name,shaper_id' }))
+const shapers = new Map((await all<{ id: string; name: string }>(client, 'shapers', { select: 'id,name', status: 'eq.approved' })).map(({ id, name }) => [id, plain(name)]));
+const boards = new Map((await all<{ id: string; name: string; shaper_id: string }>(client, 'boards', { select: 'id,name,shaper_id', status: 'eq.approved' }))
   .map(({ id, name, shaper_id }) => [`${shapers.get(shaper_id)}/${plain(name)}`, id]));
 
 const rows = videos.flatMap(({ shaper, name, youtube, critic, minutes }) => {

@@ -22,12 +22,16 @@ const plain = (text: string): string => [...text.normalize('NFC').toLowerCase()]
 
 const findableAs = (first: string, second: string): string => `${plain(`${first} ${second}`)} ${plain(first + second).replaceAll(' ', '')}`;
 
-export async function getCatalogue(client: Client, known?: string): Promise<{ news?: SavedCatalogue; scores: Scores }> {
-  const { version, boards, fins, scores } = await client.read<{ version: string; scores: Scores } & Partial<SavedCatalogue>>('shelf', { p_known: known });
-  return { news: boards && fins && { version, boards, fins }, scores };
+type PendingListings = Pick<SavedCatalogue, 'boards' | 'fins'>;
+
+export async function getCatalogue(client: Client, known?: string): Promise<{ news?: SavedCatalogue; scores: Scores; pending?: PendingListings }> {
+  const { version, boards, fins, scores, pending } = await client.read<{ version: string; scores: Scores; pending?: PendingListings } & Partial<SavedCatalogue>>('shelf', { p_known: known, p_pending: 'true' });
+  return { news: boards && fins && { version, boards, fins }, scores, pending };
 }
 
-export function openCatalogue(client: Client, { boards, fins }: SavedCatalogue, scores: Scores): Catalogue {
+export function openCatalogue(client: Client, { boards, fins }: SavedCatalogue, scores: Scores, pending?: PendingListings): Catalogue {
+  if (pending?.boards.length) boards = boards.concat(pending.boards);
+  if (pending?.fins.length) fins = fins.concat(pending.fins);
   return {
     boards: boards.map((row) => { const board = toBoard(client, { ...row, ...scores.boards[row.id] }); return { ...board, search: findableAs(board.name, board.shaper) }; })
       .sort((a, b) => b.opinionCount - a.opinionCount || b.rating - a.rating),

@@ -24,7 +24,7 @@ function idFor(key: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-const saved = new Map((await all<SavedFin>(client, 'fins', { select: 'id,maker,name' })).map((fin) => [keyOf(fin), fin.id]));
+const saved = new Map((await all<SavedFin>(client, 'fins', { select: 'id,maker,name', status: 'eq.approved' })).map((fin) => [keyOf(fin), fin.id]));
 const fins = catalogue.map(({ maker, name, setups, system, sizes, url }) => {
   const key = keyOf({ maker, name });
   return {

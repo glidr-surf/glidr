@@ -11,25 +11,20 @@ struct SurferScreen: View {
 
   var body: some View {
     Loading(key: id) { [id] in try await Glidr.surferPage(id) } content: { page in
-      let now = page.quiver.filter { $0.opinion.owned == .now }, past = page.quiver.filter { $0.opinion.owned != .now }
-      let shown = part == .now ? now : part == .past ? past : []
-      let slots = part == .wishlist ? page.wishlist.map { Slot(board: $0) } : shown.map { Slot(board: $0.board, opinion: $0.opinion) }.sorted { $0.board.drawnLength < $1.board.drawnLength }
+      let now = isMe ? page.quiver.filter { $0.opinion.owned == .now } : [], past = isMe ? page.quiver.filter { $0.opinion.owned != .now } : []
+      let shown = !isMe ? page.quiver : part == .now ? now : part == .past ? past : []
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           header(page)
-          Switch(
-            [(.now, "Quiver \(now.count)"), (.past, "Past \(past.count)")] + (isMe ? [(.wishlist, "Wishlist \(page.wishlist.count)")] : []),
-            name: "quiver", picked: $part
-          )
-          .padding(.bottom, 24)
-          if !slots.isEmpty {
-            Tiles(slots: slots).padding(.bottom, 24)
-          } else if isMe && part == .now && past.isEmpty {
-            EmptyQuiver()
-          } else {
-            nothing
+          if isMe {
+            let slots = part == .wishlist ? page.wishlist.map { Slot(board: $0) } : shown.map { Slot(board: $0.board, opinion: $0.opinion) }.sorted { $0.board.drawnLength < $1.board.drawnLength }
+            Switch([(.now, "Quiver \(now.count)"), (.past, "Past \(past.count)"), (.wishlist, "Wishlist \(page.wishlist.count)")], name: "quiver", picked: $part)
+              .padding(.bottom, 24)
+            if !slots.isEmpty { Tiles(slots: slots).padding(.bottom, 24) } else if part == .now && past.isEmpty { EmptyQuiver() } else { nothing }
+          } else if shown.isEmpty {
+            Text("No ratings yet").font(.copy)
           }
-          if !shown.isEmpty { Heading(isMe ? "What you said" : "What they said").padding(.top, 8).padding(.bottom, 16) }
+          if !shown.isEmpty { Heading(isMe ? "What you said" : "Public opinions").padding(.top, 8).padding(.bottom, 16) }
           VStack(spacing: 12) { ForEach(shown) { OpinionCard(opinion: $0.opinion, board: $0.board, showsBoard: true) } }
         }
         .foregroundStyle(Color.ink)
@@ -49,8 +44,8 @@ struct SurferScreen: View {
 
   private var nothing: some View {
     let (title, how) = switch part {
-    case .now: ("No boards right now", isMe ? "Rate a board you own and it goes in here." : "Probably still waxing up.")
-    case .past: ("No past boards", isMe ? "Boards you've sold or only tried go in here." : "Never let one go, apparently.")
+    case .now: ("No boards right now", "Rate a board you own and it goes in here.")
+    case .past: ("No past boards", "Boards you've sold or only tried go in here.")
     case .wishlist: ("No wishes yet", "Bookmark a board you want to try and it goes in here.")
     }
     return VStack(alignment: .leading, spacing: 4) {
@@ -61,7 +56,7 @@ struct SurferScreen: View {
   }
 
   private func header(_ page: SurferPage) -> some View {
-    let surfer = page.surfer, badges = isMe ? page.badges : page.badges.filter(\.isEarned)
+    let surfer = isMe ? app.surfer ?? page.surfer : page.surfer, badges = isMe ? page.badges : page.badges.filter(\.isEarned)
     return VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 16) {
         VStack(alignment: .leading, spacing: 4) {
@@ -81,6 +76,7 @@ struct SurferScreen: View {
             }
           }
           .buttonStyle(.small(page.isFollowed ? .quiet : .main)).accessibilityIdentifier("follow")
+          SafetyMenu(kind: .surfer, id: id, authorId: id, username: surfer.username)
         }
       }
       if !badges.isEmpty { Badges(badges: badges) }
@@ -115,6 +111,7 @@ private struct GuestQuiver: View {
         EmptyQuiver()
         Button("Been here before? Sign in") { app.sheet = .signIn { _ in app.refresh() } }.buttonStyle(.link).accessibilityIdentifier("sign-in")
         Ownership().multilineTextAlignment(.center).padding(.top, 32)
+        CommunityLinks()
       }
       .foregroundStyle(Color.ink)
       .padding(20)

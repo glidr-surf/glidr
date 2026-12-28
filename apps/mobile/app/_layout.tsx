@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
-import { useEffect } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
-import { refreshCatalogue } from '../src/lib/catalogue';
+import { refreshCatalogue, useReaderGeneration } from '../src/lib/catalogue';
 import { useHeadStart } from '../src/lib/headStart';
 import { SheetProvider } from '../src/sheet/SheetProvider';
 import { colors } from '../src/theme';
 import { Bar } from '../src/ui/Bar';
+import { Button } from '../src/ui/Button';
 
 const FONTS = {
   BebasNeue_400Regular: require('../assets/fonts/BebasNeue_400Regular.ttf'),
@@ -18,14 +19,26 @@ const FONTS = {
 const FIRST_SCREEN_MS = 600;
 
 function KeepUp() {
-  const { user } = useAuth();
+  const { auth, user } = useAuth();
+  const generation = useReaderGeneration();
   useHeadStart(user?.id);
   useEffect(() => {
+    if (auth.status !== 'member' && auth.status !== 'guest') return;
     const timer = setTimeout(() => void refreshCatalogue(), FIRST_SCREEN_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [auth.status, generation]);
   return null;
 }
+
+function Reader({ children }: { children: ReactNode }) {
+  const { auth, enter } = useAuth();
+  const generation = useReaderGeneration();
+  if (auth.status === 'restoring') return null;
+  if (auth.status === 'unreachable') return <Button label="Can’t reach Glidr. Try again" onPress={() => void enter()} />;
+  return <Fragment key={generation}>{children}</Fragment>;
+}
+
+const screenLayout = ({ children }: { children: ReactNode }) => <Reader>{children}</Reader>;
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(FONTS);
@@ -36,6 +49,7 @@ export default function RootLayout() {
       <KeepUp />
       <SheetProvider>
         <Stack
+          screenLayout={screenLayout}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.paper },

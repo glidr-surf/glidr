@@ -1,6 +1,6 @@
 import {
   addFin, removePhoto, savePhoto, submitOpinion,
-  type FinSetup, type Ink, type Opinion, type Owned, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
+  type Board, type FinSetup, type Ink, type Opinion, type Owned, type Photo, type QuiverRole, type WaveQuality, type WaveSize,
 } from '@glidr/data';
 import type { FinChoice } from '../sheet/PickFin';
 import type { Rating } from '../ui/Stars';
@@ -9,6 +9,7 @@ import { refreshEverything } from './catalogue';
 import { ask } from './load';
 import { boardPage } from './pages';
 import { supabase } from './supabase';
+import { releasePhoto } from './photoUrls';
 
 const MINUTE_MS = 60_000;
 
@@ -53,11 +54,11 @@ export async function myOpinion(boardId: string, userId: string): Promise<Opinio
   return (await ask(boardPage(boardId, userId), { within: MINUTE_MS }))?.opinions.find(({ isMine }) => isMine);
 }
 
-export async function postDraft(boardId: string, draft: Draft, { keepRest = false } = {}): Promise<void> {
+export async function postDraft(board: Board, draft: Draft, { keepRest = false } = {}): Promise<void> {
   const { length, width, thickness, volume } = parseDims(draft.dims);
   const fin = draft.favouriteFin && (draft.favouriteFin.id ?? await addFin(supabase, draft.favouriteFin));
   const opinionId = await submitOpinion(supabase, {
-    boardId,
+    boardId: board.id,
     keepRest,
     owned: draft.owned,
     text: draft.text.trim() || undefined,
@@ -78,8 +79,9 @@ export async function postDraft(boardId: string, draft: Draft, { keepRest = fals
       board_volume: volume ? [`${volume}L`] : [],
     },
   });
-  if (draft.photo.kind === 'new') {
+  if (!board.pending && draft.photo.kind === 'new') {
     await savePhoto(supabase, opinionId, { file: await (await fetch(draft.photo.uri)).blob(), ink: draft.photo.ink });
+    releasePhoto(draft.photo.uri);
   }
   if (draft.photo.kind === 'removed') await removePhoto(supabase, opinionId);
   refreshEverything();

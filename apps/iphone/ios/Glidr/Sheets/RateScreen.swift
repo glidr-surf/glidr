@@ -4,7 +4,10 @@ import SwiftUI
 struct RateScreen: View {
   private enum Step: Hashable { case photo, fins, signIn, done(isNew: Bool) }
   private enum Detail { case ride, waves, fins, job, size }
-  private enum Status { case loading, missing, open, posting, failed }
+  private enum Status: Equatable {
+    case loading, missing, open, posting, failed(String)
+    var problem: String? { if case .failed(let reason) = self { reason } else { nil } }
+  }
 
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -61,7 +64,9 @@ struct RateScreen: View {
           TapStars(rating: draft.rating, size: .xl, spacing: 20) { draft.rating = $0 }
           Text(Words.quips[draft.rating]).font(.copy).foregroundStyle(Color.mid)
         }
+        PostingNotice(pending: board.pending == true, photos: board.pending != true)
         Ask("Is it yours?") {
+          Text("Only you can see your ownership and wishlist.").font(.small).foregroundStyle(Color.mid)
           HStack(spacing: 8) {
             ForEach(Words.owned, id: \.0) { owned, label in
               Pick(label: label, isOn: (draft.owned ?? .now) == owned, fills: true) { draft.owned = owned }.accessibilityIdentifier("owned-\(owned)")
@@ -78,7 +83,7 @@ struct RateScreen: View {
           TextField("Your opinion", text: $draft.text, prompt: Text("Blame the board. Blame the tide. Blame the bloke who snaked you.").foregroundStyle(Color.mid), axis: .vertical)
             .font(.copy).lineLimit(3...8).padding(.horizontal, 16).padding(.vertical, 12).modifier(Well()).accessibilityIdentifier("opinion-text")
             .onChange(of: draft.text) { if draft.text.count > 500 { draft.text = String(draft.text.prefix(500)) } }
-          photo.padding(.top, 4)
+          if board.pending != true { photo.padding(.top, 4) }
         }
         Ask("For the nerds") {
           VStack(spacing: 0) {
@@ -110,7 +115,7 @@ struct RateScreen: View {
     }
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) {
-      Footer(problem: status == .failed ? "That didn't go through. Have another go." : nil) {
+      Footer(problem: status.problem) {
         Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { if app.surfer == nil { step = .signIn } else { Task { await post() } } }
           .buttonStyle(.main).disabled(draft.rating == 0 || status == .posting).accessibilityIdentifier("post")
       }
@@ -120,6 +125,7 @@ struct RateScreen: View {
   private var favourite: some View {
     VStack(alignment: .leading, spacing: 4) {
       Text("Your favourites in it").font(.small).foregroundStyle(Color.mid)
+      if let fin = draft.favouriteFin, fin.id == nil || fin.pending == true { PendingNotice() }
       HStack(spacing: 16) {
         if let fin = draft.favouriteFin {
           Text("\(fin.maker) \(fin.name)").font(.copyStrong)
@@ -199,18 +205,19 @@ struct RateScreen: View {
   }
 
   private func post() async {
+    guard let id = app.surfer?.id else { step = .signIn; return }
     status = .posting
     do {
-      try await Glidr.post(draft, on: board.id, keepRest: false)
+      try await Backend.$account.withValue(id) { try await Glidr.post(draft, on: board, keepRest: false) }
       app.drafts[draftKey] = nil
       app.refresh()
       status = .open
       if isEdit { dismiss(); app.say("Changed your mind. Noted.") } else { step = .done(isNew: false) }
-    } catch { status = .failed }
+    } catch { status = .failed(feedback(error)) }
   }
 
   private func postAsNewMember(isNew: Bool) async throws {
-    try await Glidr.post(draft, on: board.id, keepRest: true)
+    try await Glidr.post(draft, on: board, keepRest: true)
     app.drafts["guest \(board.id)"] = nil
     app.refresh()
     step = .done(isNew: isNew)
@@ -252,7 +259,7 @@ private struct PhotoScreen: View {
       switch status {
       case .cutting: EmptyView()
       case .refused(let advice): Text(advice).font(.copy)
-      case .cut: Text("We keep the board and bin the background. By adding it you're saying you took the photo and Glidr can use it.").font(.small).foregroundStyle(Color.mid)
+      case .cut: Text("Only the cutout is posted. By adding it, you confirm you own the photo or have permission to share it publicly on Glidr.").font(.small).foregroundStyle(Color.mid)
       }
       Spacer()
     }

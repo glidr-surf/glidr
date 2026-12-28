@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react-native';
-import { submitOpinion } from '@glidr/data';
+import { getSurferPage, join, submitOpinion } from '@glidr/data';
 import { supabase } from '../../src/lib/supabase';
 import { cleanupUser, createTestUser, newEmail, signInOnScreen, signInSingleton } from '../support/auth';
-import { admin } from '../support/db';
+import { admin, visitor } from '../support/db';
 import { FLAT_TRACKER, HYPTO_KRYPTO, HYPTO_OPINION, PERFORMER, SALTY_DAWG } from '../support/fixtures';
 import { savedOpinion, savedVote } from '../support/readback';
 import { renderApp } from '../support/renderApp';
@@ -15,19 +15,18 @@ describe('a guest', () => {
     await user.press(await screen.findByTestId('star-4'));
     await user.type(await screen.findByTestId('opinion-text'), 'Glides like it should.');
     await user.press(screen.getByTestId('post'));
+    expect(await screen.findByText(/13 or older and agree to the Terms/)).toBeTruthy();
     await signInOnScreen(user, newEmail());
-
+    const name = `Renamed_${Date.now()}`;
+    await user.clear(await screen.findByTestId('my-name'));
+    await user.type(screen.getByTestId('my-name'), name);
+    await user.type(screen.getByTestId('my-weight'), '76 kg');
+    await user.press(screen.getByTestId('finish-signup'));
     expect(await screen.findByText('Noted.')).toBeTruthy();
     const { id: userId } = (await supabase.session())!.user;
     expect(await savedOpinion(FLAT_TRACKER, userId)).toMatchObject({ text: 'Glides like it should.', scores: { overall_rating: 4 } });
-
-    const name = `Renamed_${Date.now()}`;
-    await user.clear(screen.getByTestId('my-name'));
-    await user.type(screen.getByTestId('my-name'), name);
-    await user.press(screen.getByTestId('done'));
-    await waitFor(async () => {
-      expect(await admin.select('profiles', { select: 'username', id: `eq.${userId}` })).toEqual([{ username: name }]);
-    });
+    expect((await join(supabase)).surfer).toMatchObject({ username: name, weight: '76 kg', shareSize: false });
+    expect((await getSurferPage(visitor, userId))?.surfer.weight).toBeUndefined();
     await cleanupUser({ userId });
   });
 

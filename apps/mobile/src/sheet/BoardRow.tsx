@@ -11,7 +11,7 @@ export function BoardRow({ board, onPress, end }: { board: Board; onPress?: () =
       <View style={styles.pic}><Pic board={board} photo={board.photo?.url} height={52} /></View>
       <View style={{ flex: 1 }}>
         <T weight="strong">{board.name}</T>
-        <Small>{board.shaper}</Small>
+        <Small>{board.shaper}{board.pending && ' · Pending review'}</Small>
       </View>
       {end}
     </Pressable>

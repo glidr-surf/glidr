@@ -34,7 +34,7 @@ pnpm verify
 
 step "Rehearsing on staging"
 for migration in $(pending "$PRODUCTION"); do
-  if grep -qiE '\b(truncate|drop (table|column|schema)|delete from)\b' "packages/data/supabase/migrations/$migration" && [[ "${DESTROYS_DATA:-}" != "$migration" ]]; then
+  if grep -qiE '\b(truncate|drop (table|column|schema)|delete from)\b' "packages/data/supabase/migrations/$migration" && [[ ",${DESTROYS_DATA:-}," != *",$migration,"* ]]; then
     stop "$migration deletes production data. If that is intended: DESTROYS_DATA=$migration pnpm ship"
   fi
 done
@@ -57,7 +57,7 @@ node scripts/pages.mts "$site" "https://$PRODUCTION.supabase.co" "$PRODUCTION_KE
 touch "$site/.nojekyll"
 git -C "$site" init --quiet --initial-branch site
 git -C "$site" add --all --force
-git -C "$site" commit --quiet --message "Publish $(git rev-parse --short HEAD)"
+git -C "$site" -c user.email="$(git config user.email)" commit --quiet --message "Publish $(git rev-parse --short HEAD)"
 git -C "$site" push --quiet --force "$(git remote get-url origin)" site
 
 for _ in $(seq 60); do

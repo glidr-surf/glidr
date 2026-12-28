@@ -13,6 +13,7 @@ struct SheetView: View {
       case .compare(let board, let side): RivalScreen(board: board, side: side)
       case .signIn(let then): SignInScreen(reason: .welcome) { surfer, _ in try await then(surfer) }
       case .settings: SettingsScreen()
+      case .report(let kind, let id, let author): ReportScreen(kind: kind, id: id, author: author)
       }
     }
     .presentationBackground(Color.paper)

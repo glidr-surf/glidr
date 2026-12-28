@@ -3,13 +3,15 @@ import { View } from 'react-native';
 import { addBoard, getShapers, type BoardType, type Shaper } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { refreshEverything } from '../lib/catalogue';
+import { postingProblem } from '../lib/posting';
 import { supabase } from '../lib/supabase';
 import { useBoards } from '../lib/useBoards';
 import { BOARD_TYPES } from '../lib/words';
 import { colors } from '../theme';
 import { Button } from '../ui/Button';
 import { Pic } from '../ui/Pic';
-import { Picks } from '../ui/Picks';
+import { Pick, Picks } from '../ui/Picks';
+import { PENDING } from '../ui/Community';
 import { Small, T } from '../ui/T';
 import { BoardRow } from './BoardRow';
 import { Ask, Field, Frame } from './Frame';
@@ -18,14 +20,15 @@ import { useSheet } from './SheetContext';
 const SUGGESTIONS = 3;
 const ENOUGH_TO_SEARCH = 2;
 
-export function AddBoard({ name: typed }: { name: string }) {
+export function AddBoard({ name: typed, maker: initialMaker = '', type: initialType, problem }: { name: string; maker?: string; type?: BoardType; problem?: string }) {
   const { user } = useAuth();
   const { open } = useSheet();
   const [name, setName] = useState(typed);
-  const [maker, setMaker] = useState('');
-  const [type, setType] = useState<BoardType | null>(null);
+  const [maker, setMaker] = useState(initialMaker);
+  const [type, setType] = useState<BoardType | undefined>(initialType);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [shapers, setShapers] = useState<Shaper[]>([]);
-  const [status, setStatus] = useState<'ready' | 'saving' | 'failed'>('ready');
+  const [state, setState] = useState<{ status: 'ready' | 'saving'; problem?: string }>({ status: 'ready', problem });
 
   useEffect(() => { getShapers(supabase).then(setShapers, () => undefined); }, []);
 
@@ -41,9 +44,9 @@ export function AddBoard({ name: typed }: { name: string }) {
     open({ step: 'rate', boardId });
   };
   const submit = async () => {
-    if (!user) return open({ step: 'sign-in', why: 'return', then: add });
-    setStatus('saving');
-    await add().catch(() => setStatus('failed'));
+    if (!user) return open({ step: 'sign-in', why: 'return', then: () => add().catch((error) => open({ step: 'add', name, maker, type, problem: postingProblem(error) })) });
+    setState({ status: 'saving' });
+    await add().catch((error) => setState({ status: 'ready', problem: postingProblem(error) }));
   };
 
   return (
@@ -51,8 +54,8 @@ export function AddBoard({ name: typed }: { name: string }) {
       title="New board"
       foot={(
         <>
-          {status === 'failed' && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>That didn't go through. Have another go.</Small>}
-          <Button testID="add-it" label={status === 'saving' ? 'Adding' : 'Add it and rate it'} disabled={!name.trim() || !maker.trim() || !type || status === 'saving'} onPress={submit} />
+          {state.problem && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>{state.problem}</Small>}
+          <Button testID="add-it" label={state.status === 'saving' ? 'Adding' : 'Add it and rate it'} disabled={!name.trim() || !maker.trim() || !type || !acknowledged || state.status === 'saving'} onPress={submit} />
         </>
       )}
     >
@@ -72,6 +75,8 @@ export function AddBoard({ name: typed }: { name: string }) {
       )}
       <View style={{ height: 20 }} />
       <Ask first title="What kind?"><Picks options={BOARD_TYPES} picked={type ? [type] : []} onPick={setType} /></Ask>
+      <T>{PENDING}</T>
+      <Pick testID="ack-pending" label="I understand" on={acknowledged} onPress={() => setAcknowledged(!acknowledged)} />
     </Frame>
   );
 }

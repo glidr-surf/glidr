@@ -100,7 +100,7 @@ enum Glidr {
     try await backend.delete("fin_opinions", where: ["id": "eq.\(id)"])
   }
 
-  static func post(_ draft: Draft, on boardId: String, keepRest: Bool) async throws {
+  static func post(_ draft: Draft, on board: Board, keepRest: Bool) async throws {
     struct Body: Encodable {
       let p_board_id: String
       @SentAsNull var p_text: String?
@@ -115,11 +115,12 @@ enum Glidr {
       tags["fin"] = [id]
     }
     let opinionId: String = try await backend.call("save_opinion", Body(
-      p_board_id: boardId, p_text: draft.savedText, p_scores: draft.scores, p_tags: tags, p_keep_rest: keepRest, p_owned: draft.owned
+      p_board_id: board.id, p_text: draft.savedText, p_scores: draft.scores, p_tags: tags, p_keep_rest: keepRest, p_owned: draft.owned
     ))
     switch draft.photo {
     case .none, .saved: break
     case .new(let cutout):
+      guard board.pending != true else { return }
       let path = "opinion/\(opinionId)/\(Int(Date.now.timeIntervalSince1970 * 1000)).png"
       try await backend.upload(cutout.png, to: path, type: "image/png")
       try await backend.run("save_image", ["p_owner_type": "opinion", "p_owner_id": opinionId, "p_path": path, "p_ink": cutout.ink.rawValue])
@@ -165,15 +166,27 @@ enum Glidr {
     try await backend.call("join_glidr", [String: String]())
   }
 
-  static func update(_ id: String, username: String, height: String, weight: String) async throws {
-    try await backend.update("profiles", ["username": username, "height": height, "weight": weight], where: ["id": "eq.\(id)"])
+  static func update(_ id: String, username: String, height: String, weight: String, shareSize: Bool) async throws {
+    struct Changes: Encodable { let username, height, weight: String; let share_size: Bool }
+    let changes = Changes(username: username, height: height, weight: weight, share_size: shareSize)
+    try await backend.update("profiles", changes, where: ["id": "eq.\(id)"])
   }
 
-  static func deleteAccount(_ id: String) async throws {
-    try await backend.deleteFiles(in: "profile/\(id)")
-    for slot in try await surferPage(id)?.quiver ?? [] { try await removePhoto(from: slot.opinion.id) }
-    try await backend.run("delete_account", [String: String]())
-    await backend.signOut()
+  enum ReportKind: String, Sendable { case board, fin, surfer }
+
+  static func reportContent(_ kind: ReportKind, id: String, reason: String) async throws {
+    try await backend.run("report_content", ["p_kind": kind.rawValue, "p_id": id, "p_reason": reason])
+  }
+
+  static func setBlocked(_ id: String, blocked: Bool) async throws {
+    struct Body: Encodable { let p_id: String; let p_blocked: Bool }
+    try await backend.run("set_blocked", Body(p_id: id, p_blocked: blocked))
+  }
+
+  struct BlockedSurfer: Decodable, Identifiable, Sendable { let id, username: String }
+
+  static func getBlocked() async throws -> [BlockedSurfer] {
+    try await backend.call("blocked_surfers", [String: String]())
   }
 
   private static func removePhoto(from opinionId: String) async throws {

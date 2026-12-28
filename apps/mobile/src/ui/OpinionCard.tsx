@@ -8,6 +8,7 @@ import { refreshScreens } from '../lib/load';
 import { describeSize } from '../lib/surfer';
 import { OWNED, sentence } from '../lib/words';
 import { useSheet } from '../sheet/SheetContext';
+import { SafetyControls } from '../sheet/Safety';
 import { colors, radius } from '../theme';
 import { IconButton, TextButton } from './Button';
 import { Switch } from './Picks';
@@ -23,7 +24,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
   const size = describeSize(opinion);
   const details = [
     [tags.board_length?.[0], tags.board_volume?.[0]].filter(Boolean).join(', '),
-    !(isMine && showBoard) && owned !== 'now' && OWNED.find(({ value }) => value === owned)?.label,
+    isMine && !showBoard && owned !== 'now' && OWNED.find(({ value }) => value === owned)?.label,
     ...[tags.wave_size, tags.fin_setup, tags.quiver_role].flatMap((tag) => tag ?? []).map(sentence),
   ].filter(Boolean).join(' · ');
 
@@ -97,6 +98,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
           </>
         )}
       </View>
+      {!isMine && <SafetyControls target={{ kind: 'board', id: opinion.id, userId: opinion.userId, username: opinion.username }} />}
     </View>
   );
 }

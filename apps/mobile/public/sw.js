@@ -20,6 +20,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
   if (request.method !== 'GET' || origin !== location.origin) return;
+  if (pathname === '/catalogue.json' || /^\/(privacy|terms|community|data)(\.html|\/)?$/.test(pathname)) return;
   if (request.mode === 'navigate') {
     const kept = caches.open(CACHE).then((cache) => cache.match('/'));
     event.respondWith(kept.then((shell) => shell ?? fetch(request)));

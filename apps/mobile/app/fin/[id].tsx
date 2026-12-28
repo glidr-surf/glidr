@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { deleteFinOpinion, type Fin, type FinOpinion } from '@glidr/data';
 import { useAuth } from '../../src/context/AuthContext';
@@ -12,9 +12,12 @@ import { describeSize } from '../../src/lib/surfer';
 import { useTitle } from '../../src/lib/useTitle';
 import { plural, sentence } from '../../src/lib/words';
 import { useSheet } from '../../src/sheet/SheetContext';
+import { SafetyControls } from '../../src/sheet/Safety';
+import { PENDING } from '../../src/ui/Community';
 import { colors, radius, stroke } from '../../src/theme';
 import { IconButton, TextButton } from '../../src/ui/Button';
 import { FinPic } from '../../src/ui/Fins';
+import { ProductCredit } from '../../src/ui/ProductCredit';
 import { Card, Page, Rest, Section, Trouble } from '../../src/ui/Page';
 import { Icon } from '../../src/ui/Icon';
 import { Rail } from '../../src/ui/Tiles';
@@ -40,18 +43,19 @@ export default function FinPage() {
   const tell = async () => { if ((await share(`/fin/${id}`, `${fin.maker} ${fin.name}`)) === 'copied') say('Link copied'); };
 
   return (
-    <Page end={<IconButton name="share" label="Share these fins" fill={colors.well} onPress={tell} />}>
+    <Page end={!fin.pending && <IconButton name="share" label="Share these fins" fill={colors.well} onPress={tell} />}>
       <View style={[styles.head, wide && styles.headWide]}>
         <View style={[styles.stage, wide && { width: 480 }]}><FinPic photo={fin.photo} size={wide ? 320 : 240} name={`${fin.maker} ${fin.name}`} /></View>
         <View style={wide && { flex: 1 }}>
           <T weight="strong" color={colors.mid}>{fin.maker}</T>
           <Headline>{fin.name}</Headline>
           <Small style={{ marginTop: 8 }}>{specs(fin)}</Small>
-          {fin.sourceUrl && <TextButton size="tiny" color={colors.mid} onPress={() => void Linking.openURL(fin.sourceUrl!)}>{fin.photo ? `Photo by ${fin.maker}` : `See them at ${fin.maker}`}</TextButton>}
+          <ProductCredit maker={fin.maker} name={fin.name} source={fin.sourceUrl} pictured={!!fin.photo} />
         </View>
       </View>
 
       <Card>
+        {fin.pending && <Small>{PENDING}</Small>}
         {fin.opinionCount === 0 ? <Heading>No ratings yet</Heading> : (
           <View style={styles.score}>
             <Display size="l" testID="fin-rating">{fin.rating.toFixed(1)}</Display>
@@ -109,6 +113,7 @@ function FinOpinionCard({ opinion }: { opinion: FinOpinion }) {
         <Stars rating={rating} size="xs" />
       </View>
       {text && <T>{text}</T>}
+      {!isMine && <SafetyControls target={{ kind: 'fin', id: opinion.id, userId, username }} />}
       {isMine && !isAsking && <TextButton testID="delete-fin-opinion" size="small" color={colors.mid} onPress={() => setAsking(true)}>Delete</TextButton>}
       {isMine && isAsking && (
         <View style={{ flexDirection: 'row', gap: 20 }}>

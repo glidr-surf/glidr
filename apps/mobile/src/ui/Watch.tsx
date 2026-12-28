@@ -4,7 +4,6 @@ import type { Video } from '@glidr/data';
 import { colors, radius } from '../theme';
 import { Icon } from './Icon';
 import { Section } from './Page';
-import { Photo } from './Photo';
 import { Small, T } from './T';
 
 export function Watch({ videos }: { videos: Video[] }) {
@@ -29,7 +28,6 @@ export function Watch({ videos }: { videos: Video[] }) {
         ) : (
           <Pressable key={youtube} testID={`watch-${youtube}`} role="button" aria-label={`Play the ${critic} review, ${minutes} minutes`} onPress={() => setPlaying(youtube)} style={styles.film}>
             <View style={styles.thumb}>
-              <Photo url={`https://i.ytimg.com/vi/${youtube}/mqdefault.jpg`} />
               <View style={styles.play}><Icon name="playFull" size="s" color={colors.paper} /></View>
             </View>
             <View style={{ flex: 1 }}>
@@ -47,6 +45,6 @@ export function Watch({ videos }: { videos: Video[] }) {
 const styles = StyleSheet.create({
   player: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.ink },
   film: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  thumb: { width: '46%', maxWidth: 224, aspectRatio: 16 / 9, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.well },
-  play: { position: 'absolute', left: 8, bottom: 8, width: 40, height: 40, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  thumb: { width: '46%', maxWidth: 224, aspectRatio: 16 / 9, borderRadius: radius.well, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.well },
+  play: { width: 40, height: 40, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
 });

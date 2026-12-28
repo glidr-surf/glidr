@@ -1,4 +1,5 @@
 import type { Ink } from '@glidr/data';
+import { photoLifetime } from './photoUrls';
 
 export type Cutout = { ok: true; uri: string; ink: Ink } | { ok: false; why: 'edge' | 'shape' | 'none' };
 
@@ -143,6 +144,7 @@ function contrastingInk(context: CanvasRenderingContext2D, width: number, height
 }
 
 export async function cutOut(uri: string): Promise<Cutout> {
+  const keep = photoLifetime();
   const original = await createImageBitmap(await (await fetch(uri)).blob());
   const fit = Math.min(1, MAX_PHOTO / Math.max(original.width, original.height));
   const [photoWidth, photoHeight] = [original.width * fit, original.height * fit];
@@ -168,5 +170,5 @@ export async function cutOut(uri: string): Promise<Cutout> {
 
   const file = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, 'image/webp', 0.85));
   if (!file) throw new Error('Could not encode the board photo');
-  return { ok: true, uri: URL.createObjectURL(file), ink: contrastingInk(context, element.width, element.height) };
+  return { ok: true, uri: keep(URL.createObjectURL(file)), ink: contrastingInk(context, element.width, element.height) };
 }

@@ -12,7 +12,8 @@ const send: typeof fetch = (input, init) => {
   const address = String(input);
   const { [address]: started } = early;
   delete early[address];
-  return started?.catch(() => fetch(input, init)) ?? fetch(input, init);
+  const sendFresh = () => fetch(input, { ...init, cache: 'no-store' });
+  return started?.catch(sendFresh) ?? sendFresh();
 };
 
 export const supabase = new Client(url, key, { store: AsyncStorage, fetch: send });

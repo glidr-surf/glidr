@@ -3,7 +3,7 @@ import type { Board, BoardType, Ink, StockSize } from '../types.ts';
 
 const COLUMNS =
   'id,name,shaper_id,shaper,type,length,width,thickness,volume,stock_sizes,source_url,verdict,' +
-  'avg_rating,opinion_count,buy_again_percent,image_id,image_path,image_ink,image_by,image_by_name,controversy';
+  'avg_rating,opinion_count,buy_again_percent,image_id,image_path,image_ink,image_by,image_by_name,controversy,pending';
 const ORDER = {
   talked: 'opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id',
   rated: 'avg_rating.desc.nullslast,opinion_count.desc,name,id',
@@ -13,6 +13,7 @@ const LIST_LIMIT = 60;
 
 export interface BoardRow {
   id: string;
+  pending?: boolean;
   name: string;
   shaper_id: string;
   shaper: string;
@@ -55,6 +56,7 @@ export interface BoardFilter {
 export function toBoard(client: Client, row: BoardRow): Board {
   return {
     id: row.id,
+    pending: row.pending,
     name: row.name,
     shaper: row.shaper,
     shaperId: row.shaper_id,
@@ -62,7 +64,7 @@ export function toBoard(client: Client, row: BoardRow): Board {
     photo: row.image_path && row.image_ink ? {
       url: `${client.fileUrl(row.image_path)}?v=${row.image_id}`,
       ink: row.image_ink,
-      by: row.image_by && row.image_by_name ? { id: row.image_by, username: row.image_by_name } : undefined,
+      by: row.image_by ? { id: row.image_by, username: row.image_by_name ?? 'a surfer' } : undefined,
     } : undefined,
     length: row.length ?? undefined,
     width: row.width ?? undefined,

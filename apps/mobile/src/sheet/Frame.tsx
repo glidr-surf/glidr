@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, PAD, radius, TALL, text } from '../theme';
@@ -9,10 +9,15 @@ import { useSheet } from './SheetContext';
 
 const LABEL_ROOM = 48;
 
-export function Frame({ title, head, onBack, foot, fixed, children }: {
-  title?: string; head?: ReactNode; onBack?: () => void; foot?: ReactNode; fixed?: ReactNode; children: ReactNode;
+export function Frame({ title, head, onBack, foot, fixed, locked = false, children }: {
+  title?: string; head?: ReactNode; onBack?: () => void; foot?: ReactNode; fixed?: ReactNode; locked?: boolean; children: ReactNode;
 }) {
-  const { close } = useSheet();
+  const { close, lockDismissal } = useSheet();
+  useLayoutEffect(() => {
+    if (!locked) return;
+    lockDismissal(true);
+    return () => lockDismissal(false);
+  }, [locked, lockDismissal]);
   const { bottom } = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
   const content = useRef<View>(null);
@@ -34,7 +39,7 @@ export function Frame({ title, head, onBack, foot, fixed, children }: {
       <View style={styles.head}>
         {onBack && <IconButton name="back" size="s" label="Back" fill={colors.well} onPress={onBack} />}
         {head ?? <Heading style={styles.title}>{title}</Heading>}
-        {!onBack && <IconButton name="close" size="s" label="Close" fill={colors.well} onPress={close} testID="sheet-close" />}
+        {!onBack && !locked && <IconButton name="close" size="s" label="Close" fill={colors.well} onPress={close} testID="sheet-close" />}
       </View>
       {fixed && <View style={styles.fixed}>{fixed}</View>}
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={[styles.body, !foot && { paddingBottom: bottom + PAD }]} keyboardShouldPersistTaps="handled">

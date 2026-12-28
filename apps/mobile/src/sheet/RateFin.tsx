@@ -5,30 +5,32 @@ import { useAuth } from '../context/AuthContext';
 import { refreshEverything } from '../lib/catalogue';
 import { ask } from '../lib/load';
 import { finPage } from '../lib/pages';
+import { postingProblem } from '../lib/posting';
 import { supabase } from '../lib/supabase';
 import { FIN_QUIPS } from '../lib/words';
 import { colors } from '../theme';
 import { Button } from '../ui/Button';
+import { PostingNotice } from '../ui/Community';
 import { TapStars, type Rating } from '../ui/Stars';
 import { Small, T } from '../ui/T';
 import { Ask, Frame, writing } from './Frame';
 import type { FinChoice } from './PickFin';
 import { useSheet } from './SheetContext';
 
-type Form = { rating?: Rating; text: string; status: 'loading' | 'open' | 'posting' | 'failed'; isEdit: boolean };
+type Form = { rating?: Rating; text: string; status: 'loading' | 'open' | 'posting'; problem?: string; pending?: boolean; isEdit: boolean };
 
 const MAX_TEXT = 500;
 
-export function RateFin({ fin, rating, text = '', failed }: { fin: FinChoice; rating?: Rating; text?: string; failed?: boolean }) {
+export function RateFin({ fin, rating, text = '', problem }: { fin: FinChoice; rating?: Rating; text?: string; problem?: string }) {
   const { user } = useAuth();
   const { open, close, say } = useSheet();
-  const [form, setForm] = useState<Form>({ rating, text, status: user && fin.id ? 'loading' : failed ? 'failed' : 'open', isEdit: false });
+  const [form, setForm] = useState<Form>({ rating, text, problem, pending: !fin.id || fin.pending, status: user && fin.id ? 'loading' : 'open', isEdit: false });
 
   useEffect(() => {
     if (!user || !fin.id) return;
     ask(finPage(fin.id, user.id), { within: 60_000 }).then((page) => {
       const mine = page?.opinions.find(({ userId }) => userId === user.id);
-      setForm({ rating: rating ?? (mine?.rating as Rating | undefined), text: text || (mine?.text ?? ''), status: failed ? 'failed' : 'open', isEdit: Boolean(mine) });
+      setForm({ rating: rating ?? (mine?.rating as Rating | undefined), text: text || (mine?.text ?? ''), problem, pending: page?.fin.pending, status: 'open', isEdit: Boolean(mine) });
     }, close);
   }, []);
 
@@ -45,11 +47,11 @@ export function RateFin({ fin, rating, text = '', failed }: { fin: FinChoice; ra
       return open({
         step: 'sign-in',
         why: 'post',
-        then: (member) => save(member, true).catch(() => open({ step: 'rate-fin', fin, rating: form.rating, text: form.text, failed: true })),
+        then: (member) => save(member, true).catch((error) => open({ step: 'rate-fin', fin, rating: form.rating, text: form.text, problem: postingProblem(error) })),
       });
     }
     setForm({ ...form, status: 'posting' });
-    await save(user, false).catch(() => setForm({ ...form, status: 'failed' }));
+    await save(user, false).catch((error) => setForm({ ...form, status: 'open', problem: postingProblem(error) }));
   };
 
   if (form.status === 'loading') return <Frame title={`${fin.maker} ${fin.name}`}>{null}</Frame>;
@@ -59,7 +61,7 @@ export function RateFin({ fin, rating, text = '', failed }: { fin: FinChoice; ra
       title={`${fin.maker} ${fin.name}`}
       foot={(
         <>
-          {form.status === 'failed' && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>That didn't go through. Have another go.</Small>}
+          {form.problem && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>{form.problem}</Small>}
           <Button
             testID="post-fin"
             label={form.status === 'posting' ? 'Posting' : form.isEdit ? 'Save changes' : 'Post it'}
@@ -72,6 +74,7 @@ export function RateFin({ fin, rating, text = '', failed }: { fin: FinChoice; ra
       <Ask first>
         <TapStars testID="fin-star" rating={form.rating} size="xl" box={60} onRate={(stars) => setForm({ ...form, rating: stars })} />
         <T color={colors.mid} aria-live="polite">{FIN_QUIPS[form.rating ?? 0]}</T>
+        <PostingNotice pending={form.pending} />
       </Ask>
       <Ask title="Go on then">
         <TextInput

@@ -2,11 +2,12 @@ import type { Client } from '../client.ts';
 import type { Board, Fin, FinOpinion, FinPage, FinSetup } from '../types.ts';
 import { toBoard, type BoardRow } from './boards.ts';
 
-const COLUMNS = 'id,maker,name,setups,systems,sizes,source_url,avg_rating,opinion_count,rider_count,image_id,image_path';
+const COLUMNS = 'id,maker,name,setups,systems,sizes,source_url,avg_rating,opinion_count,rider_count,image_id,image_path,pending';
 const LIST_LIMIT = 60;
 
 export interface FinRow {
   id: string;
+  pending?: boolean;
   maker: string;
   name: string;
   setups: FinSetup[];
@@ -25,6 +26,7 @@ export interface FinFilter { search?: string; setup?: FinSetup; limit?: number; 
 export function toFin(client: Client, row: FinRow): Fin {
   return {
     id: row.id,
+    pending: row.pending,
     maker: row.maker,
     name: row.name,
     setups: row.setups,

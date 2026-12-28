@@ -8,6 +8,11 @@ export interface SeenSurfer {
   weight?: string;
   magic: number;
   quiver: string[];
+  ownQuiver: string[];
+  ownHeight?: string;
+  ownWeight?: string;
+  shareSize: boolean;
+  blocked: string[];
   wishlist: string[];
   reads: string[];
 }
@@ -32,20 +37,38 @@ export interface OpinionModel {
 }
 
 export interface Model {
-  surfers: Record<string, { username: string; height?: string; weight?: string }>;
+  surfers: Record<string, { username: string; height?: string; weight?: string; shareSize?: boolean }>;
   shapers: Record<string, { name: string }>;
   boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[]; sizes: StockSize[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
+  blocks: Record<string, true>;
+  reports: Record<string, string>;
+  pending: Record<string, { kind: 'board' | 'fin'; name: string; key: string; rating?: { stars: number; since: number } }>;
   wishes: Record<string, true>;
   fins: Record<string, { maker: string; name: string }>;
   finOpinions: Record<string, Record<string, { rating: number; text?: string }>>;
 }
 
-export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {}, wishes: {}, fins: {}, finOpinions: {} };
+export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {}, blocks: {}, reports: {}, pending: {}, wishes: {}, fins: {}, finOpinions: {} };
+
+export function reviewSuggestion(m: Model, slot: string, approve: boolean): Model {
+  const { kind, name, key, rating } = m.pending[slot];
+  delete m.pending[slot];
+  if (approve && kind === 'board') {
+    m.shapers.workshop ??= { name: 'Workshop' };
+    m.boards[key] = { name, shaper: 'workshop', type: 'FISH', photos: [], shaperPhotos: {}, videos: [], sizes: [] };
+    if (rating) m.opinions[key] = { [slot]: { owned: 'before', scores: { overall_rating: rating.stars, buy_again: 1 }, tags: {}, votes: {}, since: rating.since } };
+  } else if (approve) {
+    m.fins[key] = { name, maker: 'Workshop' };
+    if (rating) m.finOpinions[key] = { [slot]: { rating: rating.stars } };
+  }
+  return m;
+}
 
 export function forgetSurfer(model: Model, slot: string): void {
   delete model.surfers[slot];
+  delete model.pending[slot];
   forgetPhotos(model, slot);
   for (const byAuthor of Object.values(model.opinions)) {
     delete byAuthor[slot];
@@ -53,7 +76,9 @@ export function forgetSurfer(model: Model, slot: string): void {
   }
   for (const byAuthor of Object.values(model.finOpinions)) delete byAuthor[slot];
   for (const wished of Object.keys(model.wishes)) if (wished.startsWith(`${slot}>`)) delete model.wishes[wished];
-  for (const pair of Object.keys(model.follows)) if (pair.split('>').includes(slot)) delete model.follows[pair];
+  for (const pairs of [model.follows, model.blocks, model.reports]) {
+    for (const pair of Object.keys(pairs)) if (pair.split('>').includes(slot)) delete pairs[pair];
+  }
 }
 
 export function forgetPhotos(model: Model, slot: string, board?: string): Model {
@@ -72,7 +97,7 @@ function pounds({ height = '', weight = '' }: { height?: string; weight?: string
 function readerOf(model: Model, reader: string, author: string) {
   return {
     isMine: author === reader,
-    isMySize: author !== reader && Math.abs(pounds(model.surfers[author]) - pounds(model.surfers[reader])) <= 10,
+    isMySize: author !== reader && Boolean(model.surfers[author].shareSize) && Math.abs(pounds(model.surfers[author]) - pounds(model.surfers[reader])) <= 10,
     isFollowed: Boolean(model.follows[`${reader}>${author}`]),
   };
 }
@@ -103,8 +128,8 @@ export function photoOf(model: Model, board: string): { file: string; by?: strin
   return deck ? { file: deck } : photos[0];
 }
 
-export function favouriteFinsOf(model: Model, board: string): { fin: string; surfers: number }[] {
-  const opinions = Object.values(model.opinions[board] ?? {});
+export function favouriteFinsOf(model: Model, board: string, reader: string): { fin: string; surfers: number }[] {
+  const opinions = Object.entries(model.opinions[board] ?? {}).filter(([author]) => !model.blocks[`${reader}>${author}`]).map(([, opinion]) => opinion);
   return Object.entries(model.fins).flatMap(([key, fin]) => {
     const ratings = opinions.filter(({ tags }) => tags.fin?.[0] === key).map(({ scores }) => scores.overall_rating);
     return ratings.length ? [{ ...fin, surfers: ratings.length, rating: ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length }] : [];
@@ -209,30 +234,40 @@ export function whatSurfersShouldSee(model: Model, slots: string[]): SurferView 
         avgRating: rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length) / 10 : 0,
       };
     }).sort((a, b) => (a.name < b.name ? -1 : 1)),
-    opinions: all.map(({ board, author, text, scores, tags, votes, owned }) => ({
+    opinions: all.map(({ board, author, text, scores, tags, votes }) => ({
       board: model.boards[board].name,
       username: model.surfers[author].username,
-      height: model.surfers[author].height,
-      weight: model.surfers[author].weight,
+      height: model.surfers[author].shareSize ? model.surfers[author].height : undefined,
+      weight: model.surfers[author].shareSize ? model.surfers[author].weight : undefined,
       text,
       scores,
       tags,
       photo: model.boards[board].photos.find(({ by }) => by === author)?.file,
       votes: tally(votes),
-      owned,
+      owned: 'never' as const,
     })).sort((a, b) => (a.board + a.username < b.board + b.username ? -1 : 1)),
     surfers: slots.map((slot) => {
       const surfer = model.surfers[slot];
       if (!surfer) return null;
       const mine = all.filter((o) => o.author === slot);
+      const pending = model.pending[slot];
+      const privateBoard = pending?.kind === 'board' && pending.rating ? [pending.key] : [];
       return {
         username: surfer.username,
-        height: surfer.height,
-        weight: surfer.weight,
+        height: surfer.shareSize ? surfer.height : undefined,
+        weight: surfer.shareSize ? surfer.weight : undefined,
+        ownHeight: surfer.height,
+        ownWeight: surfer.weight,
+        shareSize: Boolean(surfer.shareSize),
+        blocked: slots.filter((other) => model.blocks[`${slot}>${other}`]).sort(),
+        ownQuiver: [...mine.map(({ board, owned }) => `${board}:${owned}`), ...privateBoard.map((key) => `${key}:before`)].sort(),
         magic: mine.filter((o) => o.scores.overall_rating === 5).length,
         quiver: mine.map(({ board }) => model.boards[board].name).sort(),
         wishlist: Object.keys(model.wishes).filter((wished) => wished.startsWith(`${slot}>`)).map((wished) => model.boards[wished.slice(slot.length + 1)].name).sort(),
-        reads: all.map(({ board, author, votes }) => reading(model, slot, { board, author, votes })).sort(),
+        reads: [
+          ...all.filter(({ author }) => !model.blocks[`${slot}>${author}`]).map(({ board, author, votes }) => reading(model, slot, { board, author, votes })),
+          ...privateBoard.map((board) => reading(model, slot, { board, author: slot, votes: {} })),
+        ].sort(),
       };
     }),
   };

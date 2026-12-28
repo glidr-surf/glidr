@@ -21,6 +21,7 @@ struct DoneScreen: View {
             if let count { Text("\(plural(count, "board")) in your quiver. One step closer to the magic one. Probably.").font(.copy).foregroundStyle(Color.mid) }
           }
         }
+        if board.pending == true { PendingNotice() }
         if isNew { MeForm(surfer: me, nameLabel: "You're posting as") }
         if !next.isEmpty {
           Text("Ridden any of these?").font(.copyStrong)
@@ -40,7 +41,7 @@ struct DoneScreen: View {
     .safeAreaInset(edge: .bottom) {
       Footer(problem: nil) {
         HStack(spacing: 12) {
-          ShareButton(page: .board(board.id), title: "Share it").buttonStyle(.quiet)
+          if board.pending != true { ShareButton(page: .board(board.id), title: "Share it").buttonStyle(.quiet) }
           Button("Done") { Task { if await me.save(in: app) { app.sheet = nil } } }.buttonStyle(.main).accessibilityIdentifier("done")
         }
       }

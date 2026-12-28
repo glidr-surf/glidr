@@ -10,7 +10,7 @@ struct AddBoardScreen: View {
   @State private var shapers: [Shaper] = []
   @State private var matches: [Board] = []
   @State private var isSaving = false
-  @State private var hasFailed = false
+  @State private var problem: String?
   @State private var step: Step?
 
   private var suggestions: [Shaper] {
@@ -45,7 +45,8 @@ struct AddBoardScreen: View {
     .foregroundStyle(Color.ink)
     .background(Color.paper.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
-      Footer(problem: hasFailed ? "That didn't go through. Have another go." : nil) {
+      Footer(problem: problem) {
+        PendingNotice()
         Button(isSaving ? "Adding" : "Add it and rate it") { if app.surfer == nil { step = .signIn } else { Task { await add() } } }
           .buttonStyle(.main).disabled(name.isEmpty || maker.isEmpty || kind == nil || isSaving).accessibilityIdentifier("add-it")
       }
@@ -62,21 +63,21 @@ struct AddBoardScreen: View {
     .task { shapers = (try? await Glidr.shapers()) ?? [] }
     .navigationDestination(item: $step) { step in
       switch step {
-      case .signIn: SignInScreen(reason: .welcome) { _, _ in try await save() }
+      case .signIn: SignInScreen(reason: .add) { _, _ in try await save() }
       case .rate(let board): RateScreen(board: board).navigationBarBackButtonHidden()
       }
     }
   }
 
   private func add() async {
-    (isSaving, hasFailed) = (true, false)
-    do { try await save() } catch { hasFailed = true }
+    (isSaving, problem) = (true, nil)
+    do { try await save() } catch { problem = feedback(error) }
     isSaving = false
   }
 
   private func save() async throws {
     let id = try await Glidr.addBoard(name: name, shaper: maker, type: kind!)
-    guard let page = try await Glidr.boardPage(id) else { return }
+    guard let page = try await Glidr.boardPage(id) else { throw BackendError.notSaved }
     app.refresh()
     step = .rate(page.board)
   }

@@ -29,9 +29,9 @@ async function storedFile(path: string): Promise<StoredFile | null> {
   }
 }
 
-const shapers = new Map((await all<Named>(client, 'shapers', { select: 'id,name' })).map(({ id, name }) => [id, plain(name)]));
+const shapers = new Map((await all<Named>(client, 'shapers', { select: 'id,name', status: 'eq.approved' })).map(({ id, name }) => [id, plain(name)]));
 const boards = new Map(
-  (await all<SavedBoard>(client, 'boards', { select: 'id,name,shaper_id' })).map(({ id, name, shaper_id }) => [`${shapers.get(shaper_id)}/${plain(name)}`, id]),
+  (await all<SavedBoard>(client, 'boards', { select: 'id,name,shaper_id', status: 'eq.approved' })).map(({ id, name, shaper_id }) => [`${shapers.get(shaper_id)}/${plain(name)}`, id]),
 );
 const images = new Map<string, SavedImage[]>();
 for (const image of await all<SavedImage>(client, 'images', { select: 'id,owner_id,uploaded_by,ink,angle', owner_type: 'eq.board' })) {

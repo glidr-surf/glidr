@@ -12,7 +12,10 @@ struct GlidrApp: App {
         .environment(app)
         .tint(.brand)
         .task { await app.enter() }
-        .task { await app.stock() }
+        .task(id: app.visibility) { await app.stock() }
+        .onReceive(NotificationCenter.default.publisher(for: Backend.signedOut).receive(on: RunLoop.main)) { _ in
+          Task { @MainActor in if await !Backend.shared.isSignedIn { app.leave() } }
+        }
     }
   }
 }
@@ -33,6 +36,7 @@ struct RootView: View {
       SwiftUI.Tab(value: .rate) { Color.paper.ignoresSafeArea() } label: { Label("Rate", image: .star) }
       SwiftUI.Tab(value: .you) { Pages(path: $mine) { YouScreen() } } label: { Label("Quiver", image: tab == .you ? .userFull : .user) }
     }
+    .id(app.visibility)
     .onChange(of: tab) { before, now in
       guard now == .rate else { return }
       tab = before
@@ -42,6 +46,9 @@ struct RootView: View {
       SheetView(sheet: sheet).environment(app).tint(.brand)
     }
     .overlay(alignment: .bottom) { Toast(message: app.toast) }
+    .onChange(of: app.member) { old, new in
+      if case .surfer = old, new == .guest { (boards, mine) = (NavigationPath(), NavigationPath()) }
+    }
     .onChange(of: app.destination) {
       guard let page = app.destination else { return }
       app.destination = nil

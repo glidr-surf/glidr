@@ -12,5 +12,5 @@ export const comparison = (pair: string, reader?: string): Source<Comparison | n
   key: `compare/${pair}/${reader}`,
   load: async () => { const [left, right] = pair.split('-vs-'); return right ? getComparison(supabase, left, right) : null; },
 });
-export const shapers: Source<Shaper[]> = { key: 'shapers', load: () => getShapers(supabase), keeps: true };
+export const shapers: Source<Shaper[]> = { key: 'shapers', load: () => getShapers(supabase) };
 export const shaper = (id: string): Source<Shaper | null> => ({ key: `shaper/${id}`, load: () => getShaper(supabase, id) });

@@ -6,6 +6,7 @@ enum Sheet: Identifiable {
   case compare(with: Board, side: Int)
   case signIn(then: @MainActor (Surfer) async throws -> Void)
   case settings
+  case report(Glidr.ReportKind, id: String, author: String)
 
   var id: String {
     switch self {
@@ -14,6 +15,7 @@ enum Sheet: Identifiable {
     case .compare(let board, let side): "compare \(board.id) \(side)"
     case .signIn: "sign in"
     case .settings: "settings"
+    case .report(let kind, let id, _): "report \(kind.rawValue) \(id)"
     }
   }
 }
@@ -25,7 +27,8 @@ final class AppModel {
     case surfer(Surfer)
   }
 
-  private(set) var member = Member.restoring { didSet { remember() } }
+  private(set) var member = Member.restoring
+  private(set) var visibility = 0
   private(set) var shelf: Shelf?
   private(set) var restocked = 0
   private(set) var changes = 0
@@ -34,6 +37,7 @@ final class AppModel {
   var destination: Page?
   @ObservationIgnored var drafts: [String: Draft] = [:]
   @ObservationIgnored private var toastTimer: Task<Void, Never>?
+  @ObservationIgnored private var stockRequest = 0
 
   var surfer: Surfer? {
     if case .surfer(let surfer) = member { surfer } else { nil }
@@ -41,22 +45,48 @@ final class AppModel {
 
   @discardableResult
   func enter() async -> Newcomer? {
-    guard await Backend.shared.isSignedIn else { member = .guest; return nil }
-    if member == .restoring, let me = UserDefaults.standard.data(forKey: Self.me).flatMap({ try? JSONDecoder().decode(Surfer.self, from: $0) }) { member = .surfer(me) }
+    guard await Backend.shared.isSignedIn else { leave(); return nil }
     do {
       let newcomer = try await Glidr.join()
+      if surfer?.id != newcomer.id { resetVisibility() }
       member = .surfer(newcomer.surfer)
       return newcomer
     } catch {
-      if await !Backend.shared.isSignedIn { member = .guest } else if surfer == nil { member = .unreachable }
+      if await !Backend.shared.isSignedIn { leave() } else if surfer == nil { member = .unreachable }
       return nil
     }
   }
 
+  func updatedProfile(_ updated: Surfer) {
+    if surfer?.id == updated.id { member = .surfer(updated) }
+  }
+
   func signOut() async {
     await Backend.shared.signOut()
+    if await !Backend.shared.isSignedIn { leave() }
+  }
+
+  func leave() {
+    guard member != .guest else { return }
+    if surfer != nil {
+      sheet = nil
+      destination = nil
+      drafts.removeAll()
+      toast = nil
+    }
     member = .guest
-    refresh()
+    resetVisibility()
+  }
+
+  private func resetVisibility() {
+    shelf = nil
+    visibility += 1
+  }
+
+  func setBlocked(_ id: String, blocked: Bool) async throws {
+    try await Glidr.setBlocked(id, blocked: blocked)
+    await Backend.shared.forgetAnswers()
+    resetVisibility()
   }
 
   func refresh() {
@@ -68,17 +98,16 @@ final class AppModel {
   }
 
   func stock() async {
-    if shelf == nil { shelf = await Backend.savedShelf(); restocked += 1 }
-    if let news = try? await Backend.shared.shelf(after: shelf) { shelf = news; restocked += 1 }
-  }
-
-  private static let me = "me"
-
-  private func remember() {
-    switch member {
-    case .surfer(let surfer): UserDefaults.standard.set(try? JSONEncoder().encode(surfer), forKey: Self.me)
-    case .guest: UserDefaults.standard.removeObject(forKey: Self.me)
-    case .restoring, .unreachable: break
+    guard member != .restoring && member != .unreachable else { return }
+    stockRequest += 1
+    let request = stockRequest, scope = visibility
+    if shelf == nil, member == .guest, let saved = await Backend.savedShelf(), request == stockRequest, scope == visibility {
+      shelf = saved
+      restocked += 1
+    }
+    if let news = try? await Backend.shared.shelf(after: shelf), request == stockRequest, scope == visibility {
+      shelf = news
+      restocked += 1
     }
   }
 
@@ -95,7 +124,7 @@ final class AppModel {
     if member == .restoring || member == .unreachable { await enter() }
     switch member {
     case .surfer(let surfer):
-      do { try await action(surfer) } catch { say("That didn't go through. Try again in a sec.") }
+      do { try await Backend.$account.withValue(surfer.id) { try await action(surfer) } } catch { say(feedback(error)) }
     case .guest: sheet = .signIn(then: action)
     case .restoring, .unreachable: say("Can't reach Glidr. Check your connection.")
     }

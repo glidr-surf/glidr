@@ -38,6 +38,7 @@ export interface Photo {
 
 export interface Board {
   id: string;
+  pending?: boolean;
   name: string;
   shaper: string;
   shaperId: string;
@@ -79,6 +80,7 @@ export interface Opinion {
 
 export interface Fin {
   id: string;
+  pending?: boolean;
   maker: string;
   name: string;
   setups: FinSetup[];
@@ -175,6 +177,7 @@ export interface Surfer {
   username: string;
   height?: string;
   weight?: string;
+  shareSize?: boolean;
 }
 
 export interface Shaper {

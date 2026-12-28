@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { Board, Ink } from '@glidr/data';
 import { cutOut, type Cutout } from '../lib/cutout';
 import { flipPhoto, pickPhoto } from '../lib/pickPhoto';
+import { releasePhoto } from '../lib/photoUrls';
 import { colors, radius } from '../theme';
 import { Button } from '../ui/Button';
 import { Pic } from '../ui/Pic';
@@ -23,6 +24,8 @@ export function PhotoStep({ board, picked, onUse, onBack }: {
 }) {
   const [source, setSource] = useState(picked);
   const [cutting, setCutting] = useState<Cutting>({ status: 'cutting' });
+  const accepted = useRef<string>(undefined);
+  useEffect(() => () => { if (cutting.status === 'cut' && accepted.current !== cutting.uri) releasePhoto(cutting.uri); }, [cutting]);
 
   useEffect(() => {
     let current = true;
@@ -30,26 +33,27 @@ export function PhotoStep({ board, picked, onUse, onBack }: {
     cutOut(source).then(
       (cutout) => {
         if (current) setCutting(cutout.ok ? { status: 'cut', uri: cutout.uri, ink: cutout.ink } : { status: 'refused', why: cutout.why });
+        else if (cutout.ok) releasePhoto(cutout.uri);
       },
       () => current && setCutting({ status: 'refused', why: 'none' }),
     );
     return () => { current = false; };
   }, [source]);
 
-  const another = async () => { const uri = await pickPhoto(); if (uri) setSource(uri); };
+  const another = async () => { const uri = await pickPhoto(); if (uri) { releasePhoto(source); setSource(uri); } };
   const title = { cutting: 'Cutting it out', cut: 'Scrubs up well.', refused: "Can't find the board in that" }[cutting.status];
 
   return (
     <Frame
       title={title}
-      onBack={onBack}
+      onBack={() => { releasePhoto(source); onBack(); }}
       foot={cutting.status === 'cut' ? (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Button look="quiet" style={{ flex: 1 }} label="Flip it" onPress={async () => setCutting({ ...cutting, uri: await flipPhoto(cutting.uri) })} />
             <Button look="quiet" style={{ flex: 1 }} label="Another" onPress={another} />
           </View>
-          <Button testID="use-photo" label="Use this one" onPress={() => onUse(cutting)} />
+          <Button testID="use-photo" label="Use this one" onPress={() => { accepted.current = cutting.uri; releasePhoto(source); onUse(cutting); }} />
         </View>
       ) : cutting.status === 'refused' && <Button label="Try another photo" onPress={another} />}
     >

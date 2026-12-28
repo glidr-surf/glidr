@@ -6,11 +6,14 @@ import { knownBoard } from '../lib/catalogue';
 import { asDims, describe, feet, parseDims } from '../lib/dims';
 import { BLANK, draftFrom, myOpinion, postDraft, type Draft } from '../lib/draft';
 import { pickPhoto } from '../lib/pickPhoto';
+import { releasePhoto } from '../lib/photoUrls';
+import { postingProblem } from '../lib/posting';
 import { supabase } from '../lib/supabase';
 import { FINS, OWNED, QUIPS, RIDE, ROLES, sentence, WAVE_QUALITIES, WAVE_SIZES } from '../lib/words';
 import { colors, radius, stroke, TALL, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { PostingNotice } from '../ui/Community';
 import { Pic } from '../ui/Pic';
 import { Pick, Picks } from '../ui/Picks';
 import { TapStars, type Rating } from '../ui/Stars';
@@ -24,7 +27,7 @@ type Detail = 'ride' | 'waves' | 'fins' | 'job' | 'size';
 type Form =
   | { status: 'loading' }
   | { status: 'missing' }
-  | { status: 'open' | 'posting' | 'failed'; board: Board; draft: Draft; isEdit: boolean };
+  | { status: 'open' | 'posting'; problem?: string; board: Board; draft: Draft; isEdit: boolean };
 
 const MAX_TEXT = 500;
 
@@ -32,7 +35,7 @@ function toggle<Value>(list: Value[], value: Value): Value[] {
   return list.includes(value) ? list.filter((one) => one !== value) : [...list, value];
 }
 
-export function Rate({ boardId, rating, failed, detail: first }: { boardId: string; rating?: Rating; failed?: boolean; detail?: Detail }) {
+export function Rate({ boardId, rating, problem, detail: first }: { boardId: string; rating?: Rating; problem?: string; detail?: Detail }) {
   const { auth, user, enter } = useAuth();
   const { open, close, say, drafts } = useSheet();
   const [form, setForm] = useState<Form>({ status: 'loading' });
@@ -52,7 +55,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
       ]);
       if (!board) throw new Error('missing');
       const saved = drafts.get(draftKey) ?? (existing ? draftFrom(existing) : BLANK);
-      setForm({ status: failed ? 'failed' : 'open', board, isEdit: !!existing, draft: rating ? { ...saved, rating } : saved });
+      setForm({ status: 'open', problem, board, isEdit: !!existing, draft: rating ? { ...saved, rating } : saved });
     } catch {
       setForm({ status: 'missing' });
     }
@@ -64,9 +67,10 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
 
   const { board, draft, isEdit } = form;
   const change = (update: Partial<Draft>) => {
+    if (update.photo && draft.photo.kind === 'new') releasePhoto(draft.photo.uri);
     const next = { ...draft, ...update };
     drafts.set(draftKey, next);
-    setForm({ ...form, status: 'open', draft: next });
+    setForm({ ...form, status: 'open', problem: undefined, draft: next });
   };
 
   const post = async () => {
@@ -74,28 +78,28 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
       return open({
         step: 'sign-in',
         why: 'post',
-        then: async (member, isNew) => {
+        then: async (member) => {
           const memberKey = `${member.id}/${boardId}`;
           drafts.set(memberKey, draft);
           drafts.delete(draftKey);
           try {
-            await postDraft(boardId, draft, { keepRest: true });
-          } catch {
-            return open({ step: 'rate', boardId, failed: true });
+            await postDraft(board, draft, { keepRest: true });
+          } catch (error) {
+            return open({ step: 'rate', boardId, problem: postingProblem(error) });
           }
           drafts.delete(memberKey);
-          open({ step: 'done', boardId, isNew });
+          open({ step: 'done', boardId });
         },
       });
     }
     setForm({ ...form, status: 'posting' });
     try {
-      await postDraft(boardId, draft);
-    } catch {
-      return setForm({ ...form, status: 'failed' });
+      await postDraft(board, draft);
+    } catch (error) {
+      return setForm({ ...form, status: 'open', problem: postingProblem(error) });
     }
     drafts.delete(draftKey);
-    if (!isEdit) return open({ step: 'done', boardId, isNew: false });
+    if (!isEdit) return open({ step: 'done', boardId });
     close();
     say('Changed your mind. Noted.');
   };
@@ -116,7 +120,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
       <PickFin
         title={`Favourite fins in the ${board.name}?`}
         onBack={() => setPickingFin(false)}
-        onPick={({ id, maker, name }) => { setPickingFin(false); change({ favouriteFin: { id, maker, name } }); }}
+        onPick={(favouriteFin) => { setPickingFin(false); change({ favouriteFin }); }}
       />
     );
   }
@@ -147,7 +151,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
       )}
       foot={(
         <>
-          {form.status === 'failed' && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>That didn't go through. Have another go.</Small>}
+          {form.problem && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>{form.problem}</Small>}
           <Button
             testID="post"
             label={form.status === 'posting' ? 'Posting' : isEdit ? 'Save changes' : 'Post it'}
@@ -160,9 +164,10 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
       <Ask first>
         <TapStars rating={draft.rating} size="xl" box={60} onRate={(stars) => change({ rating: stars })} />
         <T color={colors.mid} aria-live="polite">{QUIPS[draft.rating ?? 0]}</T>
+        <PostingNotice pending={board.pending} board />
       </Ask>
 
-      <Ask title="Is it yours?">
+      <Ask title="Is it yours? (private)">
         <View style={styles.pair}>
           {OWNED.map(({ value, label }) => (
             <Pick key={value} grow testID={`owned-${value}`} label={label} on={(draft.owned ?? 'now') === value} onPress={() => change({ owned: value })} />
@@ -189,7 +194,7 @@ export function Rate({ boardId, rating, failed, detail: first }: { boardId: stri
           placeholderTextColor={colors.mid}
           style={writing}
         />
-        {photo ? (
+        {board.pending ? <Small>Photos can be added after the listing is approved.</Small> : photo ? (
           <View style={styles.photo}>
             <Pic board={board} photo={photo} height={96} />
             <T style={{ flex: 1 }}>Your photo</T>

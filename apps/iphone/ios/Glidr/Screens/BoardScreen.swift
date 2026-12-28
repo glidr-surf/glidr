@@ -40,7 +40,9 @@ struct BoardScreen: View {
     if page?.opinions.contains(where: { $0.isMine && $0.owned == .now }) != true {
       ToolbarItem(placement: .topBarTrailing) { Bookmark(boardId: id, isWished: page?.isWished ?? false).solid() }
     }
-    ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .board(id)).solid() }
+    if let board = page?.board ?? app.shelf?.board(id), board.pending != true {
+      ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .board(id)).solid() }
+    }
   }
 }
 
@@ -80,25 +82,27 @@ private struct Poster: View {
 
   @ViewBuilder private var credit: some View {
     if board.photo == nil {
-      Button("Got one? Add a photo") { app.sheet = .rate(board) }.buttonStyle(.link)
-    } else if let surfer = board.imageByName {
+      if board.pending != true {
+        Button("Got one? Add a photo") { app.sheet = .rate(board) }.buttonStyle(.link)
+      }
+    } else if board.imageBy != nil {
+      let surfer = board.imageByName ?? "a surfer"
       HStack(spacing: 12) {
         Text("Photo by \(surfer)").font(.tinyStrong)
-        Button("Report") {
-          openURL(URL(string: "mailto:dominik.harz@gmail.com")!.appending(queryItems: [.init(name: "subject", value: "Photo of \(board.name), \(board.id)")]))
+        Button("Report photo") {
+          openURL(URL(string: "mailto:contact@glidr.surf")!.appending(queryItems: [.init(name: "subject", value: "Photo of \(board.name), \(board.id)")]))
         }.buttonStyle(LinkButton(font: .tinyStrong))
       }
-    } else if let source = board.sourceUrl.flatMap(URL.init(string:)) {
-      Button("Photo by \(board.shaper)") { openURL(source) }.buttonStyle(LinkButton(font: .tinyStrong))
     } else {
-      Text("Photo by \(board.shaper)").font(.tinyStrong).padding(.top, 12)
+      ProductCredit(maker: board.shaper, name: board.name, source: board.sourceUrl)
+        .foregroundStyle(board.ink.text)
     }
   }
 }
 
 private struct AnglesView: View {
   let angles: Angles
-  let shaper: String
+  let board: Board
 
   private var shown: [(name: String, picture: Picture, ratio: CGFloat)] {
     [("Bottom", angles.bottom, 4), ("Rocker", angles.side, 11)].compactMap { name, picture, ratio in picture.map { (name, $0, ratio) } }
@@ -117,7 +121,7 @@ private struct AnglesView: View {
         }
         .padding(.vertical, 4)
         .card()
-        Text("Photo by \(shaper)").font(.tiny).foregroundStyle(Color.mid).padding(.top, 8)
+        ProductCredit(maker: board.shaper, name: board.name, source: board.sourceUrl).foregroundStyle(Color.mid)
       }
     }
   }
@@ -173,6 +177,7 @@ private struct Verdict: View {
 
   var body: some View {
     VStack(spacing: 8) {
+      if board.pending == true { PendingNotice() }
       Score(rating: board.avgRating, count: board.opinionCount, again: again, name: "rating") {
         if canRate {
           Rule()
@@ -215,7 +220,7 @@ private struct Facts: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Verdict(board: page.board, again: facts.buyAgain.asked > 1 ? again : nil, mine: page.opinions.first(where: \.isMine))
-      AnglesView(angles: page.angles, shaper: page.board.shaper)
+      AnglesView(angles: page.angles, board: page.board)
       if page.opinions.isEmpty && !page.videos.isEmpty { Watch(videos: page.videos) }
       if !facts.rides.isEmpty {
         Section("How it rides") {

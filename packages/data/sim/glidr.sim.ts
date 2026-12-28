@@ -3,12 +3,13 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { savePicture, type Picture } from '../scripts/shared.ts';
 import {
   addBoard, addFin, getCatalogue, openCatalogue, searchBoards, searchFins, deleteAccount, deleteFinOpinion, deleteOpinion, follow, getBoardPage, getBoards, getComparison, getFinPage, getFins, getHomePage, getOpinions, getShapers, getSurferPage, join,
-  rateFin, removePhoto, savePhoto, setOwned, submitOpinion, unfollow, unwish, updateSurfer, voteOnOpinion, wish,
+  getBlocked, rateFin, removePhoto, reportContent, savePhoto, setBlocked, setOwned, submitOpinion, unfollow, unwish, updateSurfer, voteOnOpinion, wish,
   type Angle, type BoardType, type Client, type Owned, type SavedCatalogue, type Sizes, type StockSize,
 } from '../src/index.ts';
-import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
+import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, reviewSuggestion, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { misspell, pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
+import { rehearseAccount, verifyListing } from './account-journey.ts';
 
 const STEPS = Number(process.env.STEPS ?? 60);
 const SLOTS = ['a', 'b', 'c', 'd'];
@@ -33,6 +34,19 @@ let world: World;
 beforeAll(async () => { world = await World.start(); });
 afterAll(() => world?.stop());
 
+it('keeps pending listings, personal data and moderation decisions scoped to their readers', async () => {
+  await world.reset();
+  await rehearseAccount(() => world.login(), world.anon, world.catalogue, async (id) => {
+    const path = `${id}/old.png`;
+    const bytes = 'legacy original';
+    await world.catalogue.request(`/storage/v1/object/board-images/${path}`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: bytes });
+    await world.catalogue.request(`/rest/v1/objects?bucket_id=eq.board-images&name=eq.${encodeURIComponent(path)}`, {
+      method: 'PATCH', headers: { 'content-profile': 'storage', 'content-type': 'application/json' }, body: JSON.stringify({ owner: id, owner_id: null }),
+    });
+    return { path, bytes };
+  });
+});
+
 it.each(SEEDS)('seed %i', async (seed) => {
   await world.reset();
   const random = randomFrom(seed);
@@ -53,6 +67,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
   async function whatSurfersSee(): Promise<SurferView> {
     const boards = await getBoards(world.anon);
     const nameOf = new Map(boards.map((b) => [b.id, b.name]));
+    for (const [key, id] of Object.entries(boardIds)) if (!nameOf.has(id)) nameOf.set(id, key);
     const opinions = await getOpinions(world.anon);
     const slotOf = (id: string) => SLOTS.find((slot) => people[slot]?.id === id)!;
     const nameFor = ({ id, username }: { id: string; username: string }) => (GIVEN_NAME.test(username) ? `new ${slotOf(id)}` : username);
@@ -85,6 +100,9 @@ it.each(SEEDS)('seed %i', async (seed) => {
         return {
           username: nameFor(page.surfer), height: page.surfer.height, weight: page.surfer.weight, magic: page.magic,
           quiver: page.quiver.map(({ board }) => board.name).sort(),
+          ownHeight: mine.surfer.height, ownWeight: mine.surfer.weight, shareSize: Boolean(mine.surfer.shareSize),
+          ownQuiver: mine.quiver.map(({ board, opinion }) => `${board.name.toLowerCase()}:${opinion.owned}`).sort(),
+          blocked: (await getBlocked(person.client)).map(({ id }) => slotOf(id)).sort(),
           wishlist: mine.wishlist.map(({ name }) => name).sort(),
           reads: read.map((opinion) => describeReading(nameOf.get(opinion.boardId)!.toLowerCase(), slotOf(opinion.userId), opinion)).sort(),
         };
@@ -125,11 +143,11 @@ it.each(SEEDS)('seed %i', async (seed) => {
       const page = await getBoardPage(people[reader]!.client, boardIds[board]);
       const authors = page!.opinions.map(({ userId }) => slotOf(userId));
       expect(page!.isWished, `${reader}'s bookmark on ${board} is wrong:${story()}`).toBe(Boolean(model.wishes[`${reader}>${board}`]));
-      expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).sort());
+      expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).filter((author) => !model.blocks[`${reader}>${author}`]).sort());
       expect(ranksInOrder(model, reader, board, authors), `${reader} sees ${board} in the wrong order, ${authors}:${story()}`).toBe(true);
       expect(page!.videos.map(({ youtube }) => youtube), `A board page shows the wrong videos:${story()}`).toEqual([...model.boards[board].videos].sort());
       expect(page!.favouriteFins.map(({ maker, name, surfers }) => ({ fin: `${maker} ${name}`, surfers })), `${board} has the wrong favourite fins:${story()}`)
-        .toEqual(favouriteFinsOf(model, board));
+        .toEqual(favouriteFinsOf(model, board, reader));
       expect(page!.opinions.map(({ fin }) => fin && finFor(fin.id)), `An opinion names the wrong fin:${story()}`)
         .toEqual(authors.map((author) => model.opinions[board][author].tags.fin?.[0]));
       const angles = await Promise.all(Object.entries(page!.angles).map(async ([angle, url]) => [angle, await world.download(url)]));
@@ -167,6 +185,41 @@ it.each(SEEDS)('seed %i', async (seed) => {
     if (found.length > 0 || !wanted) expect(names(found), `The phone and the server find different fins for ${wanted}:${story()}`).toEqual(names(await getFins(world.anon, { search: wanted })));
   }
 
+  async function checkExport(slot: string, story: () => string) {
+    const { client, id } = people[slot]!;
+    const data = await client.rpc<{
+      account: { id: string }; profile: { username: string; height: string | null; weight: string | null; share_size: boolean };
+      boards: { id: string }[]; fins: { id: string }[];
+      opinions: { board_id: string; owned: Owned; scores: Record<string, number> }[];
+      fin_opinions: { fin_id: string; rating: number }[]; votes: { vote: number; board_name: string; opinion_id: string }[];
+      follows: { following_id: string }[]; blocks: { blocked_id: string }[]; wishes: { board_id: string }[];
+      reports: { kind: string; target_id: string; reason: string }[];
+    }>('export_account');
+    const mine = model.surfers[slot];
+    const myPairs = (pairs: object) => Object.keys(pairs).filter((key) => key.startsWith(`${slot}>`)).map((key) => key.slice(slot.length + 1));
+    expect(data.account.id, story()).toBe(id);
+    expect(data.profile, story()).toMatchObject({ height: mine.height ?? null, weight: mine.weight ?? null, share_size: Boolean(mine.shareSize) });
+    const pending = model.pending[slot];
+    const myBoard = pending?.kind === 'board' ? [boardIds[pending.key]] : [];
+    const myFin = pending?.kind === 'fin' ? [finIds[pending.key]] : [];
+    expect(data.boards.map(({ id }) => id), story()).toEqual(myBoard);
+    expect(data.fins.map(({ id }) => id), story()).toEqual(myFin);
+    expect(data.opinions.map((o) => [o.board_id, o.owned, o.scores]).sort(), story()).toEqual([
+      ...Object.entries(model.opinions).flatMap(([board, by]) => by[slot] ? [[boardIds[board], by[slot].owned, by[slot].scores]] : []),
+      ...myBoard.flatMap((id) => pending.rating ? [[id, 'before', { overall_rating: pending.rating.stars, buy_again: 1 }]] : []),
+    ].sort());
+    expect(data.fin_opinions.map((o) => [o.fin_id, o.rating]).sort(), story()).toEqual([
+      ...Object.entries(model.finOpinions).flatMap(([fin, by]) => by[slot] ? [[finIds[fin], by[slot].rating]] : []),
+      ...myFin.flatMap((id) => pending.rating ? [[id, pending.rating.stars]] : []),
+    ].sort());
+    expect(data.votes.map((vote) => [vote.board_name, vote.vote]).sort(), story()).toEqual(
+      Object.entries(model.opinions).flatMap(([board, by]) => Object.values(by).filter((o) => o.votes[slot]).map((o) => [model.boards[board].name, o.votes[slot]])).sort());
+    expect(data.follows.map((row) => row.following_id).sort(), story()).toEqual(myPairs(model.follows).map((other) => people[other]!.id).sort());
+    expect(data.blocks.map((row) => row.blocked_id).sort(), story()).toEqual(myPairs(model.blocks).map((other) => people[other]!.id).sort());
+    expect(data.wishes.map((row) => row.board_id).sort(), story()).toEqual(myPairs(model.wishes).map((board) => boardIds[board]).sort());
+    expect(data.reports.map((r) => [r.kind, r.target_id, r.reason]).sort(), story()).toEqual(myPairs(model.reports).map((other) => ['surfer', people[other]!.id, model.reports[`${slot}>${other}`]]).sort());
+  }
+
   async function checkList(story: () => string): Promise<void> {
     const keyOf = (id: string) => Object.keys(boardIds).find((key) => boardIds[key] === id)!;
     const sizes = pick(WANTED);
@@ -192,7 +245,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     const others = Object.keys(model.surfers).filter((s) => s !== slot);
     const boards = Object.keys(model.boards);
     const fins = Object.keys(model.fins);
-    const opinions = Object.entries(model.opinions).flatMap(([board, by]) => Object.keys(by).map((author) => ({ board, author })));
+    const opinions = Object.entries(model.opinions).flatMap(([board, by]) => Object.keys(by).filter((author) => !model.blocks[`${slot}>${author}`]).map((author) => ({ board, author })));
     const file = `photo-${history.length}`;
     const opinionId = async (o: { board: string; author: string }) =>
       (await getOpinions(world.anon, { boardId: boardIds[o.board], userId: people[o.author]!.id }))[0].id;
@@ -209,7 +262,10 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const type = pick<BoardType>(['FISH', 'LOG']);
         return {
           name: `${slot} adds board ${name} by ${shaper}`,
-          run: async () => { boardIds[key] = await addBoard(me.client, { name: ` ${name}`, shaper: `${shaper} `, type }); },
+          run: async () => {
+            boardIds[key] = await addBoard(me.client, { name: ` ${name}`, shaper: `${shaper} `, type });
+            await verifyListing(world.catalogue, 'board', boardIds[key], true);
+          },
           apply: (m) => (m.shapers[shaperKey] ??= { name: shaper }, m.boards[key] ??= { name, shaper: shaperKey, type, photos: [], shaperPhotos: {}, videos: [], sizes: [] }, m),
         };
       },
@@ -217,10 +273,11 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const height = pick([`5'10"`, `6'2"`]);
         const weight = pick(['70 kg', '75', '160 lbs', '200 lbs']);
         const username = recase(pick(['Kook', 'Grom', 'SaltyDawg', 'under_score', 'underXscore']));
+        const shareSize = random() < 0.5;
         return {
-          name: `${slot} becomes ${username}, ${height}, ${weight}`,
-          run: () => updateSurfer(me.client, me.id, { height, weight, username }),
-          apply: (m) => nameTaken(m, slot, username) ? null : (Object.assign(m.surfers[slot], { height, weight, username }), m),
+          name: `${slot} becomes ${username}, ${height}, ${weight}, size ${shareSize ? 'shared' : 'private'}`,
+          run: () => updateSurfer(me.client, me.id, { height, weight, username, shareSize }),
+          apply: (m) => nameTaken(m, slot, username) ? null : (Object.assign(m.surfers[slot], { height, weight, username, shareSize }), m),
         };
       },
       () => {
@@ -229,23 +286,61 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const key = `${maker} ${name}`.toLowerCase();
         return {
           name: `${slot} adds fin ${maker} ${name}`,
-          run: async () => { finIds[key] = await addFin(me.client, { maker: ` ${maker}`, name: `${name} ` }); },
+          run: async () => {
+            finIds[key] = await addFin(me.client, { maker: ` ${maker}`, name: `${name} ` });
+            await verifyListing(world.catalogue, 'fin', finIds[key], true);
+          },
           apply: (m) => (m.fins[key] ??= { maker, name }, m),
         };
       },
     ];
 
+    steps.push(() => {
+      const pending = model.pending[slot];
+      if (!pending) {
+        const kind = pick(['board', 'fin'] as const);
+        const name = `Prototype ${history.length}`;
+        const key = (kind === 'board' ? name : `Workshop ${name}`).toLowerCase();
+        return {
+          name: `${slot} suggests private ${kind} ${name}`,
+          run: async () => {
+            if (kind === 'board') boardIds[key] = await addBoard(me.client, { name, shaper: 'Workshop', type: 'FISH' });
+            else finIds[key] = await addFin(me.client, { maker: 'Workshop', name });
+          },
+          apply: (m) => (m.pending[slot] = { kind, key, name }, m),
+        };
+      }
+      const { kind, key } = pending;
+      const id = (kind === 'board' ? boardIds : finIds)[key];
+      if (random() < (pending.rating ? 0.25 : 0.7)) {
+        const stars = pick([1, 3, 5]);
+        return {
+          name: `${slot} privately rates ${key} ${stars}/5`,
+          run: () => kind === 'board'
+            ? submitOpinion(me.client, { boardId: id, owned: 'before', scores: { overall_rating: stars, buy_again: 1 }, tags: {} })
+            : rateFin(me.client, me.id, { finId: id, rating: stars }),
+          apply: (m) => (m.pending[slot].rating = { stars, since: pending.rating?.since ?? history.length }, m),
+        };
+      }
+      const approve = random() < 0.5;
+      return {
+        name: `review ${key}: ${approve ? 'approve' : 'reject'}`,
+        run: () => verifyListing(world.catalogue, kind, id, approve),
+        apply: (m) => reviewSuggestion(m, slot, approve),
+      };
+    });
+
     if (fins.length) {
       const fin = pick(fins);
       const rating = pick([1, 3, 5, 0, 6]);
-      const text = pick([undefined, 'Drivey.', 'Held in when it mattered.']);
+      const text = pick([undefined, 'Drivey.', 'Held in when it mattered.', 'Contact spam@example.com']);
       const keepText = random() < 0.5;
       const critic = pick(others.length ? [slot, slot, pick(others)] : [slot]);
       steps.push(() => ({
         name: `${slot} rates fin ${fin} ${rating}/5${critic === slot ? '' : ` as ${critic}`}${keepText ? ', keeping the words' : ''}`,
         run: () => rateFin(me.client, people[critic]!.id, { finId: finIds[fin], rating, text, keepText }),
         apply: (m) => {
-          if (critic !== slot || rating < 1 || rating > 5) return null;
+          if (critic !== slot || rating < 1 || rating > 5 || text?.includes('@')) return null;
           (m.finOpinions[fin] ??= {})[slot] = { rating, text: text ?? (keepText ? m.finOpinions[fin][slot]?.text : undefined) };
           return m;
         },
@@ -272,12 +367,12 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const keepRest = random() < 0.3;
         const owned = pick<Owned | undefined>([undefined, 'now', 'before', 'never']);
         const tags = pick<Record<string, string[]>>([{}, { fin_setup: ['TWIN'] }, { quiver_role: ['DAILY DRIVER'] }, { fin: [] }, ...fins.map((fin) => ({ fin: [fin] }))]);
-        const text = pick([undefined, 'Paddles like a log.', `Magic. "It's" 100% \\ mine`]);
+        const text = pick([undefined, 'Paddles like a log.', `Magic. "It's" 100% \\ mine`, 'See https://spam.example']);
         return {
           name: `${slot} rates ${board} ${rating}/5, speed ${speed}${keepRest ? ', keeping the rest' : ''}, has it ${owned}`,
-          run: () => submitOpinion(me.client, { owned, boardId: boardIds[board], text, scores, tags: { ...tags, ...(tags.fin && { fin: tags.fin.map((fin) => finIds[fin]) }) }, keepRest }),
+          run: () => submitOpinion(me.client, { owned, keepRest, boardId: boardIds[board], text, scores, tags: { ...tags, ...(tags.fin && { fin: tags.fin.map((fin) => finIds[fin]) }) } }),
           apply: (m) => {
-            if (rating < 1 || rating > 5 || (speed ?? 1) > 10) return null;
+            if (rating < 1 || rating > 5 || (speed ?? 1) > 10 || text?.includes('https://')) return null;
             const old = m.opinions[board]?.[slot];
             const rest = keepRest ? old : undefined;
             const keepsFin = keepRest ? !tags.fin?.length : !tags.fin;
@@ -405,8 +500,11 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const other = pick(others);
         const pair = `${slot}>${other}`;
         return pick<Step>([
-          { name: `${pair} follow`, run: () => follow(me.client, me.id, people[other]!.id), apply: (m) => (m.follows[pair] = true, m) },
+          ...(!model.blocks[pair] ? [{ name: `${pair} follow`, run: () => follow(me.client, me.id, people[other]!.id), apply: (m: Model) => (m.follows[pair] = true, m) }] : []),
           { name: `${pair} unfollow`, run: () => unfollow(me.client, me.id, people[other]!.id), apply: (m) => (delete m.follows[pair], m) },
+          { name: `${pair} block`, run: () => setBlocked(me.client, people[other]!.id, true), apply: (m) => (m.blocks[pair] = true, delete m.follows[pair], m) },
+          { name: `${pair} unblock`, run: () => setBlocked(me.client, people[other]!.id, false), apply: (m) => (delete m.blocks[pair], m) },
+          { name: `${pair} report`, run: () => reportContent(me.client, 'surfer', people[other]!.id, 'Please review this profile.'), apply: (m) => (m.reports[pair] = 'Please review this profile.', m) },
         ]);
       },
       () => {
@@ -454,6 +552,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     if (random() < 0.2) world.dropOneRead();
     expect(await whatSurfersSee(), `Surfers see the wrong thing:${story()}`).toEqual(whatSurfersShouldSee(model, SLOTS));
     await checkCatalogue(story);
+    if ((i % 5 === 0 || i === STEPS - 1) && Object.keys(model.surfers).length) await checkExport(pick(Object.keys(model.surfers)), story);
     if (Object.keys(model.fins).length > 0) {
       const { maker, name } = pick(Object.values(model.fins));
       const typo = misspell(random, `${maker} ${name}`);

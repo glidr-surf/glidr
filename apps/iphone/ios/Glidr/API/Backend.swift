@@ -19,8 +19,22 @@ enum BackendError: Error {
   case unreachable
 }
 
+func feedback(_ error: Error, otherwise: String = "That didn't go through. Try again in a sec.") -> String {
+  if case BackendError.refused(_, "P0001") = error {
+    return "Glidr couldn't accept that text. Remove abusive language or personal details and try again."
+  }
+  return otherwise
+}
+
 actor Backend {
   static let shared = Backend()
+  static let signedOut = Notification.Name("GlidrSignedOut")
+  @TaskLocal static var account: String?
+  private let connection: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.urlCache = nil
+    return URLSession(configuration: configuration)
+  }()
 
   private static let base = URL(string: setting("GlidrBackend"))!
   private static let key = setting("GlidrKey")
@@ -35,6 +49,13 @@ actor Backend {
     #if DEBUG
     if UserDefaults.standard.bool(forKey: "GlidrSignedOut") { Keychain.save(nil) }
     #endif
+    let legacy = URL.cachesDirectory.appending(path: "answers")
+    if FileManager.default.fileExists(atPath: legacy.path) {
+      try? FileManager.default.removeItem(at: legacy)
+      URLCache.shared.removeAllCachedResponses()
+    }
+    try? FileManager.default.removeItem(at: URL.temporaryDirectory.appending(path: "GlidrExports"))
+    UserDefaults.standard.removeObject(forKey: "me")
     session = Keychain.load()
   }
 
@@ -71,38 +92,45 @@ actor Backend {
     asked[url] = task
     defer { if asked[url] == task { asked[url] = nil } }
     let data = try await task.value
-    if asked[url] == task {
-      answers[url] = (data, .now)
-      if let file = Self.savedFile(url, for: session) { try? data.write(to: file, options: .atomic) }
-    }
+    try Task.checkCancellation()
+    guard asked[url] == task else { throw CancellationError() }
+    answers[url] = (data, .now)
+    if let file = Self.savedFile(url, for: session) { try? data.write(to: file, options: .atomic) }
     return data
   }
 
   func forgetAnswers() {
+    for task in asked.values { task.cancel() }
     (answers, asked) = ([:], [:])
-    try? FileManager.default.removeItem(at: Self.folder.appending(path: "surfer_page"))
   }
 
   private static let folder: URL = {
-    let folder = URL.cachesDirectory.appending(path: "answers")
+    let folder = URL.cachesDirectory.appending(path: "guest-catalogue")
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder
   }()
 
   private static func savedFile(_ url: URL, for session: Session?) -> URL? {
-    switch url.lastPathComponent {
-    case "home_page", "shapers", "shaper_stats": folder.appending(path: url.lastPathComponent)
-    case "surfer_page" where url.query()?.contains(session?.userId ?? "nobody") == true: folder.appending(path: "surfer_page")
-    default: nil
-    }
+    guard session == nil, ["shapers", "shaper_stats"].contains(url.lastPathComponent) else { return nil }
+    return folder.appending(path: url.lastPathComponent)
   }
 
   func shelf(after known: Shelf?) async throws -> Shelf {
-    let data = try await send(makeRequest("rest/v1/rpc/shelf", ["p_known": known?.version]))
+    let reader = session?.userId
+    let data = try await send(makeRequest("rest/v1/rpc/shelf", ["p_known": known?.version, "p_pending": "true"]))
+    guard reader == session?.userId else { throw CancellationError() }
     let reply: Shelf.Reply = try decode(data)
-    if reply.boards != nil { try? data.write(to: Self.folder.appending(path: "shelf"), options: .atomic) }
-    try? JSONEncoder().encode(reply.scores).write(to: Self.folder.appending(path: "scores"), options: .atomic)
-    guard let boards = reply.boards ?? known?.boards, let fins = reply.fins ?? known?.fins else { throw BackendError.notSaved }
+    if session == nil {
+      if reply.boards != nil { try? data.write(to: Self.folder.appending(path: "shelf"), options: .atomic) }
+      try? JSONEncoder().encode(reply.scores).write(to: Self.folder.appending(path: "scores"), options: .atomic)
+    }
+    guard var boards = reply.boards ?? known?.boards, var fins = reply.fins ?? known?.fins else { throw BackendError.notSaved }
+    if reply.boards == nil { boards.removeAll { $0.pending == true } }
+    if reply.fins == nil { fins.removeAll { $0.pending == true } }
+    if let pending = reply.pending {
+      boards += pending.boards
+      fins += pending.fins
+    }
     return Shelf(version: reply.version, boards: boards, fins: fins, scores: reply.scores)
   }
 
@@ -138,9 +166,21 @@ actor Backend {
     var request = makeRequest("storage/v1/object/images/\(path)", method: "POST")
     request.setValue(type, forHTTPHeaderField: "Content-Type")
     request.setValue("true", forHTTPHeaderField: "x-upsert")
-    request.setValue("max-age=31536000", forHTTPHeaderField: "Cache-Control")
+    request.setValue("max-age=0", forHTTPHeaderField: "Cache-Control")
     request.httpBody = data
     _ = try await send(request)
+  }
+
+  func accountExport() async throws -> Data {
+    try await send(makeRequest("rest/v1/rpc/export_account", method: "POST", json: [String: String]()))
+  }
+
+  func exportPhoto(_ path: String, bucket: String) async throws -> Data {
+    try await send(makeRequest("storage/v1/object/\(bucket)/\(path)"))
+  }
+
+  func deleteFiles(_ paths: [String], bucket: String) async throws {
+    _ = try await send(makeRequest("storage/v1/object/\(bucket)", method: "DELETE", json: ["prefixes": paths]))
   }
 
   func deleteFiles(in folder: String) async throws {
@@ -160,14 +200,20 @@ actor Backend {
   }
 
   func signOut() async {
+    if let account = Self.account, account != session?.userId { return }
     let old = session
     keep(nil)
-    forgetAnswers()
     if let old { _ = try? await deliver(makeRequest("auth/v1/logout", ["scope": "local"], method: "POST"), as: old) }
   }
 
   private func send(_ request: URLRequest) async throws -> Data {
-    try await deliver(request, as: currentSession())
+    let id = session?.userId
+    if let account = Self.account, account != id { throw CancellationError() }
+    let current = try await currentSession()
+    guard current?.userId == id else { throw CancellationError() }
+    let data = try await deliver(request, as: current)
+    guard session?.userId == id else { throw CancellationError() }
+    return data
   }
 
   private func currentSession() async throws -> Session? {
@@ -202,8 +248,11 @@ actor Backend {
   }
 
   private func keep(_ next: Session?) {
+    let changed = session?.userId != next?.userId
+    if changed { forgetAnswers() }
     session = next
     Keychain.save(next)
+    if changed && next == nil { NotificationCenter.default.post(name: Self.signedOut, object: nil) }
   }
 
   private func makeRequest(_ path: String, _ query: [String: String?] = [:], method: String = "GET") -> URLRequest {
@@ -229,7 +278,7 @@ actor Backend {
     var request = original
     request.setValue(Self.key, forHTTPHeaderField: "apikey")
     if let session { request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization") }
-    guard let (data, response) = try? await URLSession.shared.data(for: request), let status = (response as? HTTPURLResponse)?.statusCode else {
+    guard let (data, response) = try? await connection.data(for: request), let status = (response as? HTTPURLResponse)?.statusCode else {
       try Task.checkCancellation()
       throw BackendError.unreachable
     }

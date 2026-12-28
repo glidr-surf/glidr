@@ -6,6 +6,7 @@ import type { Loaded } from '../lib/load';
 import { colors, moves, PAD, PAGE, radius, stroke, TOUCH } from '../theme';
 import { Button, IconButton, TextButton } from './Button';
 import { Icon } from './Icon';
+import { PolicyLinks } from './Community';
 import { Logo } from './Logo';
 import { Heading, Small, T } from './T';
 import { useLayout } from './useLayout';
@@ -56,6 +57,7 @@ export function Foot() {
         Community-owned. <Small testID="source" role="link" weight="strong" color={colors.ink} onPress={() => void Linking.openURL(SOURCE)}>Open source</Small>. Nobody pays to be on here.
       </Small>
       <TextButton onPress={() => void Linking.openURL(TESTFLIGHT)}>Get the iPhone app</TextButton>
+      <PolicyLinks />
     </View>
   );
 }

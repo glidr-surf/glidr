@@ -80,7 +80,6 @@ struct FinsScreen: View {
 
 struct FinScreen: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.openURL) private var openURL
   let id: String
 
   var body: some View {
@@ -114,9 +113,9 @@ struct FinScreen: View {
         .foregroundStyle(Color.ink)
         .padding(.horizontal, 20)
       }
+      .toolbar { if page.fin.pending != true { ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .fin(id)) } } }
     }
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .fin(id)) } }
   }
 
   private func head(_ fin: Fin) -> some View {
@@ -125,10 +124,9 @@ struct FinScreen: View {
         .background(Color.well, in: .rect(cornerRadius: .posterRadius)).padding(.top, 8).padding(.bottom, 20)
       Text(fin.maker).font(.copyStrong).foregroundStyle(Color.mid)
       Headline(fin.name)
+      if fin.pending == true { PendingNotice().padding(.top, 8) }
       Text(specs(fin)).font(.small).foregroundStyle(Color.mid).padding(.top, 8)
-      if let source = fin.sourceUrl.flatMap(URL.init(string:)) {
-        Button(fin.photo == nil ? "See them at \(fin.maker)" : "Photo by \(fin.maker)") { openURL(source) }.buttonStyle(LinkButton(font: .tinyStrong)).foregroundStyle(Color.mid)
-      }
+      ProductCredit(maker: fin.maker, name: fin.name, source: fin.sourceUrl, pictured: fin.photo != nil).foregroundStyle(Color.mid)
     }
     .padding(.bottom, 24)
   }
@@ -174,7 +172,11 @@ private struct FinOpinionCard: View {
         Stars(rating: Double(opinion.rating), size: .xs)
       }
       if let text = opinion.text { Text(text).font(.copy).lineSpacing(2) }
-      if opinion.isMine { Button("Delete") { isDeleting = true }.buttonStyle(.link).foregroundStyle(Color.mid).padding(.bottom, -12).accessibilityIdentifier("delete-fin-opinion") }
+      if opinion.isMine {
+        Button("Delete") { isDeleting = true }.buttonStyle(.link).foregroundStyle(Color.mid).padding(.bottom, -12).accessibilityIdentifier("delete-fin-opinion")
+      } else {
+        SafetyMenu(kind: .fin, id: opinion.id, authorId: opinion.userId, username: opinion.username)
+      }
     }
     .card()
     .confirmationDialog("Delete what you said about the \(fin.name)?", isPresented: $isDeleting, titleVisibility: .visible) {

@@ -36,10 +36,16 @@ It checks the types, simulates surfers on bad connections and walks through the 
 
 [AGENTS.md](./AGENTS.md) has the layout, the house rules and the traps, for humans too.
 
-Found a security problem? Email dominik.harz@gmail.com rather than opening an issue.
+Found a security problem? Email [contact@glidr.surf](mailto:contact@glidr.surf?subject=Security) rather than opening an issue.
+
+The operator runs `pnpm review` with a signed-in Supabase CLI to see reports and private suggestions. Check the listing independently before `pnpm review approve board ID`. Use `reject` for invalid suggestions, `hide` or `restore` for opinions, `suspend` or `reinstate` for surfers and `dismiss` to clear a report. Use the kind and ID in the queue. Prefix with `STAGING=1` to practise on staging.
 
 Photos are cut out in the browser with [U²-Net](https://github.com/xuebinqin/U-2-Net) (Apache 2.0) and on iPhone with Apple's Vision.
 
 ## License
 
-[MIT](./LICENSE) © Dominik Harz
+The code is [MIT](./LICENSE) © Dominik Harz. Fork it, run your own service and keep the licence notice.
+
+[Download the catalogue](https://glidr.surf/data). Glidr releases its rights in the factual catalogue and anonymous statistics in that download under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Photos, opinions, branding and third-party rights are not included. Authors keep their work.
+
+[Terms](https://glidr.surf/terms) · [Privacy](https://glidr.surf/privacy) · [Community rules and reports](https://glidr.surf/community)

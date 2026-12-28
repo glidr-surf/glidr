@@ -5,7 +5,7 @@ import type { Angle, BoardPage } from '@glidr/data';
 import { lifted } from './Pic';
 import { colors, radius } from '../theme';
 import { Section } from './Page';
-import { T } from './T';
+import { ProductCredit } from './ProductCredit';
 
 const VIEWS: { angle: Angle; name: string; ratio: number }[] = [
   { angle: 'bottom', name: 'Bottom', ratio: 4 },
@@ -18,7 +18,7 @@ export function Angles({ board, angles }: Pick<BoardPage, 'board' | 'angles'>) {
   return (
     <Section title={shown.map(({ name }, index) => (index ? name.toLowerCase() : name)).join(' and ')}>
       <View style={styles.well}>{shown.map((view) => <Lying key={view.name} {...view} />)}</View>
-      <T size="tiny" color={colors.mid} style={{ marginTop: 8 }}>Photo by {board.shaper}</T>
+      <ProductCredit maker={board.shaper} name={board.name} source={board.sourceUrl} />
     </Section>
   );
 }

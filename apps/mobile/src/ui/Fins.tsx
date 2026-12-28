@@ -31,7 +31,7 @@ export function FinRow({ fin, end, onPress, testID = `fin-${fin.id}` }: { fin: F
       <View style={styles.well}><FinPic photo={fin.photo} size={48} /></View>
       <View style={{ flex: 1 }}>
         <T weight="strong">{fin.name}</T>
-        <Small>{fin.maker}</Small>
+        <Small>{fin.maker}{fin.pending && ' · Pending review'}</Small>
       </View>
       {end ?? (fin.opinionCount > 0 && <Rated rating={fin.rating} count={fin.opinionCount} />)}
     </Pressable>

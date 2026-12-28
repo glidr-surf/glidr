@@ -35,6 +35,7 @@ export { getOpinions, submitOpinion, setOwned, voteOnOpinion, deleteOpinion } fr
 export { getShapers, getShaper } from './queries/shapers.ts';
 export { getBoardPage, getComparison, getHomePage, getNextBoards, getSurferPage } from './queries/pages.ts';
 export { join, updateSurfer } from './queries/surfers.ts';
-export { deleteAccount } from './queries/account.ts';
+export { deleteAccount, downloadMyData } from './queries/account.ts';
+export { reportContent, setBlocked, getBlocked } from './queries/safety.ts';
 export { follow, unfollow } from './queries/follows.ts';
 export { unwish, wish } from './queries/wishes.ts';

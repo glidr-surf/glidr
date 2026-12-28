@@ -1,6 +1,4 @@
-import type { Board, HomePage } from '@glidr/data';
+import type { Board } from '@glidr/data';
 
-const { glidrHomes = [], glidrBoard } = globalThis as { glidrHomes?: HomePage[]; glidrBoard?: Board };
-
-export const publishedHome: HomePage | undefined = glidrHomes[Math.floor(Math.random() * glidrHomes.length)];
+const { glidrBoard } = globalThis as { glidrBoard?: Board };
 export const publishedBoard = (id: string): Board | undefined => (glidrBoard?.id === id ? glidrBoard : undefined);

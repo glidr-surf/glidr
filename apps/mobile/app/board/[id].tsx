@@ -19,15 +19,16 @@ import { Scale, Waves } from '../../src/ui/Charts';
 import { Angles } from '../../src/ui/Angles';
 import { FinRow, surfers } from '../../src/ui/Fins';
 import { OpinionCard } from '../../src/ui/OpinionCard';
+import { PENDING } from '../../src/ui/Community';
 import { Card, Foot, Rest, Row, Section, Top, Trouble, UnderClock } from '../../src/ui/Page';
 import { Pic } from '../../src/ui/Pic';
+import { ProductCredit } from '../../src/ui/ProductCredit';
 import { TapStars } from '../../src/ui/Stars';
 import { Icon } from '../../src/ui/Icon';
 import { Display, Heading, Small, T } from '../../src/ui/T';
 import { Watch } from '../../src/ui/Watch';
 import { useLayout } from '../../src/ui/useLayout';
 
-const REPORT = 'mailto:dominik.harz@gmail.com?subject=';
 const SIZES_SHOWN = 5;
 const NO_BREAK = '\u00a0';
 const POSTER = 480;
@@ -54,7 +55,7 @@ export default function BoardPage() {
         <View style={styles.top}><Top /></View>
         <View style={styles.split}>
           <Poster board={board} page={page} />
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.column}>{facts}</ScrollView>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.column}>{facts}<Foot /></ScrollView>
         </View>
       </View>
     );
@@ -96,16 +97,14 @@ function Poster({ board, page }: { board: Board; page: Page | null }) {
         <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T weight="strong" color={color}>{board.shaper}</T></Link>
         <Display size={wide ? 'xl' : 'l'} room={room} color={color} role="heading">{board.name}</Display>
         <T size="small" color={color} style={{ marginTop: 8 }}>{[sentence(board.type), ...stock].flatMap((part) => part ? part.replaceAll(' ', NO_BREAK) : []).join(' · ')}</T>
-        {photo && !photo.by && (board.sourceUrl
-          ? <TextButton size="tiny" color={color} onPress={() => void Linking.openURL(board.sourceUrl!)}>Photo by {board.shaper}</TextButton>
-          : <T size="tiny" weight="strong" color={color} style={{ marginTop: 12 }}>Photo by {board.shaper}</T>)}
+        {photo && !photo.by && <ProductCredit maker={board.shaper} name={board.name} source={board.sourceUrl} color={color} />}
         {photo?.by && (
           <View style={styles.credit}>
             <T size="tiny" weight="strong" color={color}>Photo by {photo.by.username}</T>
-            <TextButton size="tiny" color={color} onPress={() => void Linking.openURL(`${REPORT}${encodeURIComponent(`Photo of ${board.name}, ${board.id}`)}`)}>Report</TextButton>
+            <TextButton size="tiny" color={color} onPress={() => void Linking.openURL(`mailto:contact@glidr.surf?subject=${encodeURIComponent(`Photo of ${board.name}, ${board.id}`)}`)}>Report photo</TextButton>
           </View>
         )}
-        {!photo && <TextButton color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
+        {!photo && !board.pending && <TextButton color={color} onPress={() => open({ step: 'rate', boardId: board.id })}>Got one? Add a photo</TextButton>}
       </View>
       <View style={styles.stage}>
         <Pic board={board} photo={photo?.url} height={tall} lift="poster" />
@@ -121,7 +120,7 @@ function Poster({ board, page }: { board: Board; page: Page | null }) {
         {!wide && <IconButton name="back" label="Back" fill={colors.paper} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
         <View style={{ flex: 1 }} />
         {!isMine && <Bookmark boardId={board.id} isWished={page?.isWished ?? false} fill={colors.paper} />}
-        <IconButton name="share" label="Share this board" fill={colors.paper} onPress={tell} />
+        {!board.pending && <IconButton name="share" label="Share this board" fill={colors.paper} onPress={tell} />}
       </View>
     </View>
   );
@@ -142,6 +141,7 @@ function Verdict({ board, again, mine, canRate = true }: { board: Board; again?:
   return (
     <View style={{ gap: 8 }}>
       <Card>
+        {board.pending && <Small>{PENDING}</Small>}
         {board.opinionCount === 0 ? <Heading>No ratings yet</Heading> : (
           <View style={styles.score}>
             <Display size="l" testID="rating">{board.rating.toFixed(1)}</Display>

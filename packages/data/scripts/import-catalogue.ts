@@ -22,12 +22,12 @@ async function save(table: string, rows: object[]): Promise<void> {
   for (let i = 0; i < rows.length; i += BATCH) await client.upsert(table, rows.slice(i, i + BATCH), { onConflict: 'id' });
 }
 
-const shaperIds = new Map((await all<Named>(client, 'shapers', { select: 'id,name' })).map(({ id, name }) => [plain(name), id]));
+const shaperIds = new Map((await all<Named>(client, 'shapers', { select: 'id,name', status: 'eq.approved' })).map(({ id, name }) => [plain(name), id]));
 const newShapers = [...new Set(catalogue.map(({ shaper }) => shaper))].filter((name) => !shaperIds.has(plain(name)));
 await save('shapers', newShapers.map((name) => ({ id: idFor(plain(name)), name, status: 'approved' })));
 for (const name of newShapers) shaperIds.set(plain(name), idFor(plain(name)));
 
-const saved = new Map((await all<SavedBoard>(client, 'boards', { select: '*' })).map((board) => [`${board.shaper_id}/${plain(board.name)}`, board]));
+const saved = new Map((await all<SavedBoard>(client, 'boards', { select: '*', status: 'eq.approved' })).map((board) => [`${board.shaper_id}/${plain(board.name)}`, board]));
 const known: object[] = [];
 const added: object[] = [];
 for (const { shaper, name, type, sizes, url } of catalogue) {

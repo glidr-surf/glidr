@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-import { deleteAccount, type Surfer } from '@glidr/data';
+import { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { deleteAccount, downloadMyData, type Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
-import { refreshScreens } from '../lib/load';
 import { supabase } from '../lib/supabase';
-import { colors } from '../theme';
+import { colors, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
-import { T } from '../ui/T';
+import { PolicyLinks } from '../ui/Community';
+import { Small, T } from '../ui/T';
 import { Ask, Frame } from './Frame';
+import { BlockedSurfers } from './Safety';
 import { useSheet } from './SheetContext';
 import { useMe } from './useMe';
 
@@ -16,48 +17,71 @@ export function Settings({ step }: { step: 'settings' | 'size' }) {
   return user && <MySettings user={user} step={step} />;
 }
 
+type Action = 'ready' | 'exporting' | 'export-failed' | 'confirm' | 'deleting' | 'delete-failed' | 'signing-out' | 'signout-failed' | { zip: Blob };
+
+function ZipLink({ zip }: { zip: Blob }) {
+  const [href, setHref] = useState('');
+  useEffect(() => {
+    const url = URL.createObjectURL(zip);
+    setHref(url);
+    return () => URL.revokeObjectURL(url);
+  }, [zip]);
+  return href ? <Pressable testID="save-zip" role="link" {...{ href, hrefAttrs: { download: 'glidr.zip' } }} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
+    <T weight="strong">Download glidr.zip</T>
+  </Pressable> : null;
+}
+
 function MySettings({ user, step }: { user: Surfer; step: 'settings' | 'size' }) {
   const { signOut } = useAuth();
-  const { close, say } = useSheet();
+  const { close } = useSheet();
   const { status, save, nameField, sizeFields } = useMe(user);
-  const [leaving, setLeaving] = useState<'no' | 'asked' | 'going' | 'failed'>('no');
+  const [action, setAction] = useState<Action>('ready');
+  const busy = status === 'saving' || action === 'exporting' || action === 'signing-out';
 
-  const leave = async () => {
-    setLeaving('going');
+  const exportZip = async () => {
+    setAction('exporting');
     try {
-      await deleteAccount(supabase, user.id);
-      await signOut();
-      refreshScreens();
-      close();
-      say('Gone. Like it never happened.');
-    } catch {
-      setLeaving('failed');
-    }
+      const blob = await downloadMyData(supabase);
+      if ((await supabase.session())?.user.id === user.id) setAction({ zip: blob });
+    } catch { setAction('export-failed'); }
   };
 
-  return (
-    <Frame
-      title={step === 'size' ? 'What size are you?' : 'Settings'}
-      foot={<Button testID="save-me" label={status === 'saving' ? 'Saving' : 'Save'} disabled={status === 'saving'} onPress={async () => { if (await save()) close(); }} />}
-    >
-      {step === 'size' ? <T>We'll put opinions from surfers within ten pounds of you first.</T> : nameField('Name')}
-      {sizeFields}
-      {step === 'settings' && (
-        <View style={{ marginTop: 20 }}>
-          <Ask>
-            <TextButton testID="sign-out" onPress={async () => { close(); await signOut(); }}>Sign out</TextButton>
-            {leaving === 'no' ? (
-              <TextButton testID="delete-account" color={colors.red} onPress={() => setLeaving('asked')}>Delete my account</TextButton>
-            ) : (
-              <View style={{ gap: 12, marginTop: 8 }}>
-                <T>{leaving === 'failed' ? "Couldn't delete it. Try again in a sec." : 'Your opinions, photos and votes go for good. No undo.'}</T>
-                <Button look="danger" testID="confirm-delete" label={leaving === 'going' ? 'Deleting' : 'Delete it all'} disabled={leaving === 'going'} onPress={leave} />
-                <Button look="quiet" label="Keep it" onPress={() => setLeaving('no')} />
-              </View>
-            )}
-          </Ask>
-        </View>
-      )}
-    </Frame>
-  );
+  const leave = async () => {
+    setAction('deleting');
+    try { await deleteAccount(supabase, user.id); }
+    catch { setAction('delete-failed'); return; }
+    try { await signOut('deletion'); }
+    catch { setAction('signout-failed'); }
+  };
+  const logOut = async () => {
+    setAction('signing-out');
+    try { await signOut(); }
+    catch { setAction('signout-failed'); }
+  };
+
+  if (action === 'confirm' || action === 'delete-failed' || action === 'deleting') return <Frame locked={action === 'deleting'} title="Delete your account?" foot={<Button look="danger" testID="confirm-delete" label={action === 'deleting' ? 'Deleting' : 'Delete it all'} disabled={action === 'deleting'} onPress={leave} />}>
+    <T>Your profile, opinions, photos, votes and private quiver will be permanently deleted from Glidr. This can’t be undone. Download your ZIP first if you want a copy.</T>
+    {action === 'delete-failed' && <Small role="alert" color={colors.red}>Glidr couldn’t confirm deletion. Try again, or contact support through community help.</Small>}
+    <PolicyLinks pages={['community']} />
+    <Button look="quiet" testID="cancel-delete" label={action === 'delete-failed' ? 'Back to settings' : 'Keep my account'} disabled={action === 'deleting'} onPress={() => setAction('ready')} />
+  </Frame>;
+
+  return <Frame title={step === 'size' ? 'What size are you?' : 'Settings'} foot={<Button testID="save-me" label={status === 'saving' ? 'Saving' : 'Save'} disabled={busy} onPress={async () => { if (await save()) close(); }} />}>
+    {step === 'size' ? <T>We'll put opinions from surfers near your weight first.</T> : nameField}
+    {sizeFields}
+    {step === 'settings' && <View style={{ marginTop: 20 }}>
+      <BlockedSurfers />
+      <Ask title="Your data">
+        {typeof action === 'object' ? <ZipLink zip={action.zip} /> : <Button testID="download-data" look="quiet" label={action === 'exporting' ? 'Preparing ZIP' : 'Prepare my data (ZIP)'} disabled={busy} onPress={exportZip} />}
+        <Small>This archive contains your private data. Save it somewhere safe.</Small>
+        {action === 'export-failed' && <Small role="alert" color={colors.red}>Couldn’t download your ZIP. Check your connection and try again.</Small>}
+      </Ask>
+      <PolicyLinks />
+      <Ask>
+        <Button small look="quiet" testID="sign-out" disabled={busy} label={action === 'signing-out' ? 'Signing out' : 'Sign out'} onPress={logOut} />
+        {action === 'signout-failed' && <Small role="alert" color={colors.red}>Couldn’t clear this session. Try signing out again.</Small>}
+        {!busy && <TextButton testID="delete-account" color={colors.red} onPress={() => setAction('confirm')}>Delete my account</TextButton>}
+      </Ask>
+    </View>}
+  </Frame>;
 }

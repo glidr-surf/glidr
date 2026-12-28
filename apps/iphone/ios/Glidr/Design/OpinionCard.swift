@@ -8,7 +8,7 @@ struct OpinionCard: View {
   @State private var isDeleting = false
   @State private var choice: Owned?
 
-  private var owned: Owned { choice ?? opinion.owned }
+  private var owned: Owned { choice ?? opinion.owned ?? .now }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -54,6 +54,7 @@ struct OpinionCard: View {
             .accessibilityLabel("Edit or delete")
         } else {
           Votes(opinion: opinion)
+          SafetyMenu(kind: .board, id: opinion.id, authorId: opinion.userId, username: opinion.username)
         }
       }
       .frame(minHeight: 44)
@@ -87,9 +88,8 @@ struct OpinionCard: View {
   private var details: String {
     let tags = opinion.tags
     let ridden = [tags["board_length"]?.first, tags["board_volume"]?.first].compactMap(\.self).joined(separator: ", ")
-    let ownership = opinion.isMine && showsBoard || owned == .now ? "" : Words.owned.first { $0.0 == owned }!.1
     let rest = ["wave_size", "fin_setup", "quiver_role"].flatMap { tags[$0] ?? [] }.map(\.asSentence)
-    return ([ridden, ownership] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
+    return ([ridden] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }
 

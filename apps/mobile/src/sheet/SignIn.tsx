@@ -3,6 +3,8 @@ import type { Surfer } from '@glidr/data';
 import { useAuth } from '../context/AuthContext';
 import { colors, display, fonts } from '../theme';
 import { Button, TextButton } from '../ui/Button';
+import { PolicyLinks } from '../ui/Community';
+import { useMe } from './useMe';
 import { Small, T } from '../ui/T';
 import { Field, Frame } from './Frame';
 
@@ -11,6 +13,7 @@ const CODE_LENGTH = 6;
 type Login =
   | { step: 'email'; status: 'ready' | 'sending'; problem?: string }
   | { step: 'code'; status: 'ready' | 'checking'; code: string; problem?: string }
+  | { step: 'profile'; user: Surfer }
   | { step: 'finishing'; user: Surfer; isNew: boolean; status: 'working' | 'failed' };
 
 export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Surfer, isNew: boolean) => void | Promise<void> }) {
@@ -43,12 +46,15 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
     setLogin({ step: 'code', status: 'checking', code });
     try {
       const auth = await verifyCode(address, code);
-      if (auth.status === 'member') await finish(auth.user, auth.isNew);
+      if (auth.status === 'member' && auth.isNew) setLogin({ step: 'profile', user: auth.user });
+      else if (auth.status === 'member') await finish(auth.user, false);
       else setLogin({ step: 'code', status: 'ready', code: '', problem: "Can't reach Glidr. Check your connection." });
     } catch {
       setLogin({ step: 'code', status: 'ready', code: '', problem: "That code didn't work. Have another look." });
     }
   };
+
+  if (login.step === 'profile') return <NewProfile user={login.user} then={(user) => finish(user, true)} />;
 
   if (login.step === 'finishing') {
     return (
@@ -104,6 +110,16 @@ export function SignIn({ why, then }: { why: 'post' | 'return'; then: (user: Sur
         autoFocus
       />
       <Small style={{ marginTop: 12 }} color={colors.mid}>New here? The same code sets up your account.</Small>
+      <Small>By continuing, you confirm you’re 13 or older and agree to the Terms. Read the Privacy notice before signing in.</Small>
+      <PolicyLinks pages={['terms', 'privacy']} />
     </Frame>
   );
+}
+
+function NewProfile({ user, then }: { user: Surfer; then: (user: Surfer) => Promise<void> }) {
+  const { status, save, nameField, sizeFields } = useMe(user);
+  return <Frame title="Your public profile" foot={<Button testID="finish-signup" label={status === 'saving' ? 'Saving' : 'Continue'} disabled={status === 'saving'} onPress={async () => { const me = await save(); if (me) await then(me); }} />}>
+    {nameField}
+    {sizeFields}
+  </Frame>;
 }

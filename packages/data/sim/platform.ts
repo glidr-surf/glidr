@@ -182,23 +182,31 @@ export class Platform {
 
     if (route.startsWith('public/images/')) {
       const name = route.slice('public/images/'.length);
-      const file = this.files.get(name);
+      const file = this.files.get(`images/${name}`);
       return file ? new Response(file.body, { headers: { 'content-type': file.type } }) : Response.redirect(`${SEEDED_PHOTOS}/${name}`);
     }
-    if (route === 'list/images') {
+    if (route.startsWith('list/')) {
       const { prefix } = await request.json();
-      const { rows } = await objects(`?bucket_id=eq.images&name=like.${encodeURIComponent(`${prefix}/*`)}`);
-      return Response.json(rows.map(({ name }) => ({ name: name.slice(prefix.length + 1) })));
+      const { rows, ok } = await objects(`?bucket_id=eq.${encodeURIComponent(route.slice(5))}&name=like.${encodeURIComponent(`${prefix}/*`)}`);
+      return ok ? Response.json(rows.map(({ name }) => ({ name: name.slice(prefix.length + 1) }))) : refuse();
     }
-    if (route === 'images' && request.method === 'DELETE') {
+    const [bucket, ...parts] = route.split('/');
+    const name = decodeURIComponent(parts.join('/'));
+    const key = `${bucket}/${name}`;
+    if (request.method === 'GET') {
+      const { ok, rows } = await objects(`?bucket_id=eq.${encodeURIComponent(bucket)}&name=eq.${encodeURIComponent(name)}`);
+      const file = ok && rows.length === 1 && this.files.get(key);
+      return file ? new Response(file.body, { headers: { 'content-type': file.type } }) : refuse(404);
+    }
+    if (!name && request.method === 'DELETE') {
       const { prefixes } = (await request.json()) as { prefixes: string[] };
       const names = prefixes.map((name) => `"${name}"`).join(',');
-      const { rows } = await objects(`?bucket_id=eq.images&name=in.(${encodeURIComponent(names)})`, { method: 'DELETE' });
-      for (const { name } of rows) this.files.delete(name);
+      const { ok, rows } = await objects(`?bucket_id=eq.${encodeURIComponent(bucket)}&name=in.(${encodeURIComponent(names)})`, { method: 'DELETE' });
+      if (!ok) return refuse();
+      for (const { name } of rows) this.files.delete(`${bucket}/${name}`);
       return Response.json(rows);
     }
-    if (route.startsWith('images/') && request.method === 'POST') {
-      const name = route.slice('images/'.length);
+    if (name && request.method === 'POST') {
       let type = request.headers.get('content-type') ?? '';
       let body: ArrayBuffer;
       if (type.startsWith('multipart/')) {
@@ -206,11 +214,11 @@ export class Platform {
         [body, type] = [await file.arrayBuffer(), file.type];
       } else body = await request.arrayBuffer();
       const { ok } = await objects('?on_conflict=bucket_id,name', {
-        method: 'POST', body: { bucket_id: 'images', name }, prefer: 'resolution=merge-duplicates',
+        method: 'POST', body: { bucket_id: bucket, name }, prefer: 'resolution=merge-duplicates',
       });
       if (!ok) return refuse();
-      this.files.set(name, { body, type });
-      return Response.json({ Id: name, Key: `images/${name}` });
+      this.files.set(key, { body, type });
+      return Response.json({ Id: name, Key: key });
     }
     return refuse(404);
   }

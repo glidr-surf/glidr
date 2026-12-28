@@ -103,11 +103,15 @@ describe('looking around', () => {
     expect(screen.getByText('CHRISTENSON FISH')).toBeTruthy();
   });
 
-  it("shows a surfer's quiver, but not their wishlist", async () => {
+  it("shows a surfer's public opinions without revealing ownership or their wishlist", async () => {
     renderApp(`/surfer/${SALTY_DAWG}`);
     expect(await screen.findByText('SaltyDawg')).toBeTruthy();
     expect(screen.getAllByText('HYPTO KRYPTO').length).toBeGreaterThan(0);
-    expect(screen.getByTestId('quiver-past')).toBeTruthy();
+    expect(screen.getByText('Public board opinions')).toBeTruthy();
+    expect(screen.getByTestId('follow')).toBeTruthy();
+    expect(screen.queryByTestId('quiver-now')).toBeNull();
+    expect(screen.queryByTestId('quiver-past')).toBeNull();
+    expect(screen.queryByText(/Tried it/)).toBeNull();
     expect(screen.queryByTestId('quiver-wishlist')).toBeNull();
   });
 

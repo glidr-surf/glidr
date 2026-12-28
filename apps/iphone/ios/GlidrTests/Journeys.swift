@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class Journeys: XCTestCase {
-  private static let backend = "http://127.0.0.1:54321"
+  private static let backend = "http://127.0.0.1:\(ProcessInfo.processInfo.environment["GLIDR_PORT"] ?? "54321")"
   private static let key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImV4cCI6NDEwMjQ0NDgwMH0.f94_6WVcGNDRIGLY5SP1DbnPsThGrUe7VBQPvcKDM8A"
   private let hypto = "20000000-0000-0000-0000-000000000001"
   private let ghost = "20000000-0000-0000-0000-000000000008"
@@ -24,6 +24,8 @@ final class Journeys: XCTestCase {
     signIn()
     let name = "Swift\(Int(Date.now.timeIntervalSince1970) % 100_000)"
     replace("my-name", with: name)
+    write("191 cm", into: "my-height")
+    XCTAssertEqual(find("share-size").value as? String, "0")
     tap("done")
     app.tabBars.buttons["Quiver"].tap()
     see(name)
@@ -37,6 +39,22 @@ final class Journeys: XCTestCase {
     tap("quiver-past")
     XCTAssertTrue(find("board-\(hypto)").waitForExistence(timeout: 10))
     see("Past 1")
+    tap("settings")
+    tap("share-size")
+    tap("save-me")
+    tap("settings")
+    XCTAssertEqual(find("share-size").value as? String, "1")
+    tap("share-size")
+    tap("save-me")
+    tap("settings")
+    app.buttons["Sign out"].tapWhenVisible(in: app)
+    XCTAssertTrue(find("sign-in").waitForExistence(timeout: 10))
+    openHypto()
+    app.buttons[name].firstMatch.tapWhenVisible(in: app)
+    see("Public opinions")
+    see("Goes in everything.")
+    XCTAssertFalse(find("quiver-past").exists)
+    XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '191 cm'")).firstMatch.exists)
   }
 
   func testGuestBookmarksABoardThenFindsItOnTheirWishlist() {
@@ -98,7 +116,7 @@ final class Journeys: XCTestCase {
 
   func testAddsAMissingBoard() {
     signInFromQuiver()
-    let name = "Test Board \(Int(Date.now.timeIntervalSince1970))"
+    let name = "Hypto Local \(Int(Date.now.timeIntervalSince1970))"
     app.tabBars.buttons["Rate"].tap()
     let search = app.searchFields.allElementsBoundByIndex.last!
     XCTAssertTrue(search.waitForExistence(timeout: 10))
@@ -107,11 +125,26 @@ final class Journeys: XCTestCase {
     tap("add-board")
     write("Christenson", into: "new-shaper")
     tap("pick-GUN")
+    see("Only you can see this until Glidr checks the listing.")
     tap("add-it")
     tap("star-5")
+    see("Only you can see this until Glidr checks the listing.")
+    XCTAssertFalse(find("add-photo").exists)
     tap("post")
     see("Noted.")
     tap("done")
+    app.tabBars.buttons["Quiver"].tap()
+    see(name)
+    tap("settings")
+    app.buttons["Sign out"].tapWhenVisible(in: app)
+    XCTAssertTrue(find("sign-in").waitForExistence(timeout: 10))
+    app.tabBars.buttons["Rate"].tap()
+    let finder = app.searchFields.firstMatch
+    finder.tap()
+    finder.typeText("hypto")
+    see("Add “hypto”")
+    XCTAssertTrue(find("pick-\(hypto)").waitForExistence(timeout: 10))
+    XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pick-' AND label CONTAINS %@", name)).firstMatch.exists)
   }
 
   func testFindsTheBoardWhileAddingIt() {
@@ -220,6 +253,34 @@ final class Journeys: XCTestCase {
     tap("delete-fin-opinion")
     app.buttons["Delete it"].firstMatch.tap()
     see("Ridden them? Tap a star.")
+  }
+
+  func testReportsAnOpinionAndUnblocksItsAuthor() {
+    signInFromQuiver()
+    openHypto()
+    let menu = "safety-board-\(hyptoOpinion)"
+    tap(menu)
+    app.buttons["Report opinion"].tap()
+    XCTAssertFalse(find("send-report").isEnabled)
+    write("Please review this opinion.", into: "report-reason")
+    tap("send-report")
+    see("Report sent to Glidr for review.")
+    tap(menu)
+    app.buttons["Block surfer"].tap()
+    app.buttons["Block surfer"].tap()
+    XCTAssertTrue(find(menu).waitForNonExistence(timeout: 10))
+    see("Bought it on ankle-biters")
+    XCTAssertFalse(find(menu).exists)
+    app.tabBars.buttons["Quiver"].tap()
+    tap("settings")
+    tap("blocked-surfers")
+    see("SaltyDawg")
+    app.buttons["Unblock"].tapWhenVisible(in: app)
+    see("You haven't blocked anyone.")
+    app.navigationBars.buttons.firstMatch.tap()
+    tap("sheet-close")
+    app.tabBars.buttons["Browse"].tap()
+    XCTAssertTrue(find(menu).waitForExistence(timeout: 10))
   }
 
   func testFollowsThenDeletesTheAccount() {

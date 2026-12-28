@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import type { Draft } from '../lib/draft';
@@ -14,6 +14,7 @@ import { PickFin } from './PickFin';
 import { Rate } from './Rate';
 import { RateFin } from './RateFin';
 import { Settings } from './Settings';
+import { Safety } from './Safety';
 import { SheetContext, useSheet, type Next, type Sheet } from './SheetContext';
 import { SignIn } from './SignIn';
 
@@ -34,6 +35,8 @@ function Step({ sheet }: { sheet: Sheet }) {
     case 'find-fin': return <FindFin />;
     case 'rate-fin': return <RateFin {...sheet} />;
     case 'done': return <Done {...sheet} />;
+    case 'report':
+    case 'block': return <Safety {...sheet} />;
     case 'sign-in': return <SignIn {...sheet} />;
     case 'settings':
     case 'size': return <Settings {...sheet} />;
@@ -41,12 +44,27 @@ function Step({ sheet }: { sheet: Sheet }) {
 }
 
 export function SheetProvider({ children }: { children: ReactNode }) {
-  const { auth, enter } = useAuth();
+  const { auth, enter, sessionKey } = useAuth();
   const { wide, height, top } = useLayout();
   const [state, setState] = useState<{ visible: boolean; sheet: Sheet }>({ visible: false, sheet: { step: 'find' } });
   const [toast, setToast] = useState('');
-  const [drafts] = useState(() => new Map<string, Draft>());
+  const [drafts, setDrafts] = useState(() => new Map<string, Draft>());
+  const scope = useRef(sessionKey);
   const opener = useRef(0);
+  const locked = useRef(false);
+  const lockDismissal = useCallback((value: boolean) => { locked.current = value; }, []);
+  useLayoutEffect(() => {
+    if (scope.current === sessionKey) return;
+    scope.current = sessionKey;
+    locked.current = false;
+    setState({ visible: false, sheet: { step: 'find' } });
+    setToast('');
+    setDrafts(new Map());
+  }, [sessionKey]);
+
+  useEffect(() => {
+    if (auth.status === 'guest' && auth.deleted) setToast('Your account was deleted.');
+  }, [auth]);
 
   useEffect(() => {
     if (!toast) return;
@@ -54,18 +72,20 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const open = (sheet: Sheet) => { opener.current++; setState({ visible: true, sheet }); };
-  const close = () => setState((now) => ({ ...now, visible: false }));
+  const open = (sheet: Sheet) => { if (scope.current === sessionKey) { opener.current++; setState({ visible: true, sheet }); } };
+  const close = () => { if (scope.current === sessionKey && !locked.current) setState({ visible: false, sheet: { step: 'find' } }); };
+  const say = (message: string) => { if (scope.current === sessionKey) setToast(message); };
 
   const asMember = async (action: Next) => {
     const now = auth.status === 'member' || auth.status === 'guest' ? auth : await enter();
+    if (scope.current !== sessionKey) return;
     if (now.status === 'member') return action(now.user, now.isNew);
-    if (now.status !== 'guest') return setToast("Can't reach Glidr. Check your connection.");
+    if (now.status !== 'guest') return say("Can't reach Glidr. Check your connection.");
     open({ step: 'sign-in', why: 'return', then: (user, isNew) => { close(); return action(user, isNew); } });
   };
 
   return (
-    <SheetContext.Provider value={{ open, close, say: setToast, asMember, drafts }}>
+    <SheetContext.Provider value={{ open, close, lockDismissal, say, asMember, drafts }}>
       {children}
       {toast !== '' && (
         <View style={styles.toast} role="status"><T size="small" weight="strong" color={colors.paper}>{toast}</T></View>

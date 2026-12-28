@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import type { HomePage } from '@glidr/data';
 import { describeSize } from '../lib/surfer';
+import { SafetyControls } from '../sheet/Safety';
 import { colors, PAD, PAGE, radius } from '../theme';
 import { TextButton } from './Button';
 import { Carousel } from './Carousel';
@@ -48,6 +49,7 @@ function Latest({ board, opinion }: HomePage['latest'][number]) {
         <Link href={opinion.isMine ? '/you' : { pathname: '/surfer/[id]', params: { id: opinion.userId } }} style={{ marginTop: 8 }}>
           <Small>{[opinion.username, describeSize(opinion)].filter(Boolean).join(', ')}</Small>
         </Link>
+        {!opinion.isMine && <SafetyControls target={{ kind: 'board', id: opinion.id, userId: opinion.userId, username: opinion.username }} />}
       </View>
     </View>
   );

@@ -30,13 +30,9 @@ struct Watch: View {
 
   private func film(_ video: Video) -> some View {
     HStack(spacing: 16) {
-      AsyncImage(url: video.thumbnail) { $0.resizable().scaledToFill() } placeholder: { Color.well }
-        .frame(width: 160, height: 90)
-        .clipShape(.rect(cornerRadius: .wellRadius))
-        .overlay(alignment: .bottomLeading) {
-          Icon(.playFull, size: .s).foregroundStyle(Color.paper)
-            .frame(width: 40, height: 40).background(Color.ink, in: .circle).padding(8)
-        }
+      Icon(.playFull, size: .s).foregroundStyle(Color.paper)
+        .frame(width: 40, height: 40).background(Color.ink, in: .circle)
+        .frame(width: 160, height: 90).background(Color.well, in: .rect(cornerRadius: .wellRadius))
       VStack(alignment: .leading, spacing: 2) {
         Text(video.critic).font(.copyStrong)
         Text(video.about).font(.small).foregroundStyle(Color.mid)
@@ -56,6 +52,7 @@ private struct YouTubePlayer: UIViewRepresentable {
 
   func makeUIView(context: Context) -> WKWebView {
     let settings = WKWebViewConfiguration()
+    settings.websiteDataStore = .nonPersistent()
     settings.allowsInlineMediaPlayback = true
     settings.mediaTypesRequiringUserActionForPlayback = []
     let view = WKWebView(frame: .zero, configuration: settings)

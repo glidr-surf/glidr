@@ -59,6 +59,7 @@ private struct AddFinScreen: View {
     .background(Color.paper.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
       Footer(problem: nil) {
+        PendingNotice()
         Button("Use them") { pick(choice) }.buttonStyle(.main).disabled(choice.maker.isEmpty || choice.name.isEmpty).accessibilityIdentifier("use-fin")
       }
     }
@@ -77,7 +78,10 @@ struct FindFinScreen: View {
 }
 
 struct RateFinScreen: View {
-  private enum Status { case loading, missing, open, posting, failed }
+  private enum Status: Equatable {
+    case loading, missing, open, posting, failed(String)
+    var problem: String? { if case .failed(let reason) = self { reason } else { nil } }
+  }
 
   @Environment(AppModel.self) private var app
   let fin: FinChoice
@@ -120,6 +124,7 @@ struct RateFinScreen: View {
           TapStars(rating: rating, size: .xl, spacing: 20, name: "fin-star") { rating = $0 }
           Text(Words.finQuips[rating]).font(.copy).foregroundStyle(Color.mid)
         }
+        PostingNotice(pending: fin.id == nil || fin.pending == true)
         Ask("Go on then") {
           TextField("Your opinion", text: $text, prompt: Text("Hold, drive, or just a nice colour?").foregroundStyle(Color.mid), axis: .vertical)
             .font(.copy).lineLimit(3...8).padding(.horizontal, 16).padding(.vertical, 12).modifier(Well()).accessibilityIdentifier("fin-text")
@@ -130,7 +135,7 @@ struct RateFinScreen: View {
     }
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) {
-      Footer(problem: status == .failed ? "That didn't go through. Have another go." : nil) {
+      Footer(problem: status.problem) {
         Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { Task { await post() } }
           .buttonStyle(.main).disabled(rating == 0 || status == .posting).accessibilityIdentifier("post-fin")
       }
@@ -140,6 +145,7 @@ struct RateFinScreen: View {
   private func load() async {
     status = .loading
     if app.member == .restoring || app.member == .unreachable { await app.enter() }
+    guard app.member != .unreachable else { status = .missing; return }
     do {
       let mine = if let id = fin.id, app.surfer != nil { try await Reads.$now.withValue(.within(60)) { try await Glidr.finPage(id) }?.opinions.first(where: \.isMine) } else { FinOpinion?.none }
       (rating, text, isEdit, status) = (stars > 0 ? stars : mine?.rating ?? 0, mine?.text ?? "", mine != nil, .open)
@@ -149,7 +155,9 @@ struct RateFinScreen: View {
   private func post() async {
     guard let surfer = app.surfer else { isSigningIn = true; return }
     status = .posting
-    do { try await save(as: surfer, keepText: false) } catch { status = .failed }
+    do {
+      try await Backend.$account.withValue(surfer.id) { try await save(as: surfer, keepText: false) }
+    } catch { status = .failed(feedback(error)) }
   }
 
   private func save(as surfer: Surfer, keepText: Bool) async throws {

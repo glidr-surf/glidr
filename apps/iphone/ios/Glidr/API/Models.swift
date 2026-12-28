@@ -23,6 +23,7 @@ struct StockSize: Decodable, Hashable, Sendable {
 
 struct Board: Decodable, Hashable, Identifiable, Sendable {
   let id, name, shaper, shaperId: String
+  let pending: Bool?
   let type: BoardKind
   let length, width, thickness, volume: Double?
   let stockSizes: [StockSize]?
@@ -59,7 +60,7 @@ struct Opinion: Decodable, Hashable, Identifiable, Sendable {
   let votes, myVote: Int
   let photo: Photo?
   let fin: FinChoice?
-  let owned: Owned
+  let owned: Owned?
   let isMine, isMySize, isFollowed: Bool
 
   var rating: Int { Int(scores["overall_rating"] ?? 0) }
@@ -79,7 +80,6 @@ struct Video: Decodable, Hashable, Identifiable, Sendable {
   let minutes: Int
 
   var id: String { youtube }
-  var thumbnail: URL? { URL(string: "https://i.ytimg.com/vi/\(youtube)/mqdefault.jpg") }
 }
 
 struct Picture: Decodable, Hashable, Sendable {
@@ -94,10 +94,12 @@ struct Angles: Decodable, Hashable, Sendable {
 struct FinChoice: Decodable, Hashable, Sendable {
   let id: String?
   let maker, name: String
+  var pending: Bool?
 }
 
 struct Fin: Decodable, Hashable, Identifiable, Sendable {
   let id, maker, name: String
+  let pending: Bool?
   let setups, systems, sizes: [String]
   let sourceUrl: String?
   var avgRating: Double?
@@ -109,7 +111,7 @@ struct Fin: Decodable, Hashable, Identifiable, Sendable {
     guard let imagePath, let imageId else { return nil }
     return Backend.file(imagePath, version: imageId)
   }
-  var choice: FinChoice { FinChoice(id: id, maker: maker, name: name) }
+  var choice: FinChoice { FinChoice(id: id, maker: maker, name: name, pending: pending) }
 }
 
 struct FinOpinion: Decodable, Identifiable, Sendable {
@@ -164,13 +166,15 @@ struct Comparison: Decodable, Sendable {
 struct Surfer: Codable, Hashable, Identifiable, Sendable {
   let id, username: String
   let height, weight: String?
+  let shareSize: Bool?
 }
 
 struct Newcomer: Decodable, Sendable {
   let id, username: String
   let height, weight: String?
   let isNew: Bool
-  var surfer: Surfer { Surfer(id: id, username: username, height: height, weight: weight) }
+  let shareSize: Bool?
+  var surfer: Surfer { Surfer(id: id, username: username, height: height, weight: weight, shareSize: shareSize) }
 }
 
 struct SurferPage: Decodable, Sendable {

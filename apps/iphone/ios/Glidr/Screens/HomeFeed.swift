@@ -38,6 +38,7 @@ private struct LatestCard: View {
           Text([opinion.username, describeSize(height: opinion.height, weight: opinion.weight)].filter { !$0.isEmpty }.joined(separator: ", ")).font(.small).foregroundStyle(Color.mid)
         }
         .buttonStyle(Opens(page: .surfer(opinion.userId))).padding(.top, 8)
+        if !opinion.isMine { SafetyMenu(kind: .board, id: opinion.id, authorId: opinion.userId, username: opinion.username) }
       }
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
