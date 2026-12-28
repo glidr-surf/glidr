@@ -32,9 +32,9 @@ struct HomeScreen: View {
       ForEach(Place.allCases, id: \.self) { option in
         let isOn = option == place
         Button { place = option } label: {
-          Text(option.rawValue.capitalized).font(.smallStrong).foregroundStyle(isOn ? Color.ink : .mid)
+          Text(option.rawValue.capitalized).font(.smallStrong).foregroundStyle(isOn ? Color.brand : .mid)
             .padding(.horizontal, 16).frame(minHeight: 44)
-            .background(isOn ? Color.well : .clear, in: .capsule)
+            .background(isOn ? Color.brandSoft : .clear, in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

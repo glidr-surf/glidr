@@ -5,7 +5,7 @@ import { Icon, type IconName } from './Icon';
 import { T } from './T';
 
 const LOOKS = {
-  main: { fill: colors.ink, text: colors.white },
+  main: { fill: colors.brand, text: colors.white },
   quiet: { fill: colors.well, text: colors.ink },
   danger: { fill: colors.red, text: colors.white },
 } as const;

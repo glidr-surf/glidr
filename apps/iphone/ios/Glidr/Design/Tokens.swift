@@ -2,11 +2,13 @@ import SwiftUI
 
 extension Color {
   static let paper = Color(hex: 0xFFFFFF)
-  static let ink = Color(hex: 0x121110)
-  static let mid = Color(hex: 0x6B6760)
-  static let faint = Color(hex: 0xAAA69F)
-  static let line = Color(hex: 0xE8E6E1)
-  static let well = Color(hex: 0xF4F3F0)
+  static let ink = Color(hex: 0x0E1F1D)
+  static let mid = Color(hex: 0x5B6B68)
+  static let faint = Color(hex: 0xA1AEAB)
+  static let line = Color(hex: 0xE1EAE7)
+  static let well = Color(hex: 0xEEF5F3)
+  static let brand = Color(hex: 0x0B7469)
+  static let brandSoft = Color(hex: 0xDCF1EC)
   static let surfRed = Color(hex: 0xD93A22)
   static let surfYellow = Color(hex: 0xFFCE1F)
   static let surfBlue = Color(hex: 0x2A5CA8)

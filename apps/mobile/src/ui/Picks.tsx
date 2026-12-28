@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   touch: { minHeight: TOUCH, justifyContent: 'center' },
   pick: { minHeight: CHIP, paddingHorizontal: 16, borderRadius: radius.round, backgroundColor: colors.well, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'background-color' } as object,
   tall: { minHeight: TOUCH, paddingHorizontal: 8 },
-  on: { backgroundColor: colors.ink },
+  on: { backgroundColor: colors.brand },
   track: { flexDirection: 'row', height: TOUCH, padding: 4, borderRadius: radius.round, backgroundColor: colors.line },
   side: { flex: 1, paddingHorizontal: 12, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'background-color' } as object,
   thumb: { backgroundColor: colors.paper, ...resting },

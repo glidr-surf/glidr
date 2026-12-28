@@ -105,6 +105,6 @@ const styles = StyleSheet.create({
   footWide: { justifyContent: 'space-between', minHeight: 64 },
   dots: { flexDirection: 'row', gap: 4 },
   dot: { width: 6, height: 6, borderRadius: radius.round, backgroundColor: colors.line },
-  dotOn: { width: 16, backgroundColor: colors.ink },
+  dotOn: { width: 16, backgroundColor: colors.brand },
   arrows: { flexDirection: 'row', gap: 8 },
 });

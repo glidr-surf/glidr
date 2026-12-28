@@ -10,7 +10,7 @@ struct GlidrApp: App {
     WindowGroup {
       RootView()
         .environment(app)
-        .tint(.ink)
+        .tint(.brand)
         .task { await app.enter() }
         .task { await app.stock() }
     }
@@ -39,7 +39,7 @@ struct RootView: View {
       app.sheet = .rate(nil)
     }
     .sheet(item: $app.sheet) { sheet in
-      SheetView(sheet: sheet).environment(app).tint(.ink)
+      SheetView(sheet: sheet).environment(app).tint(.brand)
     }
     .overlay(alignment: .bottom) { Toast(message: app.toast) }
     .onChange(of: app.destination) {

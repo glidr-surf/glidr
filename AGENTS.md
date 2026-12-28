@@ -66,17 +66,18 @@ App releases: `pnpm ship` first, because the app may need the new migration. The
 
 ## Design
 
-White, quiet and precise, so the boards do the talking. Three things carry the character: board photos cut out and stood on their tail, loud posters in red, blue or yellow, and big condensed capitals. Check changes against Instagram and Revolut, not against other surf sites.
+Light, quiet and precise, in lagoon teal, so the boards do the talking. Four things carry the character: board photos cut out and stood on their tail, loud posters in red, blue or yellow, big condensed capitals, and `brand` teal on everything you tap. Check changes against Instagram and Revolut, not against other surf sites.
 
 - The highlighted tab is always the page you're on. Never colour an action as if it were selected.
 - One system, two apps. `apps/mobile/src/theme.ts` and `src/ui/icons.ts` are the source. `pnpm design` turns them into the iPhone's `Tokens.swift` and icon assets, and `pnpm verify` fails when the apps drift apart or a screen uses a value outside the system. Need a new size or icon? Add it there, so both apps get it.
 - Bebas Neue only for page titles, board names on posters and rating numbers, in `s`, `m`, `l` and `xl`. DM Sans for everything else: `body` to read, `small` beside it, `tiny` for the bar and credits, `title` over a section, semibold for names and buttons. A word never breaks: `Display` shrinks to its longest word.
 - Gaps are 2, 4, 8, 12, 16, 20, 24, 32, 48 or 64. Pages have 20 at the sides.
-- One surface: `well` on white, never a border, never a shadow. Fields and thumbnails have 12, cards and tiles 20, posters and sheets 28, and anything you tap is a capsule. Shadows are for what floats: the bar and menus. Hairlines only between rows of one list.
+- One surface: `well`, a pale sea-glass, on white, never a border, never a shadow. Fields and thumbnails have 12, cards and tiles 20, posters and sheets 28, and anything you tap is a capsule. Shadows are for what floats: the bar and menus. Hairlines only between rows of one list.
 - No underlined links. A text action is semibold; add an arrow when it leads somewhere.
-- Buttons: ink for the one main action, `well` for the rest, red only to delete.
+- Buttons: `brand` for the one main action, `well` for the rest, red only to delete. Selected chips, filters and sliders are `brand` with white text; the page you're on is `brand` on `brandSoft`. Ink is for words, never for controls.
 - Red is for what you picked: stars and votes. Yellow marks your size. Charts on a board page use the board's poster colour. As a poster colour, the board's photo decides.
-- Icons are Phosphor's bold line, and solid only when on, picked or earned. Boards is ours: a fish and a log on the rack line. Sizes: `xs` beside small text, `s` in rows, `m` in buttons and bars, `l` for badges and stars you tap, `xl` for the rating itself.
+- Icons are Phosphor's regular line, and solid only when on, picked or earned. Boards is ours, drawn to match: one board at 45 degrees with its stringer. Sizes: `xs` beside small text, `s` in rows, `m` in buttons and bars, `l` for badges and stars you tap, `xl` for the rating itself.
+- `pnpm brand:gen` draws the iPhone app icon, favicon and social cards from `theme.ts`. Run it after changing `brand`, `well` or `ink`.
 - Same names in both apps: `Heading` over a section, `Headline` on a page, `Section`, `Card`, `Tiles`, `Carousel`, `OpinionCard`, `Stars`, `Pick`, `Switch`, `Field`.
 - The tab bar is Apple's own on the iPhone. The website's bar copies it.
 - `useLayout()` says whether there is room for the laptop layout and how much space the bar needs. Never hardcode insets.

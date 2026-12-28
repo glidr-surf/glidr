@@ -21,7 +21,7 @@ export type Outline = Pick<Board, 'type' | 'length' | 'width'>;
 
 export function lifted(lift: keyof typeof LIFT): ViewStyle {
   const [y, blur, opacity] = LIFT[lift];
-  return { filter: `drop-shadow(0 0 0.6px rgba(18,17,16,0.35)) drop-shadow(0 ${y}px ${blur}px rgba(18,17,16,${opacity}))` };
+  return { filter: `drop-shadow(0 0 0.6px rgba(14,31,29,0.35)) drop-shadow(0 ${y}px ${blur}px rgba(14,31,29,${opacity}))` };
 }
 
 export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; photo?: string; height: number; lift?: keyof typeof LIFT }) {

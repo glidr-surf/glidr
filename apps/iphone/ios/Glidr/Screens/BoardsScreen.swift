@@ -129,7 +129,7 @@ struct BoardsScreen: View {
     let isOn = !query.sizes.isEmpty
     return Button { isFiltering = true } label: {
       Icon(.filter, size: .s).foregroundStyle(isOn ? Color.paper : .ink)
-        .frame(width: 44, height: 36).background(isOn ? Color.ink : .well, in: .capsule)
+        .frame(width: 44, height: 36).background(isOn ? Color.brand : .well, in: .capsule)
         .frame(height: 44).contentShape(.rect)
     }
     .buttonStyle(.plain)

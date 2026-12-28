@@ -44,7 +44,7 @@ export function RangeSlider({ scale, value, onChange }: { scale: Scale; value: S
       <View style={styles.lane}>
         <View style={styles.track} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
           <View style={[styles.line, { backgroundColor: colors.line }]} />
-          <View style={[styles.line, { backgroundColor: colors.ink, left: at(left), width: at(right) - at(left) }]} />
+          <View style={[styles.line, { backgroundColor: colors.brand, left: at(left), width: at(right) - at(left) }]} />
           {left > (low + high) / 2 ? thumbs.reverse() : thumbs}
         </View>
       </View>
@@ -110,5 +110,5 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', left: 0, right: 0, height: 6, borderRadius: radius.round },
   grip: { position: 'absolute', width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'pan-y', userSelect: 'none' } as object,
   thumb: { width: THUMB, height: THUMB, borderRadius: radius.round, backgroundColor: colors.paper, borderWidth: stroke.rule, borderColor: colors.line, ...floating },
-  picked: { backgroundColor: colors.ink },
+  picked: { backgroundColor: colors.brand },
 });

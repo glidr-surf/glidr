@@ -17,8 +17,8 @@ export function Bar() {
   const home = () => { if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
   const item = (testID: string, icon: 'board' | 'star' | 'user', label: string, on: boolean, onPress: () => void) => (
     <Pressable testID={testID} role="button" aria-current={on ? 'page' : undefined} onPress={onPress} style={({ pressed }) => [styles.item, on && styles.on, pressed && styles.pressed]}>
-      <Icon name={on ? `${icon}Full` : icon} size="m" color={on ? colors.ink : colors.mid} />
-      <T size="tiny" weight="strong" color={on ? colors.ink : colors.mid} maxFontSizeMultiplier={1}>{label}</T>
+      <Icon name={on ? `${icon}Full` : icon} size="m" color={on ? colors.brand : colors.mid} />
+      <T size="tiny" weight="strong" color={on ? colors.brand : colors.mid} maxFontSizeMultiplier={1}>{label}</T>
     </Pressable>
   );
 
@@ -38,6 +38,6 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
   bar: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 4, borderRadius: radius.round, backgroundColor: colors.paper, ...floating },
   item: { width: 96, gap: 2, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'background-color, transform' } as object,
-  on: { backgroundColor: colors.well },
+  on: { backgroundColor: colors.brandSoft },
   pressed: { transform: [{ scale: 0.96 }] },
 });

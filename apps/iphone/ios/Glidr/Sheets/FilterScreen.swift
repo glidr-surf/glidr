@@ -70,7 +70,7 @@ private struct RangeSlider: View {
         let x = { (point: Double) in (point - measure.bounds.lowerBound) / (measure.bounds.upperBound - measure.bounds.lowerBound) * width }
         ZStack(alignment: .leading) {
           Capsule().fill(Color.line).frame(width: width, height: 6).offset(x: 14)
-          Color.ink.frame(width: x(high) - x(low), height: 6).offset(x: 14 + x(low))
+          Color.brand.frame(width: x(high) - x(low), height: 6).offset(x: 14 + x(low))
           thumb(.from, at: low, width: width).offset(x: x(low) - 8).zIndex(low > measure.middle ? 1 : 0)
           thumb(.to, at: high, width: width).offset(x: x(high) - 8)
         }
@@ -82,7 +82,7 @@ private struct RangeSlider: View {
 
   private func thumb(_ end: End, at point: Double, width: CGFloat) -> some View {
     let isPicked = (end == .from ? now.from : now.to) != nil
-    return Circle().fill(isPicked ? Color.ink : .paper).stroke(Color.line, lineWidth: .ruleLine).frame(width: 28).floating()
+    return Circle().fill(isPicked ? Color.brand : .paper).stroke(Color.line, lineWidth: .ruleLine).frame(width: 28).floating()
       .frame(width: 44, height: 44).contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0, coordinateSpace: .global)

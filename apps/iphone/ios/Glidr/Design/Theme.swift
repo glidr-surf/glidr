@@ -130,7 +130,7 @@ struct FilledButton: ButtonStyle {
       .lineLimit(1)
       .padding(.horizontal, 20)
       .frame(maxWidth: isSmall ? nil : .infinity, minHeight: isSmall ? 44 : 52)
-      .background(isEnabled && look == .main ? Color.ink : .well, in: .capsule)
+      .background(isEnabled && look == .main ? Color.brand : .well, in: .capsule)
       .contentShape(.capsule)
       .modifier(Pressed(isPressed: configuration.isPressed))
   }

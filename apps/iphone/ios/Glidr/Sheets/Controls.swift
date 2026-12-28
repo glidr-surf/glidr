@@ -82,7 +82,7 @@ struct Pick: View {
     Button(action: action) {
       Text(label).font(.smallStrong).foregroundStyle(isOn ? Color.paper : .ink).lineLimit(1)
         .padding(.horizontal, fills ? 8 : 16).frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 44 : 36)
-        .background(isOn ? Color.ink : .well, in: .capsule)
+        .background(isOn ? Color.brand : .well, in: .capsule)
         .frame(minHeight: 44)
         .contentShape(.rect)
     }

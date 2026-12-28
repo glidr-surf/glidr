@@ -41,7 +41,7 @@ struct Carousel: View {
       .sensoryFeedback(.selection, trigger: shown)
       HStack(spacing: 4) {
         ForEach(highlights.indices, id: \.self) { index in
-          Capsule().fill(index == shown ? Color.ink : .line).frame(width: index == shown ? 16 : 6, height: 6)
+          Capsule().fill(index == shown ? Color.brand : .line).frame(width: index == shown ? 16 : 6, height: 6)
         }
       }
       .animation(isStill ? nil : .snappy(duration: 0.2), value: shown)

@@ -2,17 +2,19 @@ import type { Ink } from '@glidr/data';
 
 export const colors = {
   paper: '#FFFFFF',
-  ink: '#121110',
-  mid: '#6B6760',
-  faint: '#AAA69F',
-  line: '#E8E6E1',
-  well: '#F4F3F0',
+  ink: '#0E1F1D',
+  mid: '#5B6B68',
+  faint: '#A1AEAB',
+  line: '#E1EAE7',
+  well: '#EEF5F3',
+  brand: '#0B7469',
+  brandSoft: '#DCF1EC',
   red: '#D93A22',
   yellow: '#FFCE1F',
   blue: '#2A5CA8',
   white: '#FFFFFF',
   blank: '#FFFFFF',
-  veil: 'rgba(18,17,16,0.45)',
+  veil: 'rgba(14,31,29,0.45)',
 } as const;
 
 export const text = { tiny: 13, small: 15, body: 17, title: 22, page: 28 } as const;
@@ -40,8 +42,8 @@ export const TALL = 52;
 export const CHIP = 36;
 export const BAR = 64;
 
-export const floating = { boxShadow: '0 1px 2px rgba(18,17,16,0.06), 0 8px 24px rgba(18,17,16,0.10)' } as const;
-export const resting = { boxShadow: '0 1px 3px rgba(18,17,16,0.14)' } as const;
+export const floating = { boxShadow: '0 1px 2px rgba(14,31,29,0.06), 0 8px 24px rgba(14,31,29,0.10)' } as const;
+export const resting = { boxShadow: '0 1px 3px rgba(14,31,29,0.14)' } as const;
 export const moves = { transitionDuration: '160ms', transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)' } as const;
 
 export const textOn = (ink: Ink): string => (ink === 'yellow' ? colors.ink : colors.white);

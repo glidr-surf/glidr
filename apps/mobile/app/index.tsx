@@ -97,7 +97,7 @@ export default function Home() {
             onChangeText={(text) => { if (!typed) setNarrowing(EVERYTHING); setSearch(text); }}
           />
           <IconButton
-            testID="filter" name="filter" label={size ? `Filter, ${size}` : 'Filter'} color={size ? colors.white : colors.ink} fill={size ? colors.ink : colors.well} style={styles.filter}
+            testID="filter" name="filter" label={size ? `Filter, ${size}` : 'Filter'} color={size ? colors.white : colors.ink} fill={size ? colors.brand : colors.well} style={styles.filter}
             onPress={() => open({ step: 'filter', search: typed, narrowing, onChange: setNarrowing })}
           />
         </View>

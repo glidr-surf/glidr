@@ -23,7 +23,7 @@ export function Top({ end }: { end?: ReactNode }) {
   const link = (href: Href, label: string, on: boolean) => (
     <Link key={label} href={href} asChild>
       <Pressable testID={`go-${label}`} aria-current={on ? 'page' : undefined} style={{ ...styles.link, ...(on && styles.on) }}>
-        <T size="small" weight="strong" color={on ? colors.ink : colors.mid}>{label}</T>
+        <T size="small" weight="strong" color={on ? colors.brand : colors.mid}>{label}</T>
       </Pressable>
     </Link>
   );
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   places: { flexDirection: 'row' },
   underClock: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.paper },
   link: { minHeight: TOUCH, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.round, ...moves, transitionProperty: 'background-color' } as object,
-  on: { backgroundColor: colors.well },
+  on: { backgroundColor: colors.brandSoft },
   page: { flex: 1, backgroundColor: colors.paper },
   wrap: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: PAD, flexGrow: 1 },
   foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 24, paddingVertical: 32, marginTop: 'auto' },
