@@ -42,6 +42,8 @@ struct AddBoardScreen: View {
       }
       .padding(20)
     }
+    .submitLabel(.done)
+    .scrollDismissesKeyboard(.immediately)
     .foregroundStyle(Color.ink)
     .background(Color.paper.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
