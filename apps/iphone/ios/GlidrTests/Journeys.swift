@@ -381,7 +381,7 @@ private extension XCUIElement {
   @MainActor
   private func isClear(in app: XCUIApplication) -> Bool {
     guard exists, isHittable else { return false }
-    return [app.tabBars.firstMatch, app.buttons["post"]].allSatisfy { bar in
+    return [app.tabBars.firstMatch, app.buttons["post"], app.buttons["save-me"]].allSatisfy { bar in
       !(bar.exists && bar.isHittable) || frame.maxY < bar.frame.minY || bar.frame.contains(frame)
     }
   }
