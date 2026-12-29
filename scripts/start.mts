@@ -1,10 +1,12 @@
 import type { Board, BoardType, Fin, Shaper } from '../packages/data/dist/index.js';
 import { drawnLength, feet, fraction, range } from '../apps/mobile/src/lib/dims.ts';
 import { BOARD_TYPES, boardTitle, FINS, plural, sentence } from '../apps/mobile/src/lib/words.ts';
-import { BAR, CHIP, colors, display, fonts as names, PAD, PAGE, radius, TALL, text, textOn, TOUCH } from '../apps/mobile/src/theme.ts';
+import { BAR, CHIP, display, fonts as names, light, PAD, PAGE, radius, TALL, text, TOUCH } from '../apps/mobile/src/theme.ts';
 import { ICONS, LOGO } from '../apps/mobile/src/ui/icons.ts';
 
 export const SITE = 'https://glidr.surf';
+const colors = Object.fromEntries(Object.keys(light).map((name) => [name, `var(--${name})`])) as Record<keyof typeof light, string>;
+const posters = { red: colors.posterRed, yellow: colors.yellow, blue: colors.posterBlue };
 const KIND: Record<BoardType, string> = { FISH: 'fish', SHORT: 'shortboard', MID: 'mid-length', LOG: 'longboard', ALT: 'alternative board', GUN: 'gun' };
 const TILES_WITH_EAGER_PHOTOS = 6;
 const LETTER_WIDTH = 0.42;
@@ -13,7 +15,7 @@ const POLICIES = { terms: 'Terms', privacy: 'Privacy', community: 'Community rul
 export const escape = (words: string): string => words.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 const and = (parts: string[]): string => parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 const inCredit = ({ photo }: Board): string | undefined => (photo?.by ? undefined : photo?.url);
-const icon = (path: string, size: number, color: string): string => `<svg width="${size}" height="${size}" viewBox="0 0 256 256" fill="${color}" aria-hidden="true"><path d="${path}"/></svg>`;
+const icon = (path: string, size: number, color: string): string => `<svg width="${size}" height="${size}" viewBox="0 0 256 256" style="fill:${color}" aria-hidden="true"><path d="${path}"/></svg>`;
 const longestWord = (words: string): number => Math.max(...words.split(/\s+/).map(({ length }) => length));
 
 export const styleOf = (files: string[]): string => {
@@ -31,7 +33,7 @@ export const styleOf = (files: string[]): string => {
 #start .places a{padding:0 16px;line-height:${TOUCH}px;border-radius:${radius.round}px;font:400 ${text.small}px/${TOUCH}px ${names.strong},sans-serif;color:${colors.mid}}#start .places .on{background:${colors.brandSoft};color:${colors.brand}}
 #start .laptop{display:none}#start .round{display:grid;place-items:center;flex:none;width:${TOUCH}px;height:${TOUCH}px;border-radius:${radius.round}px}#start .page>.phone{margin:10px 0}#start .over{position:absolute;z-index:2;top:12px;left:${PAD}px;margin:0!important}#start .hero{padding:8px 0 12px}#start .hero p{color:${colors.mid};margin-top:4px}
 #start .search{display:flex;align-items:center;gap:12px;flex:1;height:${TALL}px;padding:0 16px;border-radius:${radius.round}px;background:${colors.well};color:${colors.mid}}
-#start .tools{display:flex;gap:8px;margin-top:20px}#start .tools i{display:grid;place-items:center;width:${TALL}px;height:${TALL}px;border-radius:${radius.round}px;background:${colors.well}}#start .chips{display:flex;gap:8px;overflow:hidden;padding:4px 0}#start .chips span{flex:none;padding:0 16px;border-radius:${radius.round}px;background:${colors.well};font:400 ${text.small}px/${CHIP}px ${names.strong},sans-serif}#start .chips span:first-child{background:${colors.brand};color:${colors.white}}
+#start .tools{display:flex;gap:8px;margin-top:20px}#start .tools i{display:grid;place-items:center;width:${TALL}px;height:${TALL}px;border-radius:${radius.round}px;background:${colors.well}}#start .chips{display:flex;gap:8px;overflow:hidden;padding:4px 0}#start .chips span{flex:none;padding:0 16px;border-radius:${radius.round}px;background:${colors.well};font:400 ${text.small}px/${CHIP}px ${names.strong},sans-serif}#start .chips span:first-child{background:${colors.brand};color:${colors.paper}}
 #start .waiting{height:392px;margin:16px 0;border-radius:${radius.poster}px;background:${colors.well}}
 #start .rows li{border-bottom:1px solid ${colors.line}}#start .rows a{display:flex;flex-direction:column;justify-content:center;min-height:72px}#start .rows .fin{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:88px}
 #start .fin i{display:grid;place-items:center;width:64px;height:64px;border-radius:${radius.well}px;background:${colors.well}}#start .fin img{width:48px;height:48px;object-fit:contain}
@@ -54,7 +56,7 @@ const round = (glyph: string, label: string, fill: string, kind: string): string
 
 function bar(here = '', onPhones = true): string {
   const places = [['/', 'Boards'], ['/fins', 'Fins'], ['/shapers', 'Shapers']];
-  return `${here ? '' : round(ICONS.back, 'Back', onPhones ? colors.well : colors.paper, onPhones ? 'phone' : 'phone over')}<nav${here ? '' : ' class="laptop"'}><a href="/" aria-label="Glidr home"><svg width="70" height="30" viewBox="0 0 128 55"><path transform="translate(-2.51 -46.04)" fill="${colors.ink}" d="${LOGO}"/></svg></a><div class="places">${places.map(([href, label]) => `<a href="${href}"${href === here ? ' class="on"' : ''}>${label}</a>`).join('')}</div></nav>`;
+  return `${here ? '' : round(ICONS.back, 'Back', onPhones ? colors.well : colors.paper, onPhones ? 'phone' : 'phone over')}<nav${here ? '' : ' class="laptop"'}><a href="/" aria-label="Glidr home"><svg width="70" height="30" viewBox="0 0 128 55"><path transform="translate(-2.51 -46.04)" style="fill:${colors.ink}" d="${LOGO}"/></svg></a><div class="places">${places.map(([href, label]) => `<a href="${href}"${href === here ? ' class="on"' : ''}>${label}</a>`).join('')}</div></nav>`;
 }
 
 const foot = `<div class="foot">Community-owned. <a class="strong" href="https://github.com/glidr-surf/glidr">Open source</a>. Nobody pays to be on here.<div>${Object.entries(POLICIES).map(([route, label]) => `<a href="/${route}">${label}</a>`).join('')}</div></div>`;
@@ -75,6 +77,7 @@ export function aboutBoard(board: Board, shaper?: Shaper): string {
   const spans = [range(board, 0, feet), litres && `${litres} litres`].filter(Boolean);
   return [
     `The ${board.name} is a ${KIND[board.type]} by ${board.shaper}${shaper?.location ? ` from ${shaper.location}` : ''}.`,
+    board.constructions?.length && `Construction: ${and(board.constructions)}.`,
     sizes > 0 && `It comes in ${plural(sizes, 'stock size')}: ${spans.join(', ')}.`,
     board.opinionCount > 0 ? `Surfers give it ${score(board.rating, board.opinionCount)}.` : 'No ratings yet.',
   ].filter(Boolean).join(' ');
@@ -83,12 +86,13 @@ export function aboutBoard(board: Board, shaper?: Shaper): string {
 export function boardStart(board: Board, shaper?: Shaper): string {
   const url = inCredit(board);
   const ink = url ? board.photo!.ink : 'red';
+  const onPoster = ink === 'yellow' ? colors.deep : colors.white;
   const length = drawnLength(board);
   const litres = range(board, 3, String);
   const sizes = board.stockSizes ?? [];
   const specs = [sentence(board.type), range(board, 0, feet) || (board.length && feet(board.length)), litres && `${litres} L`].flatMap((part) => (part ? part.replaceAll(' ', '&nbsp;') : [])).join(' · ');
-  return `<div class="page" style="padding-bottom:0">${bar('', false)}</div><main class="board"><div class="poster" style="background:${colors[ink]};color:${textOn(ink)}"><div class="words">
-<a class="maker strong" href="/shaper/${board.shaperId}">${escape(board.shaper)}</a><h1 style="--letters:${longestWord(board.name) * LETTER_WIDTH}">${escape(board.name)}</h1><p>${specs}</p>${credit(board.shaper, board.sourceUrl, !!url, textOn(ink))}</div>
+  return `<div class="page" style="padding-bottom:0">${bar('', false)}</div><main class="board"><div class="poster" style="background:${posters[ink]};color:${onPoster}"><div class="words">
+<a class="maker strong" href="/shaper/${board.shaperId}">${escape(board.shaper)}</a><h1 style="--letters:${longestWord(board.name) * LETTER_WIDTH}">${escape(board.name)}</h1><p>${specs}</p>${credit(board.shaper, board.sourceUrl, !!url, onPoster)}</div>
 <div class="stage" style="--short:${Math.min(400, 300 + (length - 66) * 2.5)}px;--taller:min(62vh,${520 + (length - 66) * 4}px)">${url ? `<img src="${url}" alt="${escape(`${board.name} surfboard by ${board.shaper}`)}" fetchpriority="high">` : ''}${board.length ? `<div class="ruler">${feet(board.length)}</div>` : ''}</div></div>
 <div class="facts">${verdict(board.rating, board.opinionCount)}<h2>About it</h2><p>${escape(aboutBoard(board, shaper))}</p>${sizes.length ? `<h2>Stock sizes</h2><table><thead><tr><th>Length</th><th>Width × thickness</th><th>Volume</th></tr></thead><tbody>${sizes.map(([long, wide, thick, volume]) => `<tr><th>${feet(long)}</th><td>${fraction(wide)} × ${fraction(thick)}</td><td>${volume ? `${volume} L` : ''}</td></tr>`).join('')}</tbody></table>` : ''}
 <h2>More from ${escape(board.shaper)}</h2><p><a class="strong" href="/shaper/${board.shaperId}">See all their boards</a></p>${foot}</div></main>`;
