@@ -76,13 +76,13 @@ describe('a member', () => {
   it('edits a construction in the quiver, then clears it', async () => {
     const id = await post();
     const { user } = renderApp('/you');
-    expect(await screen.findByTestId(`board-${FLAT_TRACKER}`)).toHaveTextContent('PU');
+    expect(await screen.findByTestId(`board-${FLAT_TRACKER}`)).toHaveTextContent(/PU/);
     await user.press(await screen.findByTestId('edit-opinion'));
     await user.press(await screen.findByTestId('more-size'));
     await user.clear(screen.getByDisplayValue('PU'));
     await user.type(screen.getByTestId('construction'), '  Custom EPS  ');
     await user.press(screen.getByTestId('post'));
-    await waitFor(() => expect(screen.getByTestId(`opinion-${id}`)).toHaveTextContent('Custom EPS'));
+    await waitFor(() => expect(screen.getByTestId(`opinion-${id}`)).toHaveTextContent(/Custom EPS/));
     expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({ tags: { construction: ['Custom EPS'] } });
 
     await user.press(screen.getByTestId('edit-opinion'));
@@ -90,7 +90,7 @@ describe('a member', () => {
     expect(screen.getByDisplayValue('Custom EPS')).toBeTruthy();
     await user.press(screen.getByTestId('clear-construction'));
     await user.press(screen.getByTestId('post'));
-    await waitFor(() => expect(screen.getByTestId(`opinion-${id}`)).not.toHaveTextContent('Custom EPS'));
+    await waitFor(() => expect(screen.getByTestId(`opinion-${id}`)).not.toHaveTextContent(/Custom EPS/));
     expect((await savedOpinion(FLAT_TRACKER, member.userId))!.tags).not.toHaveProperty('construction');
   });
 
