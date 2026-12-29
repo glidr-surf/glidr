@@ -32,7 +32,7 @@ export function Small(props: Props) {
 }
 
 export function Heading(props: Props) {
-  return <T size="title" weight="bold" role="heading" {...props} />;
+  return <T size="title" weight="bold" role="heading" aria-level={2} {...props} />;
 }
 
 interface DisplayProps extends TextProps {

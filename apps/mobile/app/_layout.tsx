@@ -5,6 +5,7 @@ import { AppearanceProvider } from '../src/context/AppearanceContext';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { refreshCatalogue, useReaderGeneration } from '../src/lib/catalogue';
 import { useHeadStart } from '../src/lib/headStart';
+import { takeOver } from '../src/lib/start';
 import { SheetProvider } from '../src/sheet/SheetProvider';
 import { colors } from '../src/theme';
 import { Bar } from '../src/ui/Bar';
@@ -34,6 +35,8 @@ function KeepUp() {
 function Reader({ children }: { children: ReactNode }) {
   const { auth, enter } = useAuth();
   const generation = useReaderGeneration();
+  const isIn = auth.status !== 'restoring';
+  useEffect(() => { if (isIn) takeOver(); }, [isIn]);
   if (auth.status === 'restoring') return null;
   if (auth.status === 'unreachable') return <Button label="Can’t reach Glidr. Try again" onPress={() => void enter()} />;
   return <Fragment key={generation}>{children}</Fragment>;

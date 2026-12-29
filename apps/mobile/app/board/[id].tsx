@@ -10,7 +10,7 @@ import { useLoad, type Loaded } from '../../src/lib/load';
 import { boardPage } from '../../src/lib/pages';
 import { share } from '../../src/lib/share';
 import { useTitle } from '../../src/lib/useTitle';
-import { plural, RIDE, sentence } from '../../src/lib/words';
+import { boardTitle, plural, RIDE, sentence } from '../../src/lib/words';
 import { useSheet } from '../../src/sheet/SheetContext';
 import { colors, PAD, PAGE, posters, radius, stroke, textOn } from '../../src/theme';
 import { Bookmark } from '../../src/ui/Bookmark';
@@ -41,7 +41,7 @@ export default function BoardPage() {
   const loaded = useLoad(boardPage(id, user?.id));
   const [known] = useKnownBoards([id]);
   const board = loaded.status === 'ready' ? loaded.data?.board : known;
-  useTitle(board?.name);
+  useTitle(board && boardTitle(board));
 
   if (!board) return loaded.status === 'ready' ? <Trouble state={null} missing /> : <Trouble state={loaded} />;
 

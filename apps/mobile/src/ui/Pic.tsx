@@ -24,7 +24,7 @@ export function lifted(lift: keyof typeof LIFT): ViewStyle {
   return { filter: `drop-shadow(0 0 0.6px rgba(14,31,29,0.35)) drop-shadow(0 ${y}px ${blur}px rgba(14,31,29,${opacity}))` };
 }
 
-export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; photo?: string; height: number; lift?: keyof typeof LIFT }) {
+export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline & Partial<Pick<Board, 'name' | 'shaper'>>; photo?: string; height: number; lift?: keyof typeof LIFT }) {
   const { width } = SHAPES[board.type];
   const half = (LONG * (board.width ?? width)) / drawnLength(board) / 2;
   const [loaded, setLoaded] = useState<{ url: string; ratio: number }>();
@@ -33,7 +33,7 @@ export function Pic({ board, photo, height, lift = 'shelf' }: { board: Outline; 
   const ratio = ready ? loaded.ratio : (2 * centre) / (LONG + 3);
   return (
     <View style={[{ height, width: height * ratio, maxWidth: '100%' }, lifted(lift)]}>
-      {photo && <Photo url={photo} eager={lift === 'poster'} ready={!!ready} onLoad={(ratio) => setLoaded({ url: photo, ratio })} />}
+      {photo && <Photo url={photo} alt={lift === 'poster' && board.name ? `${board.name} surfboard by ${board.shaper}` : ''} eager={lift === 'poster'} ready={!!ready} onLoad={(ratio) => setLoaded({ url: photo, ratio })} />}
       {!ready && <OutlineDrawing centre={centre} half={half} shape={SHAPES[board.type]} />}
     </View>
   );

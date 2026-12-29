@@ -1,4 +1,4 @@
-import type { BoardType, FinSetup, Owned, QuiverRole, WaveQuality, WaveSize } from '@glidr/data';
+import type { Board, BoardType, FinSetup, Owned, QuiverRole, WaveQuality, WaveSize } from '@glidr/data';
 
 export const BOARD_TYPES: BoardType[] = ['FISH', 'SHORT', 'MID', 'LOG', 'ALT', 'GUN'];
 export const QUIPS = ['Tap a star.', 'Binned it.', 'Meh.', 'Does the job.', 'Proper good. Would tell your mates.', 'The magic board.'];
@@ -28,3 +28,7 @@ export const OWNED: { value: Owned; label: string }[] = [
   { value: 'before', label: 'Sold it' },
   { value: 'never', label: 'Tried it' },
 ];
+export function boardTitle({ name, shaper, opinionCount, stockSizes }: Pick<Board, 'name' | 'shaper' | 'opinionCount' | 'stockSizes'>): string {
+  const has = [opinionCount > 0 && 'reviews', stockSizes?.length && 'sizes and volume'].filter(Boolean).join(', ');
+  return `${name} by ${shaper}${has && `: ${has}`}`;
+}

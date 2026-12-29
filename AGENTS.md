@@ -94,4 +94,5 @@ Light, quiet and precise, in lagoon teal, so the boards do the talking. Four thi
 - A size filter fits one stock size, not a mix of several, and snaps to sixteenths because shapers round (2.63 for 2 5/8).
 - An opinion on a board names one favourite set of fins, saved as its `fin` tag. A board's favourites are the sets most of its surfers named. Stars for the fins themselves live in `fin_opinions`.
 - Pages come from the database in one request: `home_page`, `board_page`, `fin_page`, `compare_page`, `surfer_page`, `find_boards`, `find_fins`. Ranking, matching and winners are decided there so every client agrees; clients only choose words and layout.
+- Every release writes real HTML for each page (`scripts/start.mts`): search engines, AI assistants and first-time visitors get it before the script runs, and `takeOver()` removes it once the app has drawn the same page. Change a poster or list in the app? Change it there too. It holds catalogue facts and average ratings only, never surfers' words, names or photos, because those must vanish the moment they're deleted.
 - Check both a phone and a laptop width before shipping.
