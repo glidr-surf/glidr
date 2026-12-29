@@ -1,4 +1,4 @@
-const LONGEST_WAIT_MS = 1000;
+const LONGEST_WAIT_MS = 2500;
 
 export function takeOver(): void {
   const start = document.getElementById?.('start');

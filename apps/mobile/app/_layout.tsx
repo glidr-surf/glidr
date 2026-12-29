@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Fragment, useEffect, type ReactNode } from 'react';
 import { AppearanceProvider } from '../src/context/AppearanceContext';
@@ -23,10 +23,11 @@ const FIRST_SCREEN_MS = 600;
 function KeepUp() {
   const { auth, user } = useAuth();
   const generation = useReaderGeneration();
+  const path = usePathname();
   useHeadStart(user?.id);
   useEffect(() => {
     if (auth.status !== 'member' && auth.status !== 'guest') return;
-    const timer = setTimeout(() => void refreshCatalogue(), FIRST_SCREEN_MS);
+    const timer = setTimeout(() => void refreshCatalogue(), path === '/fins' ? 0 : FIRST_SCREEN_MS);
     return () => clearTimeout(timer);
   }, [auth.status, generation]);
   return null;

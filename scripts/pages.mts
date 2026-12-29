@@ -91,7 +91,8 @@ write('shapers', { title: 'Surfboard shapers', description: `${shapers.length} s
 for (const fin of fins) {
   write(`fin/${fin.id}`, { title: `${fin.maker} ${fin.name} fins`, description: aboutFin(fin), pictures: [fin.photo], head: finFacts(fin), body: finStart(fin) });
 }
-write('fins', { title: 'Surfboard fins', description: `${fins.length} fin sets rated by the surfers riding them, and the boards they go best in.`, pictures: fins.slice(0, HINT).map(({ photo }) => photo), body: finsStart(fins) });
+write('fins', { title: 'Surfboard fins', description: `${fins.length} fin sets rated by the surfers riding them, and the boards they go best in.`, pictures: fins.slice(0, HINT).map(({ photo }) => photo),
+  head: '  <link rel="preload" as="fetch" crossorigin href="/shelf.json">\n', body: finsStart(fins) });
 
 publishInformation(site, fonts, boards, fins);
 for (const route of ['privacy', 'terms', 'community', 'data']) {
