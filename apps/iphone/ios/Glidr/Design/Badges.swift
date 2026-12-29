@@ -37,15 +37,19 @@ struct Badges: View {
             .accessibilityIdentifier("badge-\(badge.name)")
         }
       }
-      if let badge = badges.first(where: { $0.id == shown }) ?? badges.first(where: { !$0.isEarned }) {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(badge.name).font(.tinyStrong)
-          Text("\(badge.how) \(badge.progress)").font(.tiny).foregroundStyle(Color.mid)
+      let detail = badges.first(where: { $0.id == shown }) ?? badges.first(where: { !$0.isEarned }) ?? badges.first
+      ZStack(alignment: .leading) {
+        ForEach(badges) { badge in
+          VStack(alignment: .leading, spacing: 0) {
+            Text(badge.name).font(.tinyStrong)
+            Text("\(badge.how) \(badge.progress)").font(.tiny).foregroundStyle(Color.mid)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+          .opacity(detail?.id == badge.id ? 1 : 0)
+          .accessibilityHidden(detail?.id != badge.id)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .id(badge.id)
-        .transition(.opacity)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .frame(minHeight: 48)
     .padding(.leading, -4)

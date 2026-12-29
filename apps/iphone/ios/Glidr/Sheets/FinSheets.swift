@@ -92,6 +92,7 @@ struct RateFinScreen: View {
   @State private var status = Status.loading
   @State private var isEdit = false
   @State private var isSigningIn = false
+  @FocusState private var writing: Bool
 
   private var words: String? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -128,6 +129,7 @@ struct RateFinScreen: View {
         Ask("Go on then") {
           TextField("Your opinion", text: $text, prompt: Text("Hold, drive, or just a nice colour?").foregroundStyle(Color.mid), axis: .vertical)
             .font(.copy).lineLimit(3...8).padding(.horizontal, 16).padding(.vertical, 12).modifier(Well()).accessibilityIdentifier("fin-text")
+            .focused($writing)
             .onChange(of: text) { if text.count > 500 { text = String(text.prefix(500)) } }
         }
       }
@@ -136,8 +138,12 @@ struct RateFinScreen: View {
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) {
       Footer(problem: status.problem) {
-        Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { Task { await post() } }
-          .buttonStyle(.main).disabled(rating == 0 || status == .posting).accessibilityIdentifier("post-fin")
+        if writing {
+          Button("Done") { writing = false }.buttonStyle(.main).accessibilityIdentifier("finish-writing")
+        } else {
+          Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { Task { await post() } }
+            .buttonStyle(.main).disabled(rating == 0 || status == .posting).accessibilityIdentifier("post-fin")
+        }
       }
     }
   }

@@ -18,7 +18,7 @@ import { Pic } from '../ui/Pic';
 import { Pick, Picks } from '../ui/Picks';
 import { TapStars, type Rating } from '../ui/Stars';
 import { Small, T } from '../ui/T';
-import { Ask, Field, Frame, writing } from './Frame';
+import { Ask, Field, Frame, useDraftInput, writing } from './Frame';
 import { PhotoStep } from './PhotoStep';
 import { PickFin } from './PickFin';
 import { useSheet } from './SheetContext';
@@ -42,6 +42,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
   const [detail, setDetail] = useState<Detail | null>(first ?? null);
   const [isPickingFin, setPickingFin] = useState(first === 'fins');
   const [picked, setPicked] = useState<string | null>(null);
+  const { input, done } = useDraftInput();
   const draftKey = `${user?.id ?? 'guest'}/${boardId}`;
 
   const load = async () => {
@@ -142,7 +143,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
     <Frame
       head={(
         <>
-          <Pic board={board} photo={photo ?? board.photo?.url} height={52} />
+          <View style={{ width: 40, alignItems: 'center' }}><Pic board={board} photo={photo ?? board.photo?.url} height={52} /></View>
           <View style={{ flex: 1 }}>
             <T weight="strong" numberOfLines={1}>{board.name}</T>
             <Small>{board.shaper}</Small>
@@ -150,7 +151,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
           {!isEdit && <TextButton size="small" onPress={() => open({ step: 'find' })}>Change</TextButton>}
         </>
       )}
-      foot={(
+      foot={done ?? (
         <>
           {form.problem && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>{form.problem}</Small>}
           <Button
@@ -187,7 +188,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
             />
           )}
           <Small style={{ marginTop: 16, marginBottom: 8 }}>{board.stockSizes ? 'Custom? Copy it off the stringer' : 'Copy it off the stringer'}</Small>
-          <Field testID="dims" aria-label="Your size" value={draft.dims} onChangeText={(text) => change({ dims: text })} placeholder={`${feet(70)} x 20 1/4 x 2 5/8, 33.8 L`} />
+          <Field {...input} testID="dims" aria-label="Your size" value={draft.dims} onChangeText={(text) => change({ dims: text })} placeholder={`${feet(70)} x 20 1/4 x 2 5/8, 33.8 L`} />
           {dims !== '' && <Small style={{ marginTop: 8 }}>Got it: {dims}</Small>}
 
           <View style={[styles.favourite, { marginTop: 12 }]}>
@@ -203,6 +204,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
             />
           )}
           <Field
+            {...input}
             testID="construction"
             aria-label="Construction"
             value={draft.construction ?? ''}
@@ -224,6 +226,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
 
       <Ask title="Go on then">
         <TextInput
+          {...input}
           testID="opinion-text"
           aria-label="Your opinion"
           multiline
@@ -236,7 +239,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
         />
         {board.pending ? <Small>Photos can be added after the listing is approved.</Small> : photo ? (
           <View style={styles.photo}>
-            <Pic board={board} photo={photo} height={96} />
+            <View style={{ width: 96, alignItems: 'center' }}><Pic board={board} photo={photo} height={96} /></View>
             <T style={{ flex: 1 }}>Your photo</T>
             <TextButton onPress={() => change({ photo: { kind: 'removed' } })}>Remove</TextButton>
           </View>

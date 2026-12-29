@@ -4,6 +4,8 @@ import SwiftUI
 struct RateScreen: View {
   private enum Step: Hashable { case photo, fins, signIn, done(isNew: Bool) }
   private enum Detail { case ride, waves, fins, job, size }
+  private enum Input { case opinion, construction, size }
+  @FocusState private var input: Input?
   private enum Status: Equatable {
     case loading, missing, open, posting, failed(String)
     var problem: String? { if case .failed(let reason) = self { reason } else { nil } }
@@ -47,6 +49,7 @@ struct RateScreen: View {
     .task { if status == .loading { await load() } }
     .onChange(of: draft) { app.drafts[draftKey] = draft }
     .onChange(of: picked) { if picked != nil { step = .photo } }
+    .onChange(of: step) { if step != .photo { picked = nil } }
     .navigationDestination(item: $step) { step in
       switch step {
       case .photo: PhotoScreen(board: board, picked: $picked) { draft.photo = .new($0); self.step = nil }
@@ -86,6 +89,7 @@ struct RateScreen: View {
         Ask("Go on then") {
           TextField("Your opinion", text: $draft.text, prompt: Text("Blame the board. Blame the tide. Blame the bloke who snaked you.").foregroundStyle(Color.mid), axis: .vertical)
             .font(.copy).lineLimit(3...8).padding(.horizontal, 16).padding(.vertical, 12).modifier(Well()).accessibilityIdentifier("opinion-text")
+            .focused($input, equals: .opinion)
             .onChange(of: draft.text) { if draft.text.count > 500 { draft.text = String(draft.text.prefix(500)) } }
           if board.pending != true { photo.padding(.top, 4) }
         }
@@ -119,8 +123,12 @@ struct RateScreen: View {
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) {
       Footer(problem: status.problem) {
-        Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { if app.surfer == nil { step = .signIn } else { Task { await post() } } }
-          .buttonStyle(.main).disabled(draft.rating == 0 || status == .posting).accessibilityIdentifier("post")
+        if input != nil {
+          Button("Done") { input = nil }.buttonStyle(.main).accessibilityIdentifier("finish-writing")
+        } else {
+          Button(status == .posting ? "Posting" : isEdit ? "Save changes" : "Post it") { if app.surfer == nil { step = .signIn } else { Task { await post() } } }
+            .buttonStyle(.main).disabled(draft.rating == 0 || status == .posting).accessibilityIdentifier("post")
+        }
       }
     }
   }
@@ -152,7 +160,7 @@ struct RateScreen: View {
 
   private func photoRow(_ picture: BoardPicture) -> some View {
     HStack(spacing: 12) {
-      picture
+      picture.frame(maxWidth: 96)
       Text("Your photo").font(.copy)
       Spacer()
       Button("Remove") { draft.photo = .removed; picked = nil }.buttonStyle(.link)
@@ -170,6 +178,7 @@ struct RateScreen: View {
         .font(.copy).autocorrectionDisabled().textInputAutocapitalization(.never)
         .padding(.leading, 16).padding(.trailing, draft.construction.isEmpty ? 16 : 44).frame(height: 52).modifier(Well())
         .accessibilityIdentifier("construction")
+        .focused($input, equals: .construction)
         .overlay(alignment: .trailing) {
           if !draft.construction.isEmpty {
             Button { draft.construction = "" } label: { Icon(.close, size: .s).frame(width: 44, height: 44).contentShape(.rect) }
@@ -191,6 +200,7 @@ struct RateScreen: View {
       }
     }
     Field(board.stockSizes == nil ? "Copy it off the stringer" : "Custom? Copy it off the stringer", text: $draft.size, prompt: "5'10 x 20 1/4 x 2 5/8, 33.8 L").accessibilityIdentifier("dims")
+      .focused($input, equals: .size)
   }
 
   private func more(_ key: Detail, _ label: String, _ summary: [String], @ViewBuilder _ content: () -> some View) -> some View {
@@ -261,50 +271,52 @@ private struct AddPhoto: View {
 }
 
 private struct PhotoScreen: View {
-  private enum Status { case cutting, cut(Cutout, UIImage), refused(String) }
+  private enum Status { case cutting, ready(Cutout, UIImage), unreadable }
 
   let board: Board
   @Binding var picked: PhotosPickerItem?
   let use: (Cutout) -> Void
   @State private var status = Status.cutting
-  @State private var original: UIImage?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      ZStack {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 12) {
         switch status {
-        case .cut(let cutout, let image):
-          cutout.ink.color
-          BoardPicture(board, local: image, height: 300, lift: .poster).transition(.move(edge: .bottom).combined(with: .opacity))
-        case .cutting, .refused:
-          Color.well
-          if let original { Image(uiImage: original).resizable().scaledToFit() }
-          if case .cutting = status { ProgressView().controlSize(.large) }
+        case .cutting: ProgressView().controlSize(.large).frame(maxWidth: .infinity, minHeight: 350)
+        case .unreadable: Text("Try a different photo in JPEG or PNG format.").font(.copy)
+        case .ready(let cutout, let image):
+          ZStack {
+            if cutout.full {
+              Color.well
+              Image(uiImage: image).resizable().scaledToFit()
+            } else {
+              cutout.ink.color
+              BoardPicture(board, local: image, height: 300, lift: .poster)
+            }
+          }
+          .frame(height: 350).clipShape(.rect(cornerRadius: .wellRadius))
+          Text(cutout.full
+            ? "We couldn’t cut out the board. The whole photo will be public when you post, including the background. Only use photos you have permission to share."
+            : "Only the cutout will be public when you post. Only use photos you have permission to share.")
+            .font(.small).foregroundStyle(Color.mid)
         }
       }
-      .frame(height: 350).clipShape(.rect(cornerRadius: .wellRadius))
-      switch status {
-      case .cutting: EmptyView()
-      case .refused(let advice): Text(advice).font(.copy)
-      case .cut: Text("Only the cutout is posted. By adding it, you confirm you own the photo or have permission to share it publicly on Glidr.").font(.small).foregroundStyle(Color.mid)
-      }
-      Spacer()
+      .padding(20)
     }
     .foregroundStyle(Color.ink)
-    .padding(20)
     .background(Color.paper.ignoresSafeArea())
     .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     .safeAreaInset(edge: .bottom) {
       Footer(problem: nil) {
         switch status {
         case .cutting: EmptyView()
-        case .refused: another.buttonStyle(.main)
-        case .cut(let cutout, _):
+        case .unreadable: another.buttonStyle(.main)
+        case .ready(let cutout, _):
           HStack(spacing: 12) {
             Button("Flip it") { flip(cutout) }.buttonStyle(.quiet)
             another.buttonStyle(.quiet)
           }
-          Button("Use this one") { use(cutout) }.buttonStyle(.main).accessibilityIdentifier("use-photo")
+          Button(cutout.full ? "Use full photo" : "Use this one") { use(cutout) }.buttonStyle(.main).accessibilityIdentifier("use-photo")
         }
       }
     }
@@ -314,8 +326,8 @@ private struct PhotoScreen: View {
   private var title: String {
     switch status {
     case .cutting: "Cutting it out"
-    case .cut: "Scrubs up well."
-    case .refused: "Can't find the board in that"
+    case .ready(let cutout, _): cutout.full ? "Keep the background?" : "Scrubs up well."
+    case .unreadable: "Couldn’t open that photo"
     }
   }
 
@@ -324,14 +336,15 @@ private struct PhotoScreen: View {
   private func cut() async {
     status = .cutting
     do {
-      guard let data = try await picked?.loadTransferable(type: Data.self) else { return }
-      original = await UIImage(data: data)?.byPreparingThumbnail(ofSize: CGSize(width: 900, height: 900))
+      guard let data = try await picked?.loadTransferable(type: Data.self) else { throw CutoutError.unreadable }
+      try Task.checkCancellation()
       let cutout = try await cutBoard(from: data)
-      guard let image = UIImage(data: cutout.png), !Task.isCancelled else { return }
-      withAnimation(.snappy) { status = .cut(cutout, image) }
-    } catch CutoutError.endCutOff { status = .refused("The end's cut off. Step back and get the whole board in.") } catch where !Task.isCancelled {
-      status = .refused("Whole board in shot, out of its bag, nobody stood in front of it.")
-    } catch {}
+      try Task.checkCancellation()
+      guard let image = UIImage(data: cutout.png) else { throw CutoutError.unreadable }
+      withAnimation(.snappy) { status = .ready(cutout, image) }
+    } catch {
+      if !Task.isCancelled { status = .unreadable }
+    }
   }
 
   private func flip(_ cutout: Cutout) {
@@ -343,6 +356,6 @@ private struct PhotoScreen: View {
       context.cgContext.rotate(by: .pi)
       image.draw(at: .zero)
     }
-    if let png = flipped.pngData() { withAnimation(.snappy) { status = .cut(Cutout(png: png, ink: cutout.ink), flipped) } }
+    if let png = flipped.pngData() { withAnimation(.snappy) { status = .ready(Cutout(png: png, ink: cutout.ink, full: cutout.full), flipped) } }
   }
 }

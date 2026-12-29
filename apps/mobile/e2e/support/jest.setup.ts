@@ -20,5 +20,5 @@ jest.mock('expo-image-picker', () => ({
 }));
 
 jest.mock('../../src/lib/cutout', () => ({
-  cutOut: jest.fn(async () => ({ ok: true, uri: 'data:image/png;base64,iVBORw0KGgo=', ink: 'yellow' })),
+  cutOut: jest.fn(async () => ({ full: false, uri: 'data:image/png;base64,iVBORw0KGgo=', ink: 'yellow' })),
 }));

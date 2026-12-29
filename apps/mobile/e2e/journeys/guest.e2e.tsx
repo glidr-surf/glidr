@@ -13,7 +13,11 @@ describe('a guest', () => {
   it('rates first and signs in last', async () => {
     const { user } = renderApp(`/board/${FLAT_TRACKER}`);
     await user.press(await screen.findByTestId('star-4'));
-    await user.type(await screen.findByTestId('opinion-text'), 'Glides like it should.');
+    await user.type(await screen.findByTestId('opinion-text'), 'Glides like it should.', { skipBlur: true });
+    expect(screen.queryByTestId('post')).toBeNull();
+    await user.press(screen.getByTestId('finish-writing'));
+    expect(screen.getByDisplayValue('Glides like it should.')).toBeVisible();
+    await user.press(screen.getByTestId('buy-yes'));
     await user.press(screen.getByTestId('post'));
     expect(await screen.findByText(/13 or older and agree to the Terms/)).toBeTruthy();
     await signInOnScreen(user, newEmail());
@@ -24,7 +28,7 @@ describe('a guest', () => {
     await user.press(screen.getByTestId('finish-signup'));
     expect(await screen.findByText('Noted.')).toBeTruthy();
     const { id: userId } = (await supabase.session())!.user;
-    expect(await savedOpinion(FLAT_TRACKER, userId)).toMatchObject({ text: 'Glides like it should.', scores: { overall_rating: 4 } });
+    expect(await savedOpinion(FLAT_TRACKER, userId)).toMatchObject({ text: 'Glides like it should.', scores: { overall_rating: 4, buy_again: 1 } });
     expect((await join(supabase)).surfer).toMatchObject({ username: name, weight: '76 kg', shareSize: false });
     expect((await getSurferPage(visitor, userId))?.surfer.weight).toBeUndefined();
     await cleanupUser({ userId });
@@ -53,7 +57,10 @@ describe('a guest', () => {
     const { user } = renderApp(`/fin/${PERFORMER}`);
     expect(await screen.findByTestId('fin-rating')).toHaveTextContent('4.5');
     await user.press(screen.getByTestId('star-3'));
-    await user.type(await screen.findByTestId('fin-text'), 'Fine.');
+    await user.type(await screen.findByTestId('fin-text'), 'Fine.', { skipBlur: true });
+    expect(screen.queryByTestId('post-fin')).toBeNull();
+    await user.press(screen.getByTestId('finish-writing'));
+    expect(screen.getByDisplayValue('Fine.')).toBeVisible();
     await user.press(screen.getByTestId('post-fin'));
     await signInOnScreen(user, member.email);
     expect(await screen.findByText('You gave them 3 stars')).toBeTruthy();

@@ -1,7 +1,7 @@
 import type { Ink } from '@glidr/data';
 import { photoLifetime } from './photoUrls';
 
-export type Cutout = { ok: true; uri: string; ink: Ink } | { ok: false; why: 'edge' | 'shape' | 'none' };
+export type Cutout = { uri: string; ink: Ink; full: boolean };
 
 const MODEL_SIZE = 320;
 const MAX_PHOTO = 2000;
@@ -49,7 +49,7 @@ function canvas(width: number, height: number) {
   return { element, context };
 }
 
-async function findSubject(photo: ImageBitmap): Promise<Float32Array> {
+async function findSubject(photo: HTMLImageElement): Promise<Float32Array> {
   starting ??= start().catch((error) => { starting = undefined; throw error; });
   const { ort, session } = await starting;
   const { context } = canvas(MODEL_SIZE, MODEL_SIZE);
@@ -65,7 +65,9 @@ async function findSubject(photo: ImageBitmap): Promise<Float32Array> {
   }
   const output = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, MODEL_SIZE, MODEL_SIZE]) });
   const mask = output[session.outputNames[0]].data;
-  const [low, high] = mask.reduce(([least, most], value) => [Math.min(least, value), Math.max(most, value)], [1, 0]);
+  let low = 1, high = 0;
+  for (const value of mask) { low = Math.min(low, value); high = Math.max(high, value); }
+  if (high === low) return mask.fill(0);
   return mask.map((value) => (value - low) / (high - low));
 }
 
@@ -109,14 +111,14 @@ function measure(shape: number[], scaleX: number, scaleY: number): Outline {
     left = Math.min(left, across); right = Math.max(right, across);
     const mirrorX = Math.round((x + along * alongX + across * alongY) / scaleX);
     const mirrorY = Math.round((y + along * alongY - across * alongX) / scaleY);
-    if (inShape.has(mirrorY * MODEL_SIZE + mirrorX)) mirrored++;
+    if (mirrorX >= 0 && mirrorX < MODEL_SIZE && inShape.has(mirrorY * MODEL_SIZE + mirrorX)) mirrored++;
     const [column, row] = [px / scaleX, py / scaleY];
     if (column < 1 || row < 1 || column > MODEL_SIZE - 2 || row > MODEL_SIZE - 2) edge++;
   }
   const ratio = (top - bottom) / (right - left);
   const fill = (points.length * scaleX * scaleY) / ((top - bottom) * (right - left));
   const symmetry = mirrored / points.length;
-  const isBoardShaped = ratio > 2 && ratio < 6.5 && fill > 0.64 && fill < 0.93 && symmetry > 0.94;
+  const isBoardShaped = ratio >= 1.8 && ratio <= 6.5 && fill >= 0.55 && fill <= 0.95 && symmetry >= 0.85;
   return { angle, x, y, bottom, top, left, right, score: isBoardShaped ? points.length * symmetry : 0, touchesEdge: edge * scaleX > 0.3 * (right - left) };
 }
 
@@ -145,21 +147,39 @@ function contrastingInk(context: CanvasRenderingContext2D, width: number, height
 
 export async function cutOut(uri: string): Promise<Cutout> {
   const keep = photoLifetime();
-  const original = await createImageBitmap(await (await fetch(uri)).blob());
-  const fit = Math.min(1, MAX_PHOTO / Math.max(original.width, original.height));
-  const [photoWidth, photoHeight] = [original.width * fit, original.height * fit];
-  const [scaleX, scaleY] = [photoWidth / MODEL_SIZE, photoHeight / MODEL_SIZE];
-  const mask = await findSubject(original);
+  const original = new Image();
+  original.src = uri;
+  await original.decode();
 
-  const shapes = shapesIn(mask).map((shape) => ({ shape, outline: measure(shape, scaleX, scaleY) }));
-  if (shapes.length === 0) return { ok: false, why: 'none' };
-  const { shape, outline } = shapes.reduce((best, next) => (next.outline.score > best.outline.score ? next : best));
-  if (outline.score === 0) return { ok: false, why: 'shape' };
-  if (outline.touchesEdge) return { ok: false, why: 'edge' };
+  async function encode(context: CanvasRenderingContext2D, full: boolean): Promise<Cutout> {
+    const element = context.canvas;
+    const file = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, 'image/webp', 0.85));
+    if (!file) throw new Error('Could not encode the board photo');
+    return { full, uri: keep(URL.createObjectURL(file)), ink: contrastingInk(context, element.width, element.height) };
+  }
+
+  const fit = Math.min(1, MAX_PHOTO / Math.max(original.naturalWidth, original.naturalHeight));
+  const [photoWidth, photoHeight] = [original.naturalWidth * fit, original.naturalHeight * fit];
+  const [scaleX, scaleY] = [photoWidth / MODEL_SIZE, photoHeight / MODEL_SIZE];
+  const mask = await findSubject(original).catch(() => null);
+  let best: { shape: number[]; outline: Outline } | undefined;
+  if (mask) {
+    for (const shape of shapesIn(mask)) {
+      const outline = measure(shape, scaleX, scaleY);
+      if (!outline.touchesEdge && outline.score > (best?.outline.score ?? 0)) best = { shape, outline };
+    }
+  }
+  if (!best || !mask) {
+    const size = Math.min(1, HEIGHT / Math.max(photoWidth, photoHeight));
+    const full = canvas(Math.max(1, Math.round(photoWidth * size)), Math.max(1, Math.round(photoHeight * size)));
+    full.context.drawImage(original, 0, 0, full.element.width, full.element.height);
+    return encode(full.context, true);
+  }
+  const { shape, outline } = best;
 
   const scale = HEIGHT / (outline.top - outline.bottom);
   const width = Math.ceil((outline.right - outline.left) * scale + 2 * MARGIN);
-  const { element, context } = canvas(width, HEIGHT + 2 * MARGIN);
+  const { context } = canvas(width, HEIGHT + 2 * MARGIN);
   context.translate(MARGIN - outline.left * scale, MARGIN + outline.top * scale);
   context.scale(scale, scale);
   context.rotate(-Math.PI / 2 - outline.angle);
@@ -168,7 +188,5 @@ export async function cutOut(uri: string): Promise<Cutout> {
   context.globalCompositeOperation = 'destination-in';
   context.drawImage(maskOf(shape, mask), 0, 0, photoWidth, photoHeight);
 
-  const file = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, 'image/webp', 0.85));
-  if (!file) throw new Error('Could not encode the board photo');
-  return { ok: true, uri: keep(URL.createObjectURL(file)), ink: contrastingInk(context, element.width, element.height) };
+  return encode(context, false);
 }

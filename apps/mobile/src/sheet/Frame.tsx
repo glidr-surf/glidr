@@ -1,13 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, PAD, radius, TALL, text } from '../theme';
-import { IconButton } from '../ui/Button';
+import { Button, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Heading, Small, T } from '../ui/T';
 import { useSheet } from './SheetContext';
 
 const LABEL_ROOM = 48;
+
+export function useDraftInput() {
+  const [typing, setTyping] = useState(false);
+  return {
+    input: { onFocus: () => setTyping(true), onBlur: () => setTyping(false) },
+    done: typing ? <Button key="finish-writing" testID="finish-writing" label="Done" onPress={() => {
+      Keyboard.dismiss();
+      setTyping(false);
+    }} /> : null,
+  };
+}
 
 export function Frame({ title, head, onBack, foot, fixed, locked = false, children }: {
   title?: string; head?: ReactNode; onBack?: () => void; foot?: ReactNode; fixed?: ReactNode; locked?: boolean; children: ReactNode;

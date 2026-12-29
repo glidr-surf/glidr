@@ -13,7 +13,7 @@ import { Button } from '../ui/Button';
 import { PostingNotice } from '../ui/Community';
 import { TapStars, type Rating } from '../ui/Stars';
 import { Small, T } from '../ui/T';
-import { Ask, Frame, writing } from './Frame';
+import { Ask, Frame, useDraftInput, writing } from './Frame';
 import type { FinChoice } from './PickFin';
 import { useSheet } from './SheetContext';
 
@@ -24,6 +24,7 @@ const MAX_TEXT = 500;
 export function RateFin({ fin, rating, text = '', problem }: { fin: FinChoice; rating?: Rating; text?: string; problem?: string }) {
   const { user } = useAuth();
   const { open, close, say } = useSheet();
+  const { input, done } = useDraftInput();
   const [form, setForm] = useState<Form>({ rating, text, problem, pending: !fin.id || fin.pending, status: user && fin.id ? 'loading' : 'open', isEdit: false });
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export function RateFin({ fin, rating, text = '', problem }: { fin: FinChoice; r
   return (
     <Frame
       title={`${fin.maker} ${fin.name}`}
-      foot={(
+      foot={done ?? (
         <>
           {form.problem && <Small color={colors.red} center role="alert" style={{ marginBottom: 8 }}>{form.problem}</Small>}
           <Button
@@ -78,6 +79,7 @@ export function RateFin({ fin, rating, text = '', problem }: { fin: FinChoice; r
       </Ask>
       <Ask title="Go on then">
         <TextInput
+          {...input}
           testID="fin-text"
           aria-label="Your opinion"
           multiline

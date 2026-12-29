@@ -20,7 +20,8 @@ const LOOKS: Record<Badge['id'], { icon: IconName; fill: string; on: string }> =
 
 export function Badges({ badges }: { badges: Badge[] }) {
   const [shown, setShown] = useState<Badge['id'] | null>(null);
-  const detail = badges.find(({ id }) => id === shown) ?? badges.find(({ count, target }) => count < target);
+  const [hovered, setHovered] = useState<Badge['id'] | null>(null);
+  const detail = badges.find(({ id }) => id === (hovered ?? shown)) ?? badges.find(({ count, target }) => count < target) ?? badges[0];
   if (badges.length === 0) return <View style={{ height: 20 }} />;
 
   return (
@@ -36,8 +37,9 @@ export function Badges({ badges }: { badges: Badge[] }) {
               role="button"
               aria-label={`${name}. ${how} ${progressOf(count, target)}`}
               onPress={() => setShown(shown === id ? null : id)}
-              onHoverIn={() => setShown(id)}
-              onHoverOut={() => setShown(null)}
+              aria-pressed={detail?.id === id}
+              onHoverIn={() => setHovered(id)}
+              onHoverOut={() => setHovered(null)}
               style={styles.touch}
             >
               <View style={[styles.medal, { backgroundColor: isEarned ? fill : colors.well }]}>
@@ -52,7 +54,14 @@ export function Badges({ badges }: { badges: Badge[] }) {
           );
         })}
       </View>
-      {detail && <View style={{ flex: 1 }} aria-live="polite"><T size="tiny" weight="strong">{detail.name}</T><T size="tiny" color={colors.mid}>{detail.how} {progressOf(detail.count, detail.target)}</T></View>}
+      <div style={{ flex: 1, minWidth: 0, display: 'grid', alignItems: 'center' }} aria-live="polite">
+        {badges.map((badge) => (
+          <div key={badge.id} style={{ gridArea: '1 / 1', display: 'flex', flexDirection: 'column', visibility: detail === badge ? 'visible' : 'hidden' }}>
+            <T size="tiny" weight="strong">{badge.name}</T>
+            <T size="tiny" color={colors.mid}>{badge.how} {progressOf(badge.count, badge.target)}</T>
+          </div>
+        ))}
+      </div>
     </View>
   );
 }

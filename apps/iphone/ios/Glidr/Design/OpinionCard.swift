@@ -33,7 +33,7 @@ struct OpinionCard: View {
       if opinion.text != nil || opinion.photo != nil {
         HStack(alignment: .top, spacing: 20) {
           Text(opinion.text ?? "").font(.copy).lineSpacing(2).frame(maxWidth: .infinity, alignment: .leading)
-          if let photo = opinion.photo { BoardPicture(board, photo: photo.url, height: 132) }
+          if let photo = opinion.photo { BoardPicture(board, photo: photo.url, height: 132).frame(width: 88) }
         }
         .padding(.vertical, 4)
       }

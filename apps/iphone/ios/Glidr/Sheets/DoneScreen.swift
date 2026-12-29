@@ -14,7 +14,11 @@ struct DoneScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
         HStack(alignment: .bottom, spacing: 20) {
-          if case .new(let cutout) = draft.photo { BoardPicture(board, local: UIImage(data: cutout.png), height: 150) } else { BoardPicture(board, height: 150) }
+          Group {
+            if case .new(let cutout) = draft.photo { BoardPicture(board, local: UIImage(data: cutout.png), height: 150) }
+            else { BoardPicture(board, height: 150) }
+          }
+          .frame(width: 100)
           VStack(alignment: .leading, spacing: 8) {
             Heading(board.name)
             Stars(rating: Double(draft.rating), size: .m)

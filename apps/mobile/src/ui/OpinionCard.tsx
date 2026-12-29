@@ -73,7 +73,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
       {(opinion.text || opinion.photo) && (
         <View style={styles.said}>
           <T style={{ flex: 1 }}>{opinion.text}</T>
-          {opinion.photo && <Pic board={board} photo={opinion.photo.url} height={132} />}
+          {opinion.photo && <View style={{ width: 88, alignItems: 'center' }}><Pic board={board} photo={opinion.photo.url} height={132} /></View>}
         </View>
       )}
       {details !== '' && <Small>{details}</Small>}

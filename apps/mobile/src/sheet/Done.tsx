@@ -44,7 +44,9 @@ function Noted({ boardId, user }: { boardId: string; user: Surfer }) {
     >
       {loaded.status === 'ready' && (
         <View style={styles.board}>
-          <Pic board={loaded.data.board} photo={loaded.data.opinion.photo?.url ?? loaded.data.board.photo?.url} height={150} />
+          <View style={{ width: 100, alignItems: 'center' }}>
+            <Pic board={loaded.data.board} photo={loaded.data.opinion.photo?.url ?? loaded.data.board.photo?.url} height={150} />
+          </View>
           <View style={{ flex: 1, gap: 8 }}>
             <Display size="s">{loaded.data.board.name}</Display>
             <Stars rating={loaded.data.opinion.scores.overall_rating} size="m" />

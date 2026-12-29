@@ -7,7 +7,7 @@ const ALL = ['terms', 'privacy', 'community', 'data'] as const;
 export const PENDING = 'Only you can see this until Glidr checks the listing.';
 
 export function PolicyLinks({ pages = ALL }: { pages?: readonly (keyof typeof LABELS)[] }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', columnGap: 16 }}>
     {pages.map((page) => <Pressable key={page} role="link" {...{ href: `https://glidr.surf/${page}`, hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } }} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
       <Small color={colors.ink} weight="strong">{LABELS[page]}</Small>
     </Pressable>)}
