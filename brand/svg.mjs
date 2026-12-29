@@ -1,4 +1,4 @@
-import { colors } from '../apps/mobile/src/theme.ts';
+import { light as colors } from '../apps/mobile/src/theme.ts';
 
 const SEA = colors.brand;
 const FOAM = colors.well;

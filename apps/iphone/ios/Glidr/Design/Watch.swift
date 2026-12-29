@@ -14,7 +14,7 @@ struct Watch: View {
             YouTubePlayer(video: video)
               .aspectRatio(16 / 9, contentMode: .fit)
               .frame(minHeight: 200)
-              .background(Color.ink)
+              .background(Color.deep)
               .clipShape(.rect(cornerRadius: .wellRadius))
               .accessibilityIdentifier("player-\(video.id)")
           } else {

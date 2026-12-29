@@ -49,6 +49,7 @@ export interface Board {
   thickness?: number;
   volume?: number;
   stockSizes?: StockSize[];
+  constructions?: string[];
   sourceUrl?: string;
   rating: number;
   opinionCount: number;

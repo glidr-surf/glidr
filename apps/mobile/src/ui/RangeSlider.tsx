@@ -109,6 +109,6 @@ const styles = StyleSheet.create({
   track: { flex: 1, justifyContent: 'center' },
   line: { position: 'absolute', left: 0, right: 0, height: 6, borderRadius: radius.round },
   grip: { position: 'absolute', width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'pan-y', userSelect: 'none' } as object,
-  thumb: { width: THUMB, height: THUMB, borderRadius: radius.round, backgroundColor: colors.paper, borderWidth: stroke.rule, borderColor: colors.line, ...floating },
+  thumb: { width: THUMB, height: THUMB, borderRadius: radius.round, backgroundColor: colors.white, borderWidth: stroke.rule, borderColor: colors.line, ...floating },
   picked: { backgroundColor: colors.brand },
 });

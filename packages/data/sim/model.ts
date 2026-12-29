@@ -39,7 +39,7 @@ export interface OpinionModel {
 export interface Model {
   surfers: Record<string, { username: string; height?: string; weight?: string; shareSize?: boolean }>;
   shapers: Record<string, { name: string }>;
-  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[]; sizes: StockSize[] }>;
+  boards: Record<string, { name: string; shaper: string; type: BoardType; photos: { by: string; file: string }[]; shaperPhotos: Partial<Record<Angle | 'deck', string>>; videos: string[]; sizes: StockSize[]; constructions?: string[] }>;
   opinions: Record<string, Record<string, OpinionModel>>;
   follows: Record<string, true>;
   blocks: Record<string, true>;
@@ -51,6 +51,15 @@ export interface Model {
 }
 
 export const EMPTY: Model = { surfers: {}, shapers: {}, boards: {}, opinions: {}, follows: {}, blocks: {}, reports: {}, pending: {}, wishes: {}, fins: {}, finOpinions: {} };
+
+export function editedTags(previous: Opinion['tags'] = {}, changes: Opinion['tags'], keepRest: boolean): Opinion['tags'] {
+  const tags = keepRest ? { ...previous } : Object.fromEntries(Object.entries(previous).filter(([key]) => key === 'fin' || key === 'construction'));
+  for (const [key, values] of Object.entries(changes)) {
+    if (values.length) tags[key] = values;
+    else if (!keepRest) delete tags[key];
+  }
+  return tags;
+}
 
 export function reviewSuggestion(m: Model, slot: string, approve: boolean): Model {
   const { kind, name, key, rating } = m.pending[slot];

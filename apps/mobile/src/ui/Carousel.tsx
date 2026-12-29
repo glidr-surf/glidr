@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 import type { HomePage } from '@glidr/data';
 import { describeSize } from '../lib/surfer';
 import { plural, quoted } from '../lib/words';
-import { colors, PAD, PAGE, radius, textOn } from '../theme';
+import { colors, PAD, PAGE, posters, radius, textOn } from '../theme';
 import { IconButton } from './Button';
 import { Pic } from './Pic';
 import { Display, Small, T } from './T';
@@ -80,7 +80,7 @@ function Slide({ board, best, width, isTwin, isFirst }: Highlight & { width: num
     : board.opinionCount > 0 ? `${board.rating.toFixed(1)} out of 5 from ${plural(board.opinionCount, 'opinion')}` : 'No ratings yet';
   return (
     <Link href={{ pathname: '/board/[id]', params: { id: board.id } }} asChild>
-      <Pressable testID={isFirst ? 'highlight' : undefined} aria-hidden={isTwin} tabIndex={isTwin ? -1 : 0} style={{ ...styles.slide, width, backgroundColor: colors[ink] }}>
+      <Pressable testID={isFirst ? 'highlight' : undefined} aria-hidden={isTwin} tabIndex={isTwin ? -1 : 0} style={{ ...styles.slide, width, backgroundColor: posters[ink] }}>
         <View style={styles.words}>
           <T size="small" weight="strong" color={color} numberOfLines={1}>{board.shaper}</T>
           <View style={{ marginTop: 'auto', gap: 8 }}>

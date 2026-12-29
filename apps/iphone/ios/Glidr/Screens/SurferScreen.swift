@@ -34,11 +34,7 @@ struct SurferScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) { ShareButton(page: .surfer(id)) }
-      if isMe {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Settings", image: .gear) { app.sheet = .settings }.accessibilityIdentifier("settings")
-        }
-      }
+      if isMe { SettingsButton() }
     }
   }
 
@@ -102,6 +98,16 @@ struct YouScreen: View {
   }
 }
 
+private struct SettingsButton: ToolbarContent {
+  @Environment(AppModel.self) private var app
+
+  var body: some ToolbarContent {
+    ToolbarItem(placement: .topBarTrailing) {
+      Button("Settings", image: .gear) { app.sheet = .settings }.accessibilityIdentifier(app.surfer == nil ? "guest-settings" : "settings")
+    }
+  }
+}
+
 private struct GuestQuiver: View {
   @Environment(AppModel.self) private var app
 
@@ -118,6 +124,7 @@ private struct GuestQuiver: View {
     }
     .background(Color.paper.ignoresSafeArea())
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar { SettingsButton() }
   }
 }
 

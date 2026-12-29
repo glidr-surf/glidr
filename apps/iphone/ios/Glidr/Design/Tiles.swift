@@ -58,7 +58,12 @@ private struct Tile: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(board.name).font(.smallStrong).lineLimit(1)
           Text(board.shaper).font(.small).foregroundStyle(Color.mid).lineLimit(2)
-          if let opinion = slot.opinion { Stars(rating: Double(opinion.rating), size: .xs).padding(.top, 2) } else { Rated(rating: board.avgRating, count: board.opinionCount) }
+          if let opinion = slot.opinion {
+            if let construction = opinion.construction { Text(construction).font(.small).foregroundStyle(Color.mid).lineLimit(2) }
+            Stars(rating: Double(opinion.rating), size: .xs).padding(.top, 2)
+          } else {
+            Rated(rating: board.avgRating, count: board.opinionCount)
+          }
         }
         .multilineTextAlignment(.leading)
         .padding(.horizontal, 4)

@@ -43,8 +43,9 @@ struct RootView: View {
       app.sheet = .rate(nil)
     }
     .sheet(item: $app.sheet) { sheet in
-      SheetView(sheet: sheet).environment(app).tint(.brand)
+      SheetView(sheet: sheet).environment(app).tint(.brand).modifier(AppAppearance())
     }
+    .modifier(AppAppearance())
     .overlay(alignment: .bottom) { Toast(message: app.toast) }
     .onChange(of: app.member) { old, new in
       if case .surfer = old, new == .guest { (boards, mine) = (NavigationPath(), NavigationPath()) }

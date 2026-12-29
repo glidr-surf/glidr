@@ -7,7 +7,7 @@ export function Pick({ label, on, onPress, grow, testID }: { label: string; on: 
   return (
     <Pressable testID={testID} role="button" aria-pressed={on} onPress={onPress} style={[styles.touch, grow && { flex: 1 }]}>
       <View style={[styles.pick, on && styles.on, grow && styles.tall]}>
-        <T size="small" weight="strong" color={on ? colors.white : colors.ink} numberOfLines={1}>{label}</T>
+        <T size="small" weight="strong" color={on ? colors.paper : colors.ink} numberOfLines={1}>{label}</T>
       </View>
     </Pressable>
   );

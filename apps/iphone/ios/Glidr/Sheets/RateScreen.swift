@@ -72,6 +72,10 @@ struct RateScreen: View {
               Pick(label: label, isOn: (draft.owned ?? .now) == owned, fills: true) { draft.owned = owned }.accessibilityIdentifier("owned-\(owned)")
             }
           }
+          more(.size, "Size & construction", [Dims(text: draft.size).description, draft.savedConstruction].filter { !$0.isEmpty }) {
+            construction
+            sizes
+          }
         }
         Ask("Would you buy it again?") {
           HStack(spacing: 8) {
@@ -107,7 +111,6 @@ struct RateScreen: View {
             more(.job, "Its job in your quiver", chosen(Words.roles, draft.roles)) {
               Picks(Words.roles, isOn: draft.roles.contains) { draft.roles.formSymmetricDifference([$0]) }
             }
-            more(.size, "Your size of it", [Dims(text: draft.size).description].filter { !$0.isEmpty }) { sizes }
           }
         }
       }
@@ -156,6 +159,30 @@ struct RateScreen: View {
     }
   }
 
+  private var construction: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Construction").font(.smallStrong).accessibilityHidden(true)
+      if let options = board.constructions, !options.isEmpty {
+        let selection = draft.savedConstruction
+        Picks(options, isOn: { $0 == selection }, label: { $0 }) { draft.construction = $0 == selection ? "" : $0 }
+      }
+      TextField("Construction", text: $draft.construction, prompt: Text("PU, EPS, Lib Tech").foregroundStyle(Color.mid))
+        .font(.copy).autocorrectionDisabled().textInputAutocapitalization(.never)
+        .padding(.leading, 16).padding(.trailing, draft.construction.isEmpty ? 16 : 44).frame(height: 52).modifier(Well())
+        .accessibilityIdentifier("construction")
+        .overlay(alignment: .trailing) {
+          if !draft.construction.isEmpty {
+            Button { draft.construction = "" } label: { Icon(.close, size: .s).frame(width: 44, height: 44).contentShape(.rect) }
+              .buttonStyle(.plain).foregroundStyle(Color.mid).accessibilityLabel("Clear construction").accessibilityIdentifier("clear-construction")
+          }
+        }
+        .onChange(of: draft.construction) {
+          if draft.construction.contains(where: \.isNewline) { draft.construction = draft.construction.split(whereSeparator: \.isNewline).joined(separator: " ") }
+          if draft.construction.unicodeScalars.count > 60 { draft.construction = String(draft.construction.unicodeScalars.prefix(60)) }
+        }
+    }
+  }
+
   @ViewBuilder private var sizes: some View {
     if let stock = board.stockSizes {
       let described = stock.map { Dims($0).description }
@@ -170,7 +197,7 @@ struct RateScreen: View {
     VStack(alignment: .leading, spacing: 0) {
       Button { withAnimation(.snappy) { detail = detail == key ? nil : key } } label: {
         HStack {
-          Text(label)
+          Text(label).layoutPriority(1)
           Spacer()
           Text(summary.isEmpty ? (detail == key ? "" : "Add") : summary.joined(separator: ", ")).foregroundStyle(Color.mid).lineLimit(1)
         }

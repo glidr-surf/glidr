@@ -14,9 +14,9 @@ struct Badge: Identifiable {
 extension SurferPage {
   var badges: [Badge] {
     [
-      Badge(name: "Kook's Getting Started", how: "Rate your first board.", icon: .starFull, fill: .surfRed, on: .white, count: quiver.count, target: 1),
-      Badge(name: "Wannabe Corelord", how: "Rate 10 boards.", icon: .crownFull, fill: .surfYellow, on: .ink, count: quiver.count, target: 10),
-      Badge(name: "Wordsmith", how: "Write 100 words about one board.", icon: .pencilFull, fill: .surfBlue, on: .white, count: longest, target: 100),
+      Badge(name: "Kook's Getting Started", how: "Rate your first board.", icon: .starFull, fill: .posterRed, on: .white, count: quiver.count, target: 1),
+      Badge(name: "Wannabe Corelord", how: "Rate 10 boards.", icon: .crownFull, fill: .surfYellow, on: .deep, count: quiver.count, target: 10),
+      Badge(name: "Wordsmith", how: "Write 100 words about one board.", icon: .pencilFull, fill: .posterBlue, on: .white, count: longest, target: 100),
       Badge(name: "Serial Enabler", how: "Get 50 upvotes on your opinions.", icon: .megaphoneFull, fill: .ink, on: .paper, count: upvotes, target: 50),
     ]
   }

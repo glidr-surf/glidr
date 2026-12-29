@@ -14,7 +14,7 @@ import { useTitle } from '../../src/lib/useTitle';
 import { plural, RIDE } from '../../src/lib/words';
 import { BoardRow } from '../../src/sheet/BoardRow';
 import { useSheet } from '../../src/sheet/SheetContext';
-import { colors, PAD, PAGE, radius, stroke, textOn } from '../../src/theme';
+import { colors, PAD, PAGE, posters, radius, stroke, textOn } from '../../src/theme';
 import { IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
 import { OpinionCard } from '../../src/ui/OpinionCard';
@@ -75,7 +75,7 @@ export default function ComparePage() {
         <View style={styles.top}><Top end={<IconButton name="share" label="Share this comparison" fill={colors.well} onPress={tell} />} /></View>
         <View style={styles.top}><View style={styles.faces}>
           {boards.map((board, side) => (
-            <View key={board.id} style={[styles.face, { backgroundColor: tints[side], alignItems: 'flex-start' }]}>
+            <View key={board.id} style={[styles.face, { backgroundColor: posters[inks[side]], alignItems: 'flex-start' }]}>
               <View style={[styles.floor, { height: tall + 28 }]}>
                 <Pic board={board} photo={board.photo?.url} height={Math.round(drawnLength(board) * scale)} lift="poster" />
               </View>

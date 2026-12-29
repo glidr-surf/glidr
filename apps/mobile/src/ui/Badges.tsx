@@ -12,10 +12,10 @@ const RADIUS = (SIZE - RING) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 
 const LOOKS: Record<Badge['id'], { icon: IconName; fill: string; on: string }> = {
-  started: { icon: 'starFull', fill: colors.red, on: colors.white },
-  corelord: { icon: 'crownFull', fill: colors.yellow, on: colors.ink },
-  wordsmith: { icon: 'pencilFull', fill: colors.blue, on: colors.white },
-  enabler: { icon: 'megaphoneFull', fill: colors.ink, on: colors.white },
+  started: { icon: 'starFull', fill: colors.posterRed, on: colors.white },
+  corelord: { icon: 'crownFull', fill: colors.yellow, on: colors.deep },
+  wordsmith: { icon: 'pencilFull', fill: colors.posterBlue, on: colors.white },
+  enabler: { icon: 'megaphoneFull', fill: colors.ink, on: colors.paper },
 };
 
 export function Badges({ badges }: { badges: Badge[] }) {

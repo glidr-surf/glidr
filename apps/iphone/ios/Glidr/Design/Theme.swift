@@ -1,20 +1,53 @@
 import SwiftUI
 
+enum Appearance: String {
+  case system, light, dark
+
+  var scheme: ColorScheme? {
+    switch self {
+    case .system: nil
+    case .light: .light
+    case .dark: .dark
+    }
+  }
+}
+
+struct AppAppearance: ViewModifier {
+  @AppStorage("appearance") private var appearance = Appearance.system
+
+  func body(content: Content) -> some View {
+    content.preferredColorScheme(appearance.scheme)
+  }
+}
+
 extension Color {
   init(hex: UInt32) {
     self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+  }
+
+  init(hex: UInt32, dark: UInt32) {
+    let day = UIColor(Color(hex: hex)), night = UIColor(Color(hex: dark))
+    self.init(uiColor: UIColor { traits in traits.userInterfaceStyle == .dark ? night : day })
   }
 }
 
 extension Ink {
   var color: Color {
     switch self {
-    case .red: .surfRed
-    case .blue: .surfBlue
+    case .red: .posterRed
+    case .blue: .posterBlue
     case .yellow: .surfYellow
     }
   }
-  var text: Color { self == .yellow ? .ink : .white }
+  var text: Color { self == .yellow ? .deep : .white }
+
+  var chart: Color {
+    switch self {
+    case .red: .surfRed
+    case .blue: .surfBlue
+    case .yellow: .ink
+    }
+  }
 }
 
 extension Double {
@@ -59,7 +92,7 @@ extension View {
   }
 
   func floating() -> some View {
-    shadow(color: .ink.opacity(0.06), radius: 1, y: 1).shadow(color: .ink.opacity(0.1), radius: 12, y: 8)
+    shadow(color: .deep.opacity(0.06), radius: 1, y: 1).shadow(color: .deep.opacity(0.1), radius: 12, y: 8)
   }
 
   func solid() -> some View { buttonStyle(.borderedProminent).tint(.paper).foregroundStyle(Color.ink) }
@@ -130,7 +163,7 @@ struct FilledButton: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(isSmall ? .smallStrong : .copyStrong)
-      .foregroundStyle(!isEnabled ? Color.faint : look == .main ? .white : .ink)
+      .foregroundStyle(!isEnabled ? Color.faint : look == .main ? .paper : .ink)
       .lineLimit(1)
       .padding(.horizontal, 20)
       .frame(maxWidth: isSmall ? nil : .infinity, minHeight: isSmall ? 44 : 52)

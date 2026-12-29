@@ -1,21 +1,48 @@
 import type { Ink } from '@glidr/data';
 
-export const colors = {
+export const light = {
   paper: '#FFFFFF',
   ink: '#0E1F1D',
   mid: '#5B6B68',
   faint: '#A1AEAB',
   line: '#E1EAE7',
   well: '#EEF5F3',
+  raised: '#FFFFFF',
   brand: '#0B7469',
   brandSoft: '#DCF1EC',
-  red: '#D93A22',
+  red: '#C8321D',
   yellow: '#FFCE1F',
   blue: '#2A5CA8',
+  posterRed: '#D93A22',
+  posterBlue: '#2A5CA8',
+  deep: '#0E1F1D',
   white: '#FFFFFF',
   blank: '#FFFFFF',
   veil: 'rgba(14,31,29,0.45)',
 } as const;
+
+type Palette = Record<keyof typeof light, string>;
+
+export const dark: Palette = {
+  ...light,
+  paper: '#0C1716',
+  ink: '#F1F8F6',
+  mid: '#B0C3BF',
+  faint: '#839A95',
+  line: '#314744',
+  well: '#1A2B29',
+  raised: '#243836',
+  brand: '#5DDBBF',
+  brandSoft: '#173F39',
+  red: '#FF826E',
+  blue: '#86B6FF',
+  veil: 'rgba(0,8,7,0.68)',
+};
+
+export const colors: Palette = typeof document === 'undefined' || !document.documentElement ? light :
+  Object.fromEntries(Object.keys(light).map((name) => [name, `var(--${name})`])) as Palette;
+
+export const posters = { red: colors.posterRed, yellow: colors.yellow, blue: colors.posterBlue };
 
 export const text = { tiny: 13, small: 15, body: 17, title: 22, page: 28 } as const;
 export const display = { s: 40, m: 48, l: 64, xl: 88 } as const;
@@ -46,4 +73,4 @@ export const floating = { boxShadow: '0 1px 2px rgba(14,31,29,0.06), 0 8px 24px 
 export const resting = { boxShadow: '0 1px 3px rgba(14,31,29,0.14)' } as const;
 export const moves = { transitionDuration: '160ms', transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)' } as const;
 
-export const textOn = (ink: Ink): string => (ink === 'yellow' ? colors.ink : colors.white);
+export const textOn = (ink: Ink): string => (ink === 'yellow' ? colors.deep : colors.white);

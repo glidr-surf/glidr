@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Fragment, useEffect, type ReactNode } from 'react';
+import { AppearanceProvider } from '../src/context/AppearanceContext';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { refreshCatalogue, useReaderGeneration } from '../src/lib/catalogue';
 import { useHeadStart } from '../src/lib/headStart';
@@ -45,19 +46,21 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <AuthProvider>
-      <KeepUp />
-      <SheetProvider>
-        <Stack
-          screenLayout={screenLayout}
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.paper },
-            animation: 'none',
-          }}
-        />
-        <Bar />
-      </SheetProvider>
-    </AuthProvider>
+    <AppearanceProvider>
+      <AuthProvider>
+        <KeepUp />
+        <SheetProvider>
+          <Stack
+            screenLayout={screenLayout}
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.paper },
+              animation: 'none',
+            }}
+          />
+          <Bar />
+        </SheetProvider>
+      </AuthProvider>
+    </AppearanceProvider>
   );
 }

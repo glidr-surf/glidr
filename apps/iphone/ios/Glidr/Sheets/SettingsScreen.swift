@@ -53,6 +53,7 @@ final class EditedSurfer {
 struct SettingsScreen: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
+  @AppStorage("appearance") private var appearance = Appearance.system
   @State private var me = EditedSurfer()
   private enum Action { case idle, saving, exporting, sharing(PersonalZIP), confirmDeletion, deleting, failed(String) }
   @State private var action = Action.idle
@@ -65,28 +66,36 @@ struct SettingsScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        MeForm(surfer: me, nameLabel: "Display name")
-        Ask("Account") {
-          NavigationLink("Blocked surfers") { BlockedScreen() }.buttonStyle(.link).accessibilityIdentifier("blocked-surfers")
-          Button(exporting ? "Preparing ZIP" : "Export my data") { action = .exporting }.buttonStyle(.link).accessibilityIdentifier("export-account")
-          Button("Sign out") { Task { await app.signOut() } }.buttonStyle(.link)
-          Button(deleting ? "Deleting" : "Delete my account") { action = .confirmDeletion }.buttonStyle(.link).foregroundStyle(Color.surfRed).accessibilityIdentifier("delete-account")
+        Ask("Appearance") {
+          Switch([(.system, "System"), (.light, "Light"), (.dark, "Dark")], name: "appearance", picked: $appearance)
         }
-        CommunityLinks()
-        Ownership()
+        if app.surfer != nil {
+          MeForm(surfer: me, nameLabel: "Display name")
+          Ask("Account") {
+            NavigationLink("Blocked surfers") { BlockedScreen() }.buttonStyle(.link).accessibilityIdentifier("blocked-surfers")
+            Button(exporting ? "Preparing ZIP" : "Export my data") { action = .exporting }.buttonStyle(.link).accessibilityIdentifier("export-account")
+            Button("Sign out") { Task { await app.signOut() } }.buttonStyle(.link)
+            Button(deleting ? "Deleting" : "Delete my account") { action = .confirmDeletion }.buttonStyle(.link).foregroundStyle(Color.surfRed).accessibilityIdentifier("delete-account")
+          }
+          CommunityLinks()
+          Ownership()
+        }
       }
       .padding(20)
     }
     .foregroundStyle(Color.ink)
     .safeAreaInset(edge: .bottom) {
-      Footer(problem: problem) {
-        Button(saving ? "Saving" : "Save") {
-          Task { action = .saving; if await me.save(in: app) { dismiss() }; action = .idle }
-        }.buttonStyle(.main).accessibilityIdentifier("save-me")
+      if app.surfer != nil {
+        Footer(problem: problem) {
+          Button(saving ? "Saving" : "Save") {
+            Task { action = .saving; if await me.save(in: app) { dismiss() }; action = .idle }
+          }.buttonStyle(.main).accessibilityIdentifier("save-me")
+        }
       }
     }
     .disabled(saving || deleting || exporting)
     .interactiveDismissDisabled(deleting)
+    .presentationDetents(app.surfer == nil ? [.height(200)] : [.large])
     .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
     .toolbar { CloseButton() }
     .onAppear { me.edit(app.surfer) }
@@ -99,7 +108,7 @@ struct SettingsScreen: View {
       } catch where !Task.isCancelled { action = .failed(feedback(error, otherwise: "Couldn't prepare your ZIP. Try again.")) } catch {}
     }
     .sheet(item: Binding { if case .sharing(let zip) = action { zip } else { nil as PersonalZIP? } } set: { _ in action = .idle }) { zip in
-      ShareZIP(zip: zip) { action = .idle }
+      ShareZIP(zip: zip) { action = .idle }.modifier(AppAppearance())
     }
     .confirmationDialog("Your opinions, photos and votes go for good. No undo.", isPresented: Binding {
       if case .confirmDeletion = action { true } else { false }

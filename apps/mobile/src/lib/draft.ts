@@ -28,6 +28,7 @@ export interface Draft {
   favouriteFin?: FinChoice;
   roles: QuiverRole[];
   dims: string;
+  construction?: string;
 }
 
 export const BLANK: Draft = { text: '', photo: { kind: 'none' }, ride: {}, waveSizes: [], waveQualities: [], fins: [], roles: [], dims: '' };
@@ -47,6 +48,7 @@ export function draftFrom({ scores: { overall_rating, buy_again, ...ride }, tags
     favouriteFin: fin,
     roles: (tags.quiver_role ?? []) as QuiverRole[],
     dims: [outline, tags.board_volume?.[0]].filter(Boolean).join(', '),
+    construction: tags.construction?.[0],
   };
 }
 
@@ -56,6 +58,7 @@ export async function myOpinion(boardId: string, userId: string): Promise<Opinio
 
 export async function postDraft(board: Board, draft: Draft, { keepRest = false } = {}): Promise<void> {
   const { length, width, thickness, volume } = parseDims(draft.dims);
+  const construction = draft.construction?.trim();
   const fin = draft.favouriteFin && (draft.favouriteFin.id ?? await addFin(supabase, draft.favouriteFin));
   const opinionId = await submitOpinion(supabase, {
     boardId: board.id,
@@ -77,6 +80,7 @@ export async function postDraft(board: Board, draft: Draft, { keepRest = false }
       board_width: width ? [`${inches(width)}"`] : [],
       board_thickness: thickness ? [`${inches(thickness)}"`] : [],
       board_volume: volume ? [`${volume}L`] : [],
+      ...(construction !== undefined && { construction: construction ? [construction] : [] }),
     },
   });
   if (!board.pending && draft.photo.kind === 'new') {

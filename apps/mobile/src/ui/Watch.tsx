@@ -43,7 +43,7 @@ export function Watch({ videos }: { videos: Video[] }) {
 }
 
 const styles = StyleSheet.create({
-  player: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.ink },
+  player: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, borderRadius: radius.well, overflow: 'hidden', backgroundColor: colors.deep },
   film: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   thumb: { width: '46%', maxWidth: 224, aspectRatio: 16 / 9, borderRadius: radius.well, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.well },
   play: { width: 40, height: 40, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },

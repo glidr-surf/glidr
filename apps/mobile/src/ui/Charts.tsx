@@ -24,7 +24,7 @@ export function Scale({ name, low, high, dots }: { name: string; low: string; hi
         <View style={styles.line} />
         {gathered(dots).map(({ value, color, row = 0, count }) => (
           <View key={`${row}-${value}`} style={[styles.dot, { left: `${((value - 1) / 9) * 100}%`, top: 2 + row * 8, backgroundColor: color }]}>
-            {count > 1 && <T size="tiny" weight="strong" color={colors.white} style={styles.many}>{count}</T>}
+            {count > 1 && <T size="tiny" weight="strong" color={colors.paper} style={styles.many}>{count}</T>}
           </View>
         ))}
       </View>

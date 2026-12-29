@@ -6,7 +6,7 @@ import { all, plain } from './shared.ts';
 
 const BATCH = 500;
 
-interface CatalogueBoard { shaper: string; name: string; type: BoardType; sizes: StockSize[]; url: string }
+interface CatalogueBoard { shaper: string; name: string; type: BoardType; sizes: StockSize[]; url: string; constructions?: string[] }
 interface Named { id: string; name: string }
 interface SavedBoard extends Named { shaper_id: string }
 
@@ -30,10 +30,10 @@ for (const name of newShapers) shaperIds.set(plain(name), idFor(plain(name)));
 const saved = new Map((await all<SavedBoard>(client, 'boards', { select: '*', status: 'eq.approved' })).map((board) => [`${board.shaper_id}/${plain(board.name)}`, board]));
 const known: object[] = [];
 const added: object[] = [];
-for (const { shaper, name, type, sizes, url } of catalogue) {
+for (const { shaper, name, type, sizes, url, constructions } of catalogue) {
   const shaper_id = shaperIds.get(plain(shaper))!;
   const board = saved.get(`${shaper_id}/${plain(name)}`);
-  const facts = { name, stock_sizes: sizes.length ? sizes : null, source_url: url };
+  const facts = { name, stock_sizes: sizes.length ? sizes : null, source_url: url, constructions: constructions ?? null };
   const [length = null, width = null, thickness = null, volume = null] = sizes[Math.floor(sizes.length / 2)] ?? [];
   if (board) known.push({ ...board, ...facts });
   else added.push({ id: idFor(`${plain(shaper)}/${plain(name)}`), shaper_id, type, status: 'approved', length, width, thickness, volume, ...facts });

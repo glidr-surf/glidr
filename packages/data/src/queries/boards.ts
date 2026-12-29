@@ -2,7 +2,7 @@ import { type Client } from '../client.ts';
 import type { Board, BoardType, Ink, StockSize } from '../types.ts';
 
 const COLUMNS =
-  'id,name,shaper_id,shaper,type,length,width,thickness,volume,stock_sizes,source_url,verdict,' +
+  'id,name,shaper_id,shaper,type,length,width,thickness,volume,stock_sizes,constructions,source_url,verdict,' +
   'avg_rating,opinion_count,buy_again_percent,image_id,image_path,image_ink,image_by,image_by_name,controversy,pending';
 const ORDER = {
   talked: 'opinion_count.desc,avg_rating.desc.nullslast,image_ink.asc.nullslast,name,id',
@@ -23,6 +23,7 @@ export interface BoardRow {
   thickness: number | null;
   volume: number | null;
   stock_sizes: StockSize[] | null;
+  constructions?: string[] | null;
   source_url: string | null;
   verdict: string | null;
   avg_rating: number | null;
@@ -71,6 +72,7 @@ export function toBoard(client: Client, row: BoardRow): Board {
     thickness: row.thickness ?? undefined,
     volume: row.volume ?? undefined,
     stockSizes: row.stock_sizes ?? undefined,
+    constructions: row.constructions ?? undefined,
     sourceUrl: row.source_url ?? undefined,
     rating: row.avg_rating ?? 0,
     opinionCount: row.opinion_count,

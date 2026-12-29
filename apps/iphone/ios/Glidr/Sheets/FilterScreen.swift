@@ -34,6 +34,7 @@ struct FilterScreen: View {
       }
     }
     .presentationBackground(Color.paper)
+    .modifier(AppAppearance())
     .presentationDragIndicator(.visible)
   }
 
@@ -82,7 +83,7 @@ private struct RangeSlider: View {
 
   private func thumb(_ end: End, at point: Double, width: CGFloat) -> some View {
     let isPicked = (end == .from ? now.from : now.to) != nil
-    return Circle().fill(isPicked ? Color.brand : .paper).stroke(Color.line, lineWidth: .ruleLine).frame(width: 28).floating()
+    return Circle().fill(isPicked ? Color.brand : .white).stroke(Color.line, lineWidth: .ruleLine).frame(width: 28).floating()
       .frame(width: 44, height: 44).contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0, coordinateSpace: .global)

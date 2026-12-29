@@ -4,8 +4,8 @@ enum Lift { case shelf, poster }
 
 extension View {
   func lifted(_ lift: Lift = .shelf) -> some View {
-    shadow(color: .ink.opacity(0.35), radius: 0.5)
-      .shadow(color: .ink.opacity(lift == .shelf ? 0.16 : 0.28), radius: lift == .shelf ? 3 : 8, y: lift == .shelf ? 5 : 12)
+    shadow(color: .deep.opacity(0.35), radius: 0.5)
+      .shadow(color: .deep.opacity(lift == .shelf ? 0.16 : 0.28), radius: lift == .shelf ? 3 : 8, y: lift == .shelf ? 5 : 12)
   }
 }
 

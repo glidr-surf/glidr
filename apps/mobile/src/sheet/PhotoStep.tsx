@@ -5,7 +5,7 @@ import type { Board, Ink } from '@glidr/data';
 import { cutOut, type Cutout } from '../lib/cutout';
 import { flipPhoto, pickPhoto } from '../lib/pickPhoto';
 import { releasePhoto } from '../lib/photoUrls';
-import { colors, radius } from '../theme';
+import { colors, posters, radius } from '../theme';
 import { Button } from '../ui/Button';
 import { Pic } from '../ui/Pic';
 import { Small, T } from '../ui/T';
@@ -57,7 +57,7 @@ export function PhotoStep({ board, picked, onUse, onBack }: {
         </View>
       ) : cutting.status === 'refused' && <Button label="Try another photo" onPress={another} />}
     >
-      <View style={[styles.bench, cutting.status === 'cut' && { backgroundColor: colors[cutting.ink] }]}>
+      <View style={[styles.bench, cutting.status === 'cut' && { backgroundColor: posters[cutting.ink] }]}>
         {cutting.status === 'cut'
           ? <Pic board={board} photo={cutting.uri} height={290} lift="poster" />
           : <Image source={{ uri: source }} style={[StyleSheet.absoluteFill, cutting.status === 'cutting' && { opacity: 0.5 }]} contentFit="contain" />}

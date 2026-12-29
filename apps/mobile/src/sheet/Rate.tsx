@@ -127,6 +127,7 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
 
   const photo = draft.photo.kind === 'saved' ? draft.photo.photo.url : draft.photo.kind === 'new' ? draft.photo.uri : undefined;
   const dims = describe(parseDims(draft.dims));
+  const construction = draft.construction?.trim() ?? '';
   const section = (key: Detail, label: string, summary: string, body: ReactNode) => (
     <View style={styles.section}>
       <Pressable testID={`more-${key}`} role="button" aria-expanded={detail === key} onPress={() => setDetail(detail === key ? null : key)} style={styles.more}>
@@ -174,6 +175,45 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
           ))}
         </View>
       </Ask>
+
+      {section('size', 'Size & construction', [construction, dims].filter(Boolean).join(' · '), (
+        <>
+          {board.stockSizes && (
+            <Picks
+              options={board.stockSizes.map((size) => describe(asDims(size)))}
+              picked={[dims]}
+              onPick={(size) => change({ dims: size.replaceAll('×', 'x').replace(' · ', ', ') })}
+              label={(size) => size.split(' × ')[0]}
+            />
+          )}
+          <Small style={{ marginTop: 16, marginBottom: 8 }}>{board.stockSizes ? 'Custom? Copy it off the stringer' : 'Copy it off the stringer'}</Small>
+          <Field testID="dims" aria-label="Your size" value={draft.dims} onChangeText={(text) => change({ dims: text })} placeholder={`${feet(70)} x 20 1/4 x 2 5/8, 33.8 L`} />
+          {dims !== '' && <Small style={{ marginTop: 8 }}>Got it: {dims}</Small>}
+
+          <View style={[styles.favourite, { marginTop: 12 }]}>
+            <Small style={{ flex: 1 }}>Construction</Small>
+            {!!draft.construction && <TextButton testID="clear-construction" color={colors.mid} onPress={() => change({ construction: '' })}>Clear</TextButton>}
+          </View>
+          {!!board.constructions?.length && (
+            <Picks
+              options={board.constructions}
+              picked={[construction]}
+              label={(name) => name}
+              onPick={(name) => change({ construction: construction === name ? '' : name })}
+            />
+          )}
+          <Field
+            testID="construction"
+            aria-label="Construction"
+            value={draft.construction ?? ''}
+            onChangeText={(construction) => change({ construction })}
+            placeholder="PU, EPS, Lib Tech"
+            maxLength={60}
+            autoCorrect={false}
+            style={{ marginTop: 8 }}
+          />
+        </>
+      ))}
 
       <Ask title="Would you buy it again?">
         <View style={styles.pair}>
@@ -247,21 +287,6 @@ export function Rate({ boardId, rating, problem, detail: first }: { boardId: str
         ))}
         {section('job', 'Its job in your quiver', draft.roles.map(sentence).join(', '),
           <Picks options={ROLES} picked={draft.roles} onPick={(role) => change({ roles: toggle(draft.roles, role) })} />)}
-        {section('size', 'Your size of it', dims, (
-          <>
-            {board.stockSizes && (
-              <Picks
-                options={board.stockSizes.map((size) => describe(asDims(size)))}
-                picked={[dims]}
-                onPick={(size) => change({ dims: size.replaceAll('×', 'x').replace(' · ', ', ') })}
-                label={(size) => size.split(' × ')[0]}
-              />
-            )}
-            <Small style={{ marginTop: 16, marginBottom: 8 }}>{board.stockSizes ? 'Custom? Copy it off the stringer' : 'Copy it off the stringer'}</Small>
-            <Field testID="dims" aria-label="Your size" value={draft.dims} onChangeText={(text) => change({ dims: text })} placeholder={`${feet(70)} x 20 1/4 x 2 5/8, 33.8 L`} />
-            {dims !== '' && <Small style={{ marginTop: 8 }}>Got it: {dims}</Small>}
-          </>
-        ))}
       </Ask>
     </Frame>
   );

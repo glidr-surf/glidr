@@ -32,7 +32,7 @@ export function Bar() {
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 4, borderRadius: radius.round, backgroundColor: colors.paper, ...floating },
+  bar: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 4, height: BAR, padding: 4, borderRadius: radius.round, backgroundColor: colors.raised, ...floating },
   item: { width: 96, gap: 2, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', ...moves, transitionProperty: 'background-color, transform' } as object,
   on: { backgroundColor: colors.brandSoft },
   pressed: { transform: [{ scale: 0.96 }] },

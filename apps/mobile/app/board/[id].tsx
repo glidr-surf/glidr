@@ -12,7 +12,7 @@ import { share } from '../../src/lib/share';
 import { useTitle } from '../../src/lib/useTitle';
 import { plural, RIDE, sentence } from '../../src/lib/words';
 import { useSheet } from '../../src/sheet/SheetContext';
-import { colors, PAD, PAGE, radius, stroke, textOn } from '../../src/theme';
+import { colors, PAD, PAGE, posters, radius, stroke, textOn } from '../../src/theme';
 import { Bookmark } from '../../src/ui/Bookmark';
 import { Button, IconButton, TextButton } from '../../src/ui/Button';
 import { Scale, Waves } from '../../src/ui/Charts';
@@ -92,7 +92,7 @@ function Poster({ board, page }: { board: Board; page: Page | null }) {
   const tell = async () => { if ((await share(`/board/${board.id}`, board.name)) === 'copied') say('Link copied'); };
 
   return (
-    <View style={[styles.poster, { backgroundColor: colors[ink], paddingTop: wide ? 88 : top + 72 }, wide ? styles.posterWide : { minHeight: POSTER + top }]}>
+    <View style={[styles.poster, { backgroundColor: posters[ink], paddingTop: wide ? 88 : top + 72 }, wide ? styles.posterWide : { minHeight: POSTER + top }]}>
       <View style={styles.words}>
         <Link href={{ pathname: '/shaper/[id]', params: { id: board.shaperId } }} style={styles.maker}><T weight="strong" color={color}>{board.shaper}</T></Link>
         <Display size={wide ? 'xl' : 'l'} room={room} color={color} role="heading">{board.name}</Display>
@@ -232,6 +232,12 @@ function Facts({ board, angles, facts, favouriteFins, opinions, videos }: Page) 
         {favouriteFins.length === 0 && <T color={colors.mid}>None named yet.</T>}
         <TextButton leads testID="say-fins" onPress={() => open({ step: 'rate', boardId: board.id, detail: 'fins' })}>{mine?.fin ? 'Change yours' : 'Say yours'}</TextButton>
       </Section>
+
+      {!!board.constructions?.length && (
+        <Section title="Construction">
+          <T>{board.constructions.join(' · ')}</T>
+        </Section>
+      )}
 
       {sizes.length > 0 && (
         <Section title="Stock sizes">

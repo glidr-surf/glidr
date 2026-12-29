@@ -19,6 +19,9 @@ struct Draft: Equatable, Sendable {
   var favouriteFin: FinChoice?
   var roles: Set<String> = []
   var size = ""
+  var construction = ""
+
+  var savedConstruction: String { construction.trimmingCharacters(in: .whitespacesAndNewlines) }
 
   var savedText: String? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -34,12 +37,14 @@ struct Draft: Equatable, Sendable {
 
   var tags: [String: [String]] {
     let dims = Dims(text: size)
+    let material = savedConstruction
     return [
       "wave_size": waveSizes.sorted(),
       "wave_quality": waveQualities.sorted(),
       "fin_setup": fins.sorted(),
       "fin": [],
       "quiver_role": roles.sorted(),
+      "construction": material.isEmpty ? [] : [material],
       "board_length": dims.length.map { ["\(Dims.feet($0))\""] } ?? [],
       "board_width": dims.width.map { ["\(Dims.inches($0))\""] } ?? [],
       "board_thickness": dims.thickness.map { ["\(Dims.inches($0))\""] } ?? [],
@@ -62,6 +67,7 @@ extension Draft {
     fins = Set(tags["fin_setup"] ?? [])
     favouriteFin = opinion.fin
     roles = Set(tags["quiver_role"] ?? [])
+    construction = opinion.construction ?? ""
     let outline = ["board_length", "board_width", "board_thickness"].compactMap { tags[$0]?.first }.joined(separator: " x ")
     size = [outline, tags["board_volume"]?.first ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
   }

@@ -79,6 +79,10 @@ insert into boards (id, name, shaper_id, type, length, width, thickness, volume,
   ('20000000-0000-0000-0000-000000000010', 'CHERRY PICKER', '10000000-0000-0000-0000-00000000000a', 'LOG', 114, 23.5, 3, 79, 'approved', 'https://www.skindogsurfboards.co.uk/collections/cherry-picker-longboard',
    'A cold-water log with a flicked-up tail. Hang ten, then actually turn.');
 
+update boards set constructions = array['PU'] where name = 'FLAT TRACKER';
+update boards set constructions = array['PU', 'LightSpeed II', 'Lib Tech', 'Black Sheep'] where name = 'PUDDLE JUMPER';
+update boards set constructions = array['PU', 'FutureFlex'] where name = 'HYPTO KRYPTO';
+
 insert into images (owner_type, owner_id, path, position, ink) values
   ('board', '20000000-0000-0000-0000-000000000001', 'board/20000000-0000-0000-0000-000000000001/cutout.webp', 0, 'red'),
   ('board', '20000000-0000-0000-0000-000000000002', 'board/20000000-0000-0000-0000-000000000002/cutout.webp', 0, 'blue'),

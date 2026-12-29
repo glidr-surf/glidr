@@ -1,6 +1,6 @@
 import { globSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { colors, display, icon, radius, space, stroke, text } from '../apps/mobile/src/theme.ts';
+import { dark, display, icon, light, radius, space, stroke, text } from '../apps/mobile/src/theme.ts';
 import { ICONS, LOGO } from '../apps/mobile/src/ui/icons.ts';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -27,9 +27,27 @@ for (const [name, outline] of Object.entries(ICONS)) {
 addAsset('logo', `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="55" viewBox="0 0 128 55"><path transform="translate(-2.51 -46.04)" d="${LOGO}"/></svg>`);
 
 const surf = (name: string) => (['red', 'yellow', 'blue'].includes(name) ? `surf${name[0]!.toUpperCase()}${name.slice(1)}` : name);
-const swiftColors = Object.entries(colors)
-  .filter(([, hex]) => hex.startsWith('#')).filter(([name]) => name !== 'white')
-  .map(([name, hex]) => `  static let ${surf(name)} = Color(hex: 0x${hex.slice(1)})`);
+const names = Object.keys(light) as (keyof typeof light)[];
+const swiftColors = names.filter((name) => light[name].startsWith('#') && name !== 'white').map((name) => {
+  const alternate = light[name] === dark[name] ? '' : `, dark: 0x${dark[name].slice(1)}`;
+  return `  static let ${surf(name)} = Color(hex: 0x${light[name].slice(1)}${alternate})`;
+});
+
+for (const [asset, name] of [['Launch', 'paper'], ['AccentColor', 'brand']] as const) {
+  const swatch = (hex: string) => ({
+    idiom: 'universal',
+    color: { 'color-space': 'srgb', components: { red: `0x${hex.slice(1, 3)}`, green: `0x${hex.slice(3, 5)}`, blue: `0x${hex.slice(5, 7)}`, alpha: '1.000' } },
+  });
+  files.set(path.join(APP, `Assets.xcassets/${asset}.colorset/Contents.json`), json({
+    colors: [swatch(light[name]), { ...swatch(dark[name]), appearances: [{ appearance: 'luminosity', value: 'dark' }] }], info,
+  }));
+}
+
+const shell = path.join(ROOT, 'apps/mobile/public/index.html');
+const variables = (palette: typeof dark) => names.map((name) => `--${name}: ${palette[name]};`).join(' ');
+const css = `    :root { color-scheme: light; ${variables(light)} }
+    :root[data-theme="dark"] { color-scheme: dark; ${variables(dark)} }`;
+files.set(shell, readFileSync(shell, 'utf8').replace(/<style id="palette">[^<]*<\/style>/, `<style id="palette">\n${css}\n  </style>`));
 const sizes = (type: string, values: Record<string, number>) => `enum ${type}: CGFloat { case ${Object.entries(values).map(([name, value]) => `${name} = ${value}`).join(', ')} }`;
 files.set(path.join(APP, 'Design/Tokens.swift'), `import SwiftUI
 

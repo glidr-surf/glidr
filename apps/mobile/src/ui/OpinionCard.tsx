@@ -24,6 +24,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
   const size = describeSize(opinion);
   const details = [
     [tags.board_length?.[0], tags.board_volume?.[0]].filter(Boolean).join(', '),
+    tags.construction?.[0],
     isMine && !showBoard && owned !== 'now' && OWNED.find(({ value }) => value === owned)?.label,
     ...[tags.wave_size, tags.fin_setup, tags.quiver_role].flatMap((tag) => tag ?? []).map(sentence),
   ].filter(Boolean).join(' · ');
@@ -61,7 +62,7 @@ export function OpinionCard({ opinion, board, showBoard }: { opinion: Opinion; b
             <>
               <View style={styles.name}>
                 <Link href={isMine ? '/you' : { pathname: '/surfer/[id]', params: { id: opinion.userId } }}><T weight="strong">{opinion.username}</T></Link>
-                {opinion.isMySize && <T size="tiny" weight="strong" style={styles.tag}>Your size</T>}
+                {opinion.isMySize && <T size="tiny" weight="strong" color={colors.deep} style={styles.tag}>Your size</T>}
               </View>
               {size !== '' && <Small>{size}</Small>}
             </>

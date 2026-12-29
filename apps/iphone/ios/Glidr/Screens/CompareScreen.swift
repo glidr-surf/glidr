@@ -20,7 +20,7 @@ struct CompareScreen: View {
       ScrollView {
         VStack(spacing: 0) {
           faces(comparison, inks).onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 0 } action: { isPast = $0 }
-          notes(comparison, inks.map(\.color)).padding(.horizontal, 20).padding(.vertical, 24)
+          notes(comparison, inks.map(\.chart)).padding(.horizontal, 20).padding(.vertical, 24)
         }
       }
       .overlay(alignment: .top) { if isPast { pinned(comparison, inks) } }
@@ -38,9 +38,9 @@ struct CompareScreen: View {
     HStack(spacing: 16) {
       ForEach(0..<2, id: \.self) { side in
         HStack(spacing: 8) {
-          if side == 0 { Circle().fill(inks[side].color).frame(width: 12) }
+          if side == 0 { Circle().fill(inks[side].chart).frame(width: 12) }
           Text(comparison.sides[side].board.name).font(.smallStrong).foregroundStyle(Color.ink).lineLimit(1)
-          if side == 1 { Circle().fill(inks[side].color).frame(width: 12) }
+          if side == 1 { Circle().fill(inks[side].chart).frame(width: 12) }
         }
         .frame(maxWidth: .infinity, alignment: side == 0 ? .leading : .trailing)
       }
@@ -75,6 +75,7 @@ struct CompareScreen: View {
       }
     }
     .foregroundStyle(.white)
+    .tint(.white)
     .fixedSize(horizontal: false, vertical: true)
     .clipShape(.rect(cornerRadius: .posterRadius))
     .padding(.horizontal, 20).padding(.top, 8)

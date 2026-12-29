@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { deleteAccount, downloadMyData, type Surfer } from '@glidr/data';
+import { useAppearance } from '../context/AppearanceContext';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { colors, TOUCH } from '../theme';
 import { Button, TextButton } from '../ui/Button';
 import { PolicyLinks } from '../ui/Community';
+import { Switch } from '../ui/Picks';
 import { Small, T } from '../ui/T';
 import { Ask, Frame } from './Frame';
 import { BlockedSurfers } from './Safety';
@@ -14,7 +16,21 @@ import { useMe } from './useMe';
 
 export function Settings({ step }: { step: 'settings' | 'size' }) {
   const { user } = useAuth();
-  return user && <MySettings user={user} step={step} />;
+  if (user) return <MySettings user={user} step={step} />;
+  return step === 'settings' ? <Frame title="Settings"><Appearance /></Frame> : null;
+}
+
+const modes = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const;
+
+function Appearance() {
+  const { choice, choose } = useAppearance();
+  return <Ask first title="Appearance">
+    <View style={{ marginTop: 8 }}><Switch testID="appearance" options={modes} picked={choice} onPick={choose} /></View>
+  </Ask>;
 }
 
 type Action = 'ready' | 'exporting' | 'export-failed' | 'confirm' | 'deleting' | 'delete-failed' | 'signing-out' | 'signout-failed' | { zip: Blob };
@@ -67,7 +83,7 @@ function MySettings({ user, step }: { user: Surfer; step: 'settings' | 'size' })
   </Frame>;
 
   return <Frame title={step === 'size' ? 'What size are you?' : 'Settings'} foot={<Button testID="save-me" label={status === 'saving' ? 'Saving' : 'Save'} disabled={busy} onPress={async () => { if (await save()) close(); }} />}>
-    {step === 'size' ? <T>We'll put opinions from surfers near your weight first.</T> : nameField}
+    {step === 'size' ? <T>We'll put opinions from surfers near your weight first.</T> : <><Appearance />{nameField}</>}
     {sizeFields}
     {step === 'settings' && <View style={{ marginTop: 20 }}>
       <BlockedSurfers />

@@ -10,15 +10,28 @@
   <meta property="og:image" content="https://glidr.surf/og.png">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#FFFFFF">
+  <style id="palette">
+    :root { color-scheme: light; --paper: #FFFFFF; --ink: #0E1F1D; --mid: #5B6B68; --faint: #A1AEAB; --line: #E1EAE7; --well: #EEF5F3; --raised: #FFFFFF; --brand: #0B7469; --brandSoft: #DCF1EC; --red: #C8321D; --yellow: #FFCE1F; --blue: #2A5CA8; --posterRed: #D93A22; --posterBlue: #2A5CA8; --deep: #0E1F1D; --white: #FFFFFF; --blank: #FFFFFF; --veil: rgba(14,31,29,0.45); }
+    :root[data-theme="dark"] { color-scheme: dark; --paper: #0C1716; --ink: #F1F8F6; --mid: #B0C3BF; --faint: #839A95; --line: #314744; --well: #1A2B29; --raised: #243836; --brand: #5DDBBF; --brandSoft: #173F39; --red: #FF826E; --yellow: #FFCE1F; --blue: #86B6FF; --posterRed: #D93A22; --posterBlue: #2A5CA8; --deep: #0E1F1D; --white: #FFFFFF; --blank: #FFFFFF; --veil: rgba(0,8,7,0.68); }
+  </style>
+  <meta name="theme-color">
+  <script>
+    (() => {
+      let choice;
+      try { choice = localStorage.getItem('glidr/appearance'); } catch {}
+      const root = document.documentElement;
+      root.dataset.theme = choice === 'light' || choice === 'dark' ? choice : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <style>
-    html, body { height: 100%; margin: 0; background: #FFFFFF; -webkit-font-smoothing: antialiased; }
+    html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
     body { overflow: hidden; }
     #root { display: flex; height: 100%; flex: 1; }
-    :focus-visible { outline: 3px solid #0B7469; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
     input:focus-visible, textarea:focus-visible { outline: none; }
   </style>
 </head>

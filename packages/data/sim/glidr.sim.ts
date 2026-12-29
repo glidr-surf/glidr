@@ -6,7 +6,7 @@ import {
   getBlocked, rateFin, removePhoto, reportContent, savePhoto, setBlocked, setOwned, submitOpinion, unfollow, unwish, updateSurfer, voteOnOpinion, wish,
   type Angle, type Board, type BoardType, type Client, type Owned, type SavedCatalogue, type Sizes, type StockSize,
 } from '../src/index.ts';
-import { boardsOfSize, controversyOf, describeReading, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, reviewSuggestion, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
+import { boardsOfSize, controversyOf, describeReading, editedTags, EMPTY, favouriteFinsOf, forgetPhotos, forgetSurfer, latestIn, photoOf, ranksInOrder, reviewSuggestion, votesForBest, whatSurfersShouldSee, winsOf, type Model, type SurferView } from './model.ts';
 import { misspell, pickFrom, randomFrom, SEEDS } from './random.ts';
 import { World } from './world.ts';
 import { rehearseAccount, verifyListing } from './account-journey.ts';
@@ -142,6 +142,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     for (const reader of Object.keys(model.surfers)) {
       const page = await getBoardPage(people[reader]!.client, boardIds[board]);
       const authors = page!.opinions.map(({ userId }) => slotOf(userId));
+      expect(page!.board.constructions, `Wrong stock constructions for ${board}:${story()}`).toEqual(model.boards[board].constructions);
       expect(page!.isWished, `${reader}'s bookmark on ${board} is wrong:${story()}`).toBe(Boolean(model.wishes[`${reader}>${board}`]));
       expect([...authors].sort(), `A board page misses opinions:${story()}`).toEqual(Object.keys(model.opinions[board] ?? {}).filter((author) => !model.blocks[`${reader}>${author}`]).sort());
       expect(ranksInOrder(model, reader, board, authors), `${reader} sees ${board} in the wrong order, ${authors}:${story()}`).toBe(true);
@@ -170,7 +171,7 @@ it.each(SEEDS)('seed %i', async (seed) => {
     expect((await getCatalogue(world.anon, shelf.version)).news, `An unchanged catalogue was sent again:${story()}`).toBeUndefined();
     const { boards, fins } = openCatalogue(world.anon, shelf, scores);
     const names = (found: { name: string }[]) => found.map(({ name }) => name).sort();
-    const shown = (found: Board[]) => found.map(({ name, shaper, type, photo, stockSizes }) => ({ name, shaper, type, photo, stockSizes })).sort((a, b) => (a.name < b.name ? -1 : 1));
+    const shown = (found: Board[]) => found.map(({ name, shaper, type, photo, stockSizes, constructions }) => ({ name, shaper, type, photo, stockSizes, constructions })).sort((a, b) => (a.name < b.name ? -1 : 1));
     expect(shown(boards), `The phone's list shows boards differently from the server:${story()}`).toEqual(shown(await getBoards(world.anon)));
     const pictured = (found: { name: string; photo?: string }[]) => found.map(({ name, photo }) => `${name} ${photo}`).sort();
     expect(pictured(fins), `The phone's list shows fins differently from the server:${story()}`).toEqual(pictured(await getFins(world.anon)));
@@ -374,6 +375,8 @@ it.each(SEEDS)('seed %i', async (seed) => {
         const keepRest = random() < 0.3;
         const owned = pick<Owned | undefined>([undefined, 'now', 'before', 'never']);
         const tags = pick<Record<string, string[]>>([{}, { fin_setup: ['TWIN'] }, { quiver_role: ['DAILY DRIVER'] }, { fin: [] }, ...fins.map((fin) => ({ fin: [fin] }))]);
+        const construction = pick([undefined, [], ['PU'], ['EPS'], ['Lib Tech'], ['Flax / recycled foam']]);
+        if (construction) tags.construction = construction;
         const text = pick([undefined, 'Paddles like a log.', `Magic. "It's" 100% \\ mine`, 'See https://spam.example']);
         return {
           name: `${slot} rates ${board} ${rating}/5, speed ${speed}${keepRest ? ', keeping the rest' : ''}, has it ${owned}`,
@@ -382,11 +385,8 @@ it.each(SEEDS)('seed %i', async (seed) => {
             if (rating < 1 || rating > 5 || (speed ?? 1) > 10 || text?.includes('https://')) return null;
             const old = m.opinions[board]?.[slot];
             const rest = keepRest ? old : undefined;
-            const keepsFin = keepRest ? !tags.fin?.length : !tags.fin;
-            const { fin: _fin, ...otherTags } = { ...rest?.tags, ...tags };
-            const fin = keepsFin ? old?.tags.fin : tags.fin;
             (m.opinions[board] ??= {})[slot] = {
-              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: { ...otherTags, ...(fin?.length && { fin }) }, votes: old?.votes ?? {}, owned: owned ?? old?.owned ?? 'now', since: old?.since ?? history.length,
+              text: text ?? rest?.text, scores: { ...rest?.scores, ...scores }, tags: editedTags(old?.tags, tags, keepRest), votes: old?.votes ?? {}, owned: owned ?? old?.owned ?? 'now', since: old?.since ?? history.length,
             };
             if (m.opinions[board][slot].owned === 'now') delete m.wishes[`${slot}>${board}`];
             return m;
@@ -422,10 +422,11 @@ it.each(SEEDS)('seed %i', async (seed) => {
       }, () => {
         const board = pick(boards);
         const sizes = STOCK.filter(() => random() < 0.5);
+        const constructions = pick([null, ['PU'], ['EPS', 'Lib Tech']]);
         return {
-          name: `we list ${sizes.map(([length]) => length).join(', ') || 'no'} inch sizes for ${board}`,
-          run: () => world.listSizes(boardIds[board], sizes),
-          apply: (m) => (m.boards[board].sizes = sizes, m),
+          name: `we list ${sizes.map(([length]) => length).join(', ') || 'no'} inch sizes and ${constructions ?? 'no constructions'} for ${board}`,
+          run: () => world.listStock(boardIds[board], sizes, constructions),
+          apply: (m) => (m.boards[board].sizes = sizes, m.boards[board].constructions = constructions ?? undefined, m),
         };
       }, () => {
         const board = pick(boards);

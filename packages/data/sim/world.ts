@@ -51,8 +51,8 @@ export class World {
     return this.admin.upsert('board_videos', { board_id: boardId, youtube, critic: 'Noel Salas', about: 'Surf n Show', minutes: 14 }, { onConflict: 'board_id,youtube' });
   }
 
-  listSizes(boardId: string, sizes: StockSize[]): Promise<void> {
-    return this.admin.update('boards', { id: `eq.${boardId}` }, { stock_sizes: sizes });
+  listStock(boardId: string, sizes: StockSize[], constructions: string[] | null): Promise<void> {
+    return this.admin.update('boards', { id: `eq.${boardId}` }, { stock_sizes: sizes, constructions });
   }
 
   async download(url: string): Promise<string> {

@@ -47,6 +47,7 @@ function Tile({ board, opinion, width, testID = `board-${board.id}` }: { board: 
             <View style={styles.caption}>
               <T size="small" weight="strong" numberOfLines={1}>{board.name}</T>
               <Small numberOfLines={wide ? 1 : 2}>{board.shaper}</Small>
+              {opinion?.tags.construction?.[0] && <Small numberOfLines={1}>{opinion.tags.construction[0]}</Small>}
               {board.pending && <Small>Pending review</Small>}
               {opinion ? <Stars rating={opinion.scores.overall_rating} size="xs" /> : <Rated rating={board.rating} count={board.opinionCount} />}
             </View>

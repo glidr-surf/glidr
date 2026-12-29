@@ -20,7 +20,7 @@ struct OpinionCard: View {
             HStack(spacing: 8) {
               NavigationLink(value: Page.surfer(opinion.userId)) { Text(opinion.username).font(.copyStrong) }
               if opinion.isMySize {
-                Text("Your size").font(.tinyStrong).padding(.horizontal, 8).padding(.vertical, 2).background(Color.surfYellow, in: .capsule)
+                Text("Your size").font(.tinyStrong).foregroundStyle(Color.deep).padding(.horizontal, 8).padding(.vertical, 2).background(Color.surfYellow, in: .capsule)
               }
             }
             let size = describeSize(height: opinion.height, weight: opinion.weight)
@@ -37,6 +37,7 @@ struct OpinionCard: View {
         }
         .padding(.vertical, 4)
       }
+      let details = self.details
       if !details.isEmpty { Text(details).font(.small).foregroundStyle(Color.mid) }
       if let fin = opinion.fin, let id = fin.id {
         NavigationLink(value: Page.fin(id)) { Text("\(fin.maker) \(fin.name)").font(.smallStrong).foregroundStyle(Color.mid) }
@@ -89,7 +90,7 @@ struct OpinionCard: View {
     let tags = opinion.tags
     let ridden = [tags["board_length"]?.first, tags["board_volume"]?.first].compactMap(\.self).joined(separator: ", ")
     let rest = ["wave_size", "fin_setup", "quiver_role"].flatMap { tags[$0] ?? [] }.map(\.asSentence)
-    return ([ridden] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
+    return ([ridden, opinion.construction ?? ""] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }
 

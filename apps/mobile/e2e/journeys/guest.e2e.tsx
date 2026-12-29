@@ -33,7 +33,7 @@ describe('a guest', () => {
   it('keeps what they said before when they turn out to have an account', async () => {
     const member = await createTestUser();
     await signInSingleton(member);
-    await submitOpinion(supabase, { boardId: FLAT_TRACKER, text: 'Original words.', scores: { overall_rating: 2, speed: 7 }, tags: { fin_setup: ['TWIN'] } });
+    await submitOpinion(supabase, { boardId: FLAT_TRACKER, text: 'Original words.', scores: { overall_rating: 2, speed: 7 }, tags: { fin_setup: ['TWIN'], construction: ['Custom EPS'] } });
     await supabase.signOut();
 
     const { user } = renderApp(`/board/${FLAT_TRACKER}`);
@@ -43,7 +43,7 @@ describe('a guest', () => {
 
     expect(await screen.findByText('Noted.')).toBeTruthy();
     expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({
-      text: 'Original words.', scores: { overall_rating: 5, speed: 7 }, tags: { fin_setup: ['TWIN'] },
+      text: 'Original words.', scores: { overall_rating: 5, speed: 7 }, tags: { fin_setup: ['TWIN'], construction: ['Custom EPS'] },
     });
     await cleanupUser(member);
   });

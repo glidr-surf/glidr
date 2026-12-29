@@ -28,12 +28,13 @@ const post = () =>
     boardId: FLAT_TRACKER,
     text: 'Original words.',
     scores: { overall_rating: 2, buy_again: 0, speed: 7 },
-    tags: { board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], fin_setup: ['TWIN'], fin: [PERFORMER] },
+    tags: { board_length: [`6'4½"`], board_width: [`20 1/4"`], board_volume: ['33.8L'], construction: ['PU'], fin_setup: ['TWIN'], fin: [PERFORMER] },
   });
 
 describe('a member', () => {
   it('fills in every detail', async () => {
     const { user } = renderApp(`/board/${FLAT_TRACKER}`);
+    expect(await screen.findByText(/\bPU\b/)).toBeTruthy();
     await user.press(await screen.findByTestId('star-4'));
     await user.press(await screen.findByTestId('buy-yes'));
     await user.press(screen.getByTestId('add-photo'));
@@ -53,6 +54,8 @@ describe('a member', () => {
     await user.press(screen.getByTestId('pick-DAILY DRIVER'));
     await user.press(screen.getByTestId('more-size'));
     await user.type(screen.getByTestId('dims'), `6'4 1/2 x 20 1/4 x 2 5/8, 33.8 L`);
+    await user.press(screen.getByTestId('pick-PU'));
+    expect(screen.getByDisplayValue('PU')).toBeTruthy();
     await user.press(screen.getByTestId('post'));
 
     expect(await screen.findByText('Noted.')).toBeTruthy();
@@ -63,10 +66,32 @@ describe('a member', () => {
       tags: {
         wave_size: ['HEAD HIGH'], wave_quality: ['FUN ONES'], fin_setup: ['TWIN'], fin: [PERFORMER], quiver_role: ['DAILY DRIVER'],
         board_length: [`6'4½"`], board_width: [`20 1/4"`], board_thickness: [`2 5/8"`], board_volume: ['33.8L'],
+        construction: ['PU'],
       },
     });
     expect((await fetch(saved!.photo!.url)).status).toBe(200);
     await removePhoto(supabase, saved!.id);
+  });
+
+  it('edits a construction in the quiver, then clears it', async () => {
+    const id = await post();
+    const { user } = renderApp('/you');
+    expect(await screen.findByTestId(`board-${FLAT_TRACKER}`)).toHaveTextContent('PU');
+    await user.press(await screen.findByTestId('edit-opinion'));
+    await user.press(await screen.findByTestId('more-size'));
+    await user.clear(screen.getByDisplayValue('PU'));
+    await user.type(screen.getByTestId('construction'), '  Custom EPS  ');
+    await user.press(screen.getByTestId('post'));
+    await waitFor(() => expect(screen.getByTestId(`opinion-${id}`)).toHaveTextContent('Custom EPS'));
+    expect(await savedOpinion(FLAT_TRACKER, member.userId)).toMatchObject({ tags: { construction: ['Custom EPS'] } });
+
+    await user.press(screen.getByTestId('edit-opinion'));
+    await user.press(await screen.findByTestId('more-size'));
+    expect(screen.getByDisplayValue('Custom EPS')).toBeTruthy();
+    await user.press(screen.getByTestId('clear-construction'));
+    await user.press(screen.getByTestId('post'));
+    await waitFor(() => expect(screen.getByTestId(`opinion-${id}`)).not.toHaveTextContent('Custom EPS'));
+    expect((await savedOpinion(FLAT_TRACKER, member.userId))!.tags).not.toHaveProperty('construction');
   });
 
   it('changes one thing without losing the rest', async () => {

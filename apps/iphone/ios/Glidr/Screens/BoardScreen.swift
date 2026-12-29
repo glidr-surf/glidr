@@ -33,7 +33,8 @@ struct BoardScreen: View {
       .toolbar { actions(page) }
     }
     .navigationBarTitleDisplayMode(.inline)
-    .toolbarBackground(.hidden, for: .navigationBar)
+    .toolbarBackground(.thinMaterial, for: .navigationBar)
+    .toolbarBackgroundVisibility(.visible, for: .navigationBar)
   }
 
   @ToolbarContentBuilder private func actions(_ page: BoardPage?) -> some ToolbarContent {
@@ -66,6 +67,7 @@ private struct Poster: View {
       if let length = board.length { Ruler(length: length).frame(height: tall) }
     }
     .foregroundStyle(board.ink.text)
+    .tint(board.ink.text)
     .padding(.horizontal, 20).padding(.bottom, 32).padding(.top, 128)
     .frame(minHeight: 540)
     .background(board.ink.color, in: .rect(bottomLeadingRadius: .posterRadius, bottomTrailingRadius: .posterRadius))
@@ -215,7 +217,7 @@ private struct Facts: View {
   @State private var showsAllSizes = false
 
   private var facts: BoardFacts { page.facts }
-  private var tint: Color { page.board.ink == .yellow ? .ink : page.board.ink.color }
+  private var tint: Color { page.board.ink.chart }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -256,6 +258,11 @@ private struct Facts: View {
           if page.favouriteFins.isEmpty { Text("None named yet.").font(.copy).foregroundStyle(Color.mid) }
           Button(page.opinions.first(where: \.isMine)?.fin == nil ? "Say yours" : "Change yours") { app.sheet = .rate(page.board, opensFins: true) }
             .buttonStyle(.link).accessibilityIdentifier("say-fins")
+        }
+      }
+      if let constructions = page.board.constructions, !constructions.isEmpty {
+        Section("Construction") {
+          Text(constructions.joined(separator: " · ")).font(.copy)
         }
       }
       if let sizes = page.board.stockSizes, !sizes.isEmpty {

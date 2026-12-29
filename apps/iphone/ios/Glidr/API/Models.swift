@@ -27,6 +27,7 @@ struct Board: Decodable, Hashable, Identifiable, Sendable {
   let type: BoardKind
   let length, width, thickness, volume: Double?
   let stockSizes: [StockSize]?
+  let constructions: [String]?
   let sourceUrl: String?
   var avgRating: Double?
   var opinionCount: Int
@@ -64,6 +65,7 @@ struct Opinion: Decodable, Hashable, Identifiable, Sendable {
   let isMine, isMySize, isFollowed: Bool
 
   var rating: Int { Int(scores["overall_rating"] ?? 0) }
+  var construction: String? { tags["construction"]?.first }
 }
 
 struct BoardFacts: Decodable, Hashable, Sendable {

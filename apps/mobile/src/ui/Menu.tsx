@@ -31,6 +31,6 @@ export function Menu<Value extends string>({ options, picked, onPick, testID }: 
 const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: TOUCH },
   away: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 } as object,
-  list: { position: 'absolute', right: 0, top: TOUCH, width: 180, paddingVertical: 8, borderRadius: radius.card, backgroundColor: colors.paper, ...floating },
+  list: { position: 'absolute', right: 0, top: TOUCH, width: 180, paddingVertical: 8, borderRadius: radius.card, backgroundColor: colors.raised, ...floating },
   item: { minHeight: TOUCH, paddingHorizontal: 20, justifyContent: 'center' },
 });
