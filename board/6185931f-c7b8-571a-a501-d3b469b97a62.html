@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LOG by Solid: sizes and volume | Glidr</title>
+  <meta name="description" content="The LOG is a longboard by Solid. Construction: SSC. It comes in 5 stock sizes: 9'0 to 10'0. No ratings yet.">
+  <meta property="og:title" content="LOG by Solid: sizes and volume">
+  <meta property="og:description" content="The LOG is a longboard by Solid. Construction: SSC. It comes in 5 stock sizes: 9'0 to 10'0. No ratings yet.">
+  <meta property="og:image" content="https://glidr.surf/og.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <style id="palette">
+    :root { color-scheme: light; --paper: #FFFFFF; --ink: #0E1F1D; --mid: #5B6B68; --faint: #A1AEAB; --line: #E1EAE7; --well: #EEF5F3; --raised: #FFFFFF; --brand: #0B7469; --brandSoft: #DCF1EC; --red: #C8321D; --yellow: #FFCE1F; --blue: #2A5CA8; --posterRed: #D93A22; --posterBlue: #2A5CA8; --deep: #0E1F1D; --white: #FFFFFF; --blank: #FFFFFF; --veil: rgba(14,31,29,0.45); }
+    :root[data-theme="dark"] { color-scheme: dark; --paper: #0C1716; --ink: #F1F8F6; --mid: #B0C3BF; --faint: #839A95; --line: #314744; --well: #1A2B29; --raised: #243836; --brand: #5DDBBF; --brandSoft: #173F39; --red: #FF826E; --yellow: #FFCE1F; --blue: #86B6FF; --posterRed: #D93A22; --posterBlue: #2A5CA8; --deep: #0E1F1D; --white: #FFFFFF; --blank: #FFFFFF; --veil: rgba(0,8,7,0.68); }
+  </style>
+  <meta name="theme-color">
+  <script>
+    (() => {
+      let choice;
+      try { choice = localStorage.getItem('glidr/appearance'); } catch {}
+      const root = document.documentElement;
+      root.dataset.theme = choice === 'light' || choice === 'dark' ? choice : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    #root { display: flex; height: 100%; flex: 1; }
+    :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+    input:focus-visible, textarea:focus-visible { outline: none; }
+  </style>
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/BebasNeue_400Regular.b2b293064f557c41411aac04d6f6710d.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_400Regular.74f9bb7405caec741a24db735b2c5733.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_600SemiBold.b68921520b1d885dd7f854427cde3e82.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/assets/fonts/DMSans_700Bold.7a6c1a2c6196d4d0e617b57adb997b3b.ttf">
+  <link rel="preconnect" crossorigin href="https://htnmwqaedizexicqvnos.supabase.co">
+  <link rel="preload" as="image" href="https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/6185931f-c7b8-571a-a501-d3b469b97a62/cutout.webp?v=bf417f60-778e-4ab0-8931-06a09923f40c">
+  <link rel="canonical" href="https://glidr.surf/board/6185931f-c7b8-571a-a501-d3b469b97a62">
+  <meta property="og:url" content="https://glidr.surf/board/6185931f-c7b8-571a-a501-d3b469b97a62">
+  <script>
+    window.glidrSeed = String(Math.random()).slice(2);
+    window.glidrEarly = {};
+    if (!Object.keys(localStorage).some((name) => name.startsWith('sb-'))) {
+      const [, page, id] = location.pathname.split('/');
+      const early = page === '' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/home_page?p_seed=SEED&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('SEED', window.glidrSeed)
+        : page === 'board' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/board_page?p_board_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id)
+        : page === 'fin' ? 'https://htnmwqaedizexicqvnos.supabase.co/rest/v1/rpc/fin_page?p_fin_id=ID&apikey=sb_publishable_TJSqP1ytpmJBHBn_Q3WMBw_kBS9AG3j'.replace('ID', id) : '';
+      if (early) window.glidrEarly[early] = fetch(early);
+      if (page === '') window.glidrEarly[early].then((home) => home.clone().json()).then(({ highlight }) => {
+        if (highlight) new Image().src = 'https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/' + highlight.board.image_path + '?v=' + highlight.board.image_id;
+      }).catch(() => undefined);
+    }
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  </script>
+  <script>window.glidrBoard = {"id":"6185931f-c7b8-571a-a501-d3b469b97a62","pending":false,"name":"LOG","shaper":"Solid","shaperId":"0ab6ae23-5ba3-5e0f-a22d-2f26f42ade62","type":"LOG","photo":{"url":"https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/6185931f-c7b8-571a-a501-d3b469b97a62/cutout.webp?v=bf417f60-778e-4ab0-8931-06a09923f40c","ink":"yellow"},"length":112,"width":23,"thickness":3,"stockSizes":[[108,23,3,null],[110,23,3.12,null],[112,23,3,null],[114,23,3.25,null],[120,23.25,3.25,null]],"constructions":["SSC"],"sourceUrl":"https://solidsurf.co/shop/surfboards-in-stock/96-log-ssc-81-4-l/","rating":0,"opinionCount":0,"buyAgainPercent":0,"controversy":0};</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shapers","item":"https://glidr.surf/shapers"},{"@type":"ListItem","position":2,"name":"Solid","item":"https://glidr.surf/shaper/0ab6ae23-5ba3-5e0f-a22d-2f26f42ade62"},{"@type":"ListItem","position":3,"name":"LOG","item":"https://glidr.surf/board/6185931f-c7b8-571a-a501-d3b469b97a62"}]}]}</script>
+<style>@font-face{font-family:DMSans_400Regular;src:url('/assets/assets/fonts/DMSans_400Regular.74f9bb7405caec741a24db735b2c5733.ttf');font-display:fallback}@font-face{font-family:DMSans_600SemiBold;src:url('/assets/assets/fonts/DMSans_600SemiBold.b68921520b1d885dd7f854427cde3e82.ttf');font-display:fallback}@font-face{font-family:DMSans_700Bold;src:url('/assets/assets/fonts/DMSans_700Bold.7a6c1a2c6196d4d0e617b57adb997b3b.ttf');font-display:fallback}@font-face{font-family:BebasNeue_400Regular;src:url('/assets/assets/fonts/BebasNeue_400Regular.b2b293064f557c41411aac04d6f6710d.ttf');font-display:fallback}
+#start{position:fixed;inset:0;z-index:1;overflow:auto;background:var(--paper);color:var(--ink);font:17px/24px DMSans_400Regular,sans-serif}
+#start *{box-sizing:border-box}#start a{color:inherit;text-decoration:none}#start p,#start h1,#start h2,#start ul{margin:0;padding:0;list-style:none}
+#start b,#start .strong{font-family:DMSans_600SemiBold,sans-serif;font-weight:400}#start small{font-size:15px;line-height:20px;color:var(--mid);display:block}
+#start h1{font:400 40px/.94 BebasNeue_400Regular,sans-serif;letter-spacing:.005em}#start h2{font:400 22px/27px DMSans_700Bold,sans-serif;letter-spacing:-.4px;margin:32px 0 12px}
+#start .page{max-width:1160px;margin:auto;padding:0 20px 96px}
+#start nav{display:flex;align-items:center;gap:16px;min-height:64px}#start nav svg{display:block}#start .places{display:flex;margin-left:auto}
+#start .places a{padding:0 16px;line-height:44px;border-radius:999px;font:400 15px/44px DMSans_600SemiBold,sans-serif;color:var(--mid)}#start .places .on{background:var(--brandSoft);color:var(--brand)}
+#start .laptop{display:none}#start .round{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px}#start .page>.phone{margin:10px 0}#start .over{position:absolute;z-index:2;top:12px;left:20px;margin:0!important}#start .hero{padding:8px 0 12px}#start .hero p{color:var(--mid);margin-top:4px}
+#start .search{display:flex;align-items:center;gap:12px;flex:1;height:52px;padding:0 16px;border-radius:999px;background:var(--well);color:var(--mid)}
+#start .tools{display:flex;gap:8px;margin-top:20px}#start .tools i{display:grid;place-items:center;width:52px;height:52px;border-radius:999px;background:var(--well)}#start .chips{display:flex;gap:8px;overflow:hidden;padding:4px 0}#start .chips span{flex:none;padding:0 16px;border-radius:999px;background:var(--well);font:400 15px/36px DMSans_600SemiBold,sans-serif}#start .chips span:first-child{background:var(--brand);color:var(--paper)}
+#start .waiting{height:392px;margin:16px 0;border-radius:28px;background:var(--well)}
+#start .rows li{border-bottom:1px solid var(--line)}#start .rows a{display:flex;flex-direction:column;justify-content:center;min-height:72px}#start .rows .fin{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:88px}
+#start .fin i{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:var(--well)}#start .fin img{width:48px;height:48px;object-fit:contain}
+#start .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 8px;margin-top:24px}#start .tiles i{display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1/1.7;padding:12px;border-radius:20px;background:var(--well)}
+#start .tiles img{max-width:100%;height:86%;object-fit:contain}#start .tiles a{min-width:0}#start .tiles i{min-height:0;overflow:hidden}#start .tiles b{display:block;margin:12px 4px 2px;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#start .tiles small{margin:0 4px}
+#start .poster{display:flex;min-height:480px;padding:72px 20px 32px;border-radius:0 0 28px 28px}#start .words{flex:1;display:flex;flex-direction:column;justify-content:flex-end;z-index:1}
+#start .words h1{font-size:min(64px,calc((100vw - 184px)/var(--letters)))}#start .words p{font-size:15px;line-height:20px;margin-top:8px}#start .maker{padding:8px 0}#start .credit{font:400 13px/44px DMSans_600SemiBold,sans-serif}
+#start .stage{--tall:var(--short);display:flex;align-items:center;gap:12px}#start .stage img{height:var(--tall);max-width:46vw;object-fit:contain;filter:drop-shadow(0 12px 16px rgba(14,31,29,.28))}#start .ruler{display:flex;align-items:center;height:var(--tall);padding-left:12px;border-left:1.5px solid;font:400 13px/16px DMSans_600SemiBold,sans-serif}
+#start .facts{padding:20px}#start .card{display:flex;align-items:center;gap:8px;padding:20px;border-radius:20px;background:var(--well)}#start .card b{margin-left:auto}#start .card .score{font:400 64px/60px BebasNeue_400Regular,sans-serif}
+#start table{width:100%;border-collapse:collapse;text-align:left}#start th,#start td{height:48px;border-bottom:1px solid var(--line);font-weight:400}#start thead th{height:32px;font-size:13px;color:var(--mid)}#start tbody th{font-family:DMSans_600SemiBold,sans-serif}
+#start .foot{padding:32px 0;color:var(--mid);font-size:15px;line-height:20px}#start .foot div{display:flex;flex-wrap:wrap;gap:0 16px;color:var(--ink);font-family:DMSans_600SemiBold,sans-serif;line-height:44px}
+@media(min-width:761px){#start .laptop{display:flex}#start .phone{display:none}#start nav{min-height:80px}#start .places{margin:0}#start h1{font-size:64px}#start .hero{display:flex;align-items:flex-end;gap:48px;padding:32px 0 24px}#start .hero>:first-child{flex:1}#start .tools{width:440px;margin:0}
+#start .rows{columns:3;column-gap:32px}#start .rows li{break-inside:avoid}#start .tiles{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:24px 12px}#start .tiles i{aspect-ratio:1/1.4}
+#start .board{display:grid;grid-template-columns:1.284fr 1fr;gap:32px;max-width:1160px;margin:auto;padding:0 20px}#start .poster{height:calc(100vh - 100px);padding:88px 32px 32px;border-radius:28px;position:sticky;top:0}
+#start .words h1{font-size:min(88px,calc((min(100vw,1160px)/2 - 260px)/var(--letters)))}#start .stage{--tall:var(--taller)}#start .facts{padding:0 0 64px}}
+</style></head>
+<body>
+  <noscript>Glidr needs JavaScript to run.</noscript>
+  <div id="start"><div class="page" style="padding-bottom:0"><a href="/" aria-label="Back" class="round phone over" style="background:var(--paper)"><svg width="22" height="22" viewBox="0 0 256 256" style="fill:var(--ink)" aria-hidden="true"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></a><nav class="laptop"><a href="/" aria-label="Glidr home"><svg width="70" height="30" viewBox="0 0 128 55"><path transform="translate(-2.51 -46.04)" style="fill:var(--ink)" d="M 5.7 97.302 Q 2.508 93.844 2.508 87.384 L 2.508 59.416004 Q 2.508 52.956 5.7 49.498 Q 8.891999 46.04 14.971999 46.04 Q 21.052 46.04 24.244 49.498 Q 27.435999 52.956 27.435999 59.416004 L 27.435999 63.976 L 19.532 63.976 L 19.532 58.884003 Q 19.532 53.640003 15.2 53.640003 Q 10.868 53.640003 10.868 58.884003 L 10.868 87.992004 Q 10.868 93.16001 15.2 93.16001 Q 19.532 93.16001 19.532 87.992004 L 19.532 77.58 L 15.351998 77.58 L 15.351998 69.98 L 27.435999 69.98 L 27.435999 87.384 Q 27.435999 93.844 24.244 97.302 Q 21.052 100.76 14.971999 100.76 Q 8.891999 100.76 5.7 97.302 Z M 32.832 46.800007 L 41.192 46.800007 L 41.192 92.4 L 54.947998 92.4 L 54.947998 100 L 32.832 100 L 32.832 46.800007 Z M 58.976 46.800007 L 67.336 46.800007 L 67.336 100 L 58.976 100 L 58.976 46.800007 Z M 73.56799 46.800007 L 86.336 46.800007 Q 92.56799 46.800007 95.68399 50.144 Q 98.799995 53.488007 98.799995 59.948 L 98.799995 86.852 Q 98.799995 93.312 95.68399 96.656 Q 92.56799 100 86.336 100 L 73.56799 100 L 73.56799 46.800007 Z M 86.184 92.4 Q 88.23599 92.4 89.338 91.184 Q 90.439995 89.968 90.439995 87.232 L 90.439995 59.568 Q 90.439995 56.832 89.338 55.616 Q 88.23599 54.4 86.184 54.4 L 81.92799 54.4 L 81.92799 92.4 L 86.184 92.4 Z M 104.423996 46.800007 L 116.812004 46.800007 Q 123.271996 46.800007 126.23599 49.802006 Q 129.2 52.803997 129.2 59.036003 L 129.2 62.304 Q 129.2 70.588 123.728 72.792 L 123.728 72.944 Q 126.768 73.856 128.022 76.668 Q 129.276 79.48 129.276 84.192 L 129.276 93.54 Q 129.276 95.82 129.428 97.226 Q 129.58 98.63201 130.188 100 L 121.67599 100 Q 121.22 98.708 121.068 97.568 Q 120.916 96.428 120.916 93.46399 L 120.916 83.736 Q 120.916 80.088 119.738 78.644 Q 118.56 77.2 115.67199 77.2 L 112.784 77.2 L 112.784 100 L 104.423996 100 L 104.423996 46.800007 Z M 115.824 69.6 Q 118.33199 69.6 119.586 68.308 Q 120.84 67.01601 120.84 63.976 L 120.84 59.872 Q 120.84 56.984 119.81399 55.692 Q 118.787994 54.4 116.584 54.4 L 112.784 54.4 L 112.784 69.6 L 115.824 69.6 Z"/></svg></a><div class="places"><a href="/">Boards</a><a href="/fins">Fins</a><a href="/shapers">Shapers</a></div></nav></div><main class="board"><div class="poster" style="background:var(--yellow);color:var(--deep)"><div class="words">
+<a class="maker strong" href="/shaper/0ab6ae23-5ba3-5e0f-a22d-2f26f42ade62">Solid</a><h1 style="--letters:1.26">LOG</h1><p>Log · 9'0&nbsp;to&nbsp;10'0</p><a class="credit" style="color:var(--deep)" href="https://solidsurf.co/shop/surfboards-in-stock/96-log-ssc-81-4-l/" rel="noopener noreferrer" target="_blank">Catalogue photo · Solid</a></div>
+<div class="stage" style="--short:400px;--taller:min(62vh,704px)"><img src="https://htnmwqaedizexicqvnos.supabase.co/storage/v1/object/public/images/board/6185931f-c7b8-571a-a501-d3b469b97a62/cutout.webp?v=bf417f60-778e-4ab0-8931-06a09923f40c" alt="LOG surfboard by Solid" fetchpriority="high"><div class="ruler">9'4</div></div></div>
+<div class="facts"><div class="card"><span class="strong">No ratings yet</span></div><h2>About it</h2><p>The LOG is a longboard by Solid. Construction: SSC. It comes in 5 stock sizes: 9'0 to 10'0. No ratings yet.</p><h2>Stock sizes</h2><table><thead><tr><th>Length</th><th>Width × thickness</th><th>Volume</th></tr></thead><tbody><tr><th>9'0</th><td>23 × 3</td><td></td></tr><tr><th>9'2</th><td>23 × 3⅛</td><td></td></tr><tr><th>9'4</th><td>23 × 3</td><td></td></tr><tr><th>9'6</th><td>23 × 3¼</td><td></td></tr><tr><th>10'0</th><td>23¼ × 3¼</td><td></td></tr></tbody></table>
+<h2>More from Solid</h2><p><a class="strong" href="/shaper/0ab6ae23-5ba3-5e0f-a22d-2f26f42ade62">See all their boards</a></p><div class="foot">Community-owned. <a class="strong" href="https://github.com/glidr-surf/glidr">Open source</a>. Nobody pays to be on here.<div><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/community">Community rules and help</a><a href="/data">Open data</a></div></div></div></main></div>
+  <script>
+    if (Object.keys(localStorage).some((name) => name.startsWith('sb-')) || document.querySelector('link[rel=canonical]').getAttribute('href') !== 'https://glidr.surf' + location.pathname) document.getElementById('start').remove();
+  </script>
+  <div id="root"></div>
+<script src="/_expo/static/js/web/entry-f9630b2397ed31b178d80df57297de07.js" defer></script>
+</body>
+</html>

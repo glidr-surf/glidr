@@ -1,0 +1,317 @@
+# Glidr
+
+> Community-owned catalogue of surfboards and fins, with opinions from the surfers who ride them. Nobody pays to be listed. 5,090 boards, 300 shapers, 896 fin sets.
+
+Each board page has its shaper, type (fish, shortboard, mid-length, longboard, alternative board and gun), stock sizes (length, width, thickness, volume) and rating out of five where surfers have rated it. Sizes come from the shapers. "No ratings yet" means nobody has rated it on Glidr.
+
+## Start here
+
+- [Boards](https://glidr.surf/): search, filter and compare boards
+- [Shapers](https://glidr.surf/shapers): every shaper and their boards
+- [Fins](https://glidr.surf/fins): fin sets and what surfers make of them
+- [Open data](https://glidr.surf/data): what the free download contains
+- [Catalogue as JSON](https://glidr.surf/catalogue.json): all boards and fins with sizes and sources, CC0
+- [Sitemap](https://glidr.surf/sitemap.xml): every page
+
+## Shapers
+
+- [1974 Surfboards](https://glidr.surf/shaper/eceddcee-ee1e-56f8-aad7-b85c1d6e90b2): 20 boards, Charneca da Caparica, Portugal
+- [303 Surfboards](https://glidr.surf/shaper/0db17b1b-aa5e-584f-a340-cc0851f13e8c): 34 boards
+- [A&H Vessels](https://glidr.surf/shaper/7d8229f9-e20a-5deb-ab11-00c7e8a0fabc): 6 boards
+- [Addiction Surfboards](https://glidr.surf/shaper/30b994f1-e056-5d08-a33e-3207a2623604): 11 boards, Marennes, France
+- [Aipa](https://glidr.surf/shaper/4dabe02a-fd90-5ffc-acad-03b8b5792afc): 7 boards
+- [Album](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000008): 100 boards, San Clemente, CA
+- [Alessandro Pierre](https://glidr.surf/shaper/58282a2e-c6f0-5d85-a71d-ad746bd6ed2c): 15 boards, Seignosse, France
+- [Almond](https://glidr.surf/shaper/edf44d4d-3630-5c2f-a7bd-da52e5360b73): 25 boards
+- [Aloha](https://glidr.surf/shaper/2795ddfa-aacc-5864-a65e-cdd89f49f9df): 14 boards
+- [Alterego](https://glidr.surf/shaper/b8eeccf5-a213-5c08-a5bf-8985e0cd4074): 13 boards, Alghero, Italy
+- [Anderson](https://glidr.surf/shaper/7be4a735-6464-5dc0-a302-3e8c9dec8b3c): 24 boards
+- [Andreini](https://glidr.surf/shaper/324d56a1-fdc9-58ce-a615-12779457edf6): 14 boards
+- [Andrew Kidman](https://glidr.surf/shaper/ce3088fa-df58-5d38-a1d7-d72691e74708): 3 boards
+- [Arakawa](https://glidr.surf/shaper/e0a54bb9-bbfa-56ba-a7a6-b52eaad57aa0): 24 boards
+- [Axel Lorentz](https://glidr.surf/shaper/093fcd4c-3ec6-5e2a-afa9-45c55977bbdc): 8 boards
+- [Bali Surfboards](https://glidr.surf/shaper/8cc07832-be3c-5c2a-aac4-7ac5d6626359): 19 boards
+- [Base](https://glidr.surf/shaper/f1f4a3cf-78c0-5262-ab3e-d90607839339): 7 boards
+- [Beach Beat](https://glidr.surf/shaper/ae7d9e68-aa75-50a3-acbd-0b6b129f452e): 11 boards
+- [Bennett](https://glidr.surf/shaper/aac0f9a7-c4eb-5320-a381-a97be49321e1): 40 boards
+- [Bing](https://glidr.surf/shaper/6771f194-0341-5c65-aa52-e79dc57cdaaa): 82 boards
+- [Black Rose](https://glidr.surf/shaper/53870694-f905-57ff-aaa2-a87d643ec0c6): 13 boards
+- [Bob Surfboards](https://glidr.surf/shaper/054748f3-e376-56dd-a320-6301823e033e): 7 boards, Maremma, Italy
+- [Bob's Boards](https://glidr.surf/shaper/cd74cf49-bad6-5fd1-a448-d6d99c555288): 11 boards, Lagos, Portugal
+- [Borst Designs](https://glidr.surf/shaper/3c482936-912c-5497-ae9e-d02339dfe953): 12 boards
+- [Bradley](https://glidr.surf/shaper/99f97966-6b21-5b88-a636-d4daf15c668a): 5 boards, Hossegor, France
+- [Buhala Boards](https://glidr.surf/shaper/3a250fc1-b22b-5741-a032-735c02db4f3b): 8 boards, Plouharnel, France
+- [Burke](https://glidr.surf/shaper/4019335b-cd86-5d39-a85b-e9e4bebd720f): 1 board
+- [Buster](https://glidr.surf/shaper/d930f41b-bc02-50c9-a3ff-b5a01d6ff91e): 25 boards
+- [Byrne](https://glidr.surf/shaper/2c9ef44f-5031-5f67-a0b7-8be1fe3838fa): 17 boards
+- [Cabianca](https://glidr.surf/shaper/b6b0b372-406e-5470-aec1-2ba69a4dc2b8): 23 boards
+- [Cachalot](https://glidr.surf/shaper/32da3202-e559-5903-ad07-3b2ce8de6526): 9 boards, Les Portes-en-Ré, France
+- [Campbell Brothers](https://glidr.surf/shaper/3eecfffd-68a3-5b9c-a8a4-44bf694471b4): 14 boards
+- [Catch Surf](https://glidr.surf/shaper/6919b0de-d1ae-5c84-a74b-040c36db1b1d): 15 boards
+- [Channel Islands](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000002): 115 boards, Santa Barbara, CA
+- [Chemistry](https://glidr.surf/shaper/6eb192cb-5576-5808-acdb-1d954e006612): 33 boards
+- [Chilli](https://glidr.surf/shaper/a2cbf3c9-ddc7-5865-a63f-15851619dbd7): 39 boards
+- [Chocolate Fish](https://glidr.surf/shaper/b0268833-6983-58b4-a866-8533aebcbd43): 9 boards
+- [Christenson](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000005): 39 boards, San Juan Capistrano, CA
+- [Circle One](https://glidr.surf/shaper/5ce1cb29-7f32-53ab-abd3-efb9c211ad1f): 1 board, United Kingdom
+- [CJ Nelson Designs](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000006): 22 boards, Santa Cruz, CA
+- [CJ Surfboards](https://glidr.surf/shaper/0f5b9cca-e0a4-5ab0-a5ec-b73642a31531): 10 boards, Varazze, Italy
+- [Cleanline](https://glidr.surf/shaper/7833dd9c-0852-5b5d-a215-54548aaa0e40): 5 boards
+- [Cole](https://glidr.surf/shaper/b05bb15a-7d3b-5fda-aa01-992bdbb8dd59): 21 boards
+- [Cooper Surfboards](https://glidr.surf/shaper/8e731ba0-8680-5641-a698-a14f69d39943): 16 boards, St Agnes, United Kingdom
+- [Cord Surfboards](https://glidr.surf/shaper/4370cec7-b63e-52ed-aa6e-0724e885f3e0): 12 boards, St Agnes, United Kingdom
+- [Corey Graham](https://glidr.surf/shaper/0bdf193e-2284-548e-a9e8-8869cf924b51): 21 boards
+- [Cormoran](https://glidr.surf/shaper/2f88efb9-b007-5bca-ae56-63b33426db14): 4 boards, Malpica, Spain
+- [Creative Army](https://glidr.surf/shaper/c1e084a5-8354-595f-abc1-208932b21ca9): 3 boards
+- [Critical Slide](https://glidr.surf/shaper/d397ce88-f102-5201-a8b9-22218a38f6c6): 5 boards
+- [Custard Point](https://glidr.surf/shaper/8d73ff47-61a6-5ffe-a70c-f7ae138abf2e): 8 boards, Newquay, United Kingdom
+- [D'Arcy](https://glidr.surf/shaper/c62367b4-b236-525c-a126-46a90f0f515a): 18 boards
+- [Daddy Seal](https://glidr.surf/shaper/f4c561f9-29a4-51de-a431-83bfae09f35e): 22 boards, Les Sables-d'Olonne, France
+- [Dahlberg](https://glidr.surf/shaper/8cd8f506-2c90-50f5-a333-089bfa0caa60): 2 boards
+- [Damnpin](https://glidr.surf/shaper/426bdf82-c34b-5b84-a569-82cbef19fbb3): 27 boards, Santa Cruz de Bezana, Spain
+- [Dead Kooks](https://glidr.surf/shaper/5e3cd62b-8916-5fa9-aa66-28aab9aa3912): 21 boards
+- [Deepest Reaches](https://glidr.surf/shaper/0dcd4bd5-0d6b-54f5-ac50-506e038afb48): 6 boards
+- [Degree 33](https://glidr.surf/shaper/2bf5770b-a5fd-52aa-a125-19e3b61059ff): 13 boards
+- [Derrick Disney](https://glidr.surf/shaper/8f506a73-95e5-57a9-a20a-f156cf7978f2): 4 boards
+- [Deus](https://glidr.surf/shaper/070ab4dd-6687-59d4-a39a-7b07f6d447d2): 15 boards
+- [Dewey Weber](https://glidr.surf/shaper/61912c54-02d0-5b88-a09f-5246cbc623ad): 11 boards
+- [DHD](https://glidr.surf/shaper/75b7c5f5-59ee-5c88-ac57-33a4db405b7f): 42 boards
+- [Dick Brewer](https://glidr.surf/shaper/2270ae30-d613-5e94-a04c-3e244b690415): 5 boards
+- [Diego Surfboards](https://glidr.surf/shaper/01a7b17f-f212-55ea-a013-4077f98f5ce8): 21 boards, Saint-Maurice-de-Beynost, France
+- [Diogo Appleton](https://glidr.surf/shaper/1c4f0581-8af4-5bd7-a136-86ee24f995cb): 7 boards, Lisbon, Portugal
+- [Dr.ank](https://glidr.surf/shaper/16bee851-9f9d-5f8c-aaca-450b901d86cd): 31 boards, Italy
+- [Edu Shapes](https://glidr.surf/shaper/cad6df49-4f84-5d7e-af64-2594c524f17d): 28 boards, Colares, Portugal
+- [Electrofish](https://glidr.surf/shaper/abe9a683-115e-5e2c-a9ad-779cc893e7c7): 6 boards, North Devon, United Kingdom
+- [Ellis Ericson](https://glidr.surf/shaper/cea845be-9259-5b72-a729-503d64792e54): 3 boards
+- [Elmore](https://glidr.surf/shaper/6208c967-0c10-559b-ac7d-916ed89829b0): 10 boards
+- [Emery](https://glidr.surf/shaper/7135b450-b57e-5611-a9ea-c5e20628bee3): 30 boards
+- [EPX](https://glidr.surf/shaper/2d09d533-c12e-5075-a0f8-a9b15267f672): 1 board
+- [Eric Christenson](https://glidr.surf/shaper/623cea09-f578-5e6d-ac61-5404774ad8d5): 6 boards
+- [Escape Surfboards](https://glidr.surf/shaper/0ddce76b-266d-54b8-aa77-7be3bbe3f9c9): 35 boards, Polzeath, United Kingdom
+- [ESP Surfboards](https://glidr.surf/shaper/877ac4ed-ec7e-55ff-a15b-f873924e1395): 13 boards, Gignac-la-Nerthe, France
+- [Eye Symmetry](https://glidr.surf/shaper/e1a89a3b-68d0-55da-ad03-60d9888520ee): 5 boards
+- [Fantastic Acid](https://glidr.surf/shaper/ccf445d6-33ec-5e8d-a31d-362de15f9a84): 13 boards, Anglet, France
+- [Fatum](https://glidr.surf/shaper/c8ebca8d-d47d-5315-a6cb-164fcb3df00f): 26 boards, Atouguia da Baleia, Portugal
+- [FCD](https://glidr.surf/shaper/c7e61bba-a832-5cf3-a5d6-a077d7939923): 16 boards
+- [Fernand](https://glidr.surf/shaper/f78c9c34-7425-540f-a779-ac7aa7c45afe): 23 boards, Hossegor, France
+- [Firewire](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000009): 35 boards, Carlsbad, CA
+- [Flama Surf](https://glidr.surf/shaper/c1b01d11-4d7a-53e4-a61f-16df7a06f43a): 17 boards, Barcelona, Spain
+- [Force 9](https://glidr.surf/shaper/86e87ccd-cbf3-5be5-a79a-d31f0b8afa8f): 1 board
+- [Fourth](https://glidr.surf/shaper/a7867e52-c270-536b-a9f1-081ba1358641): 13 boards, Newquay, United Kingdom
+- [Full&Cas](https://glidr.surf/shaper/0954e463-762f-59fd-a492-cc7ecc0ecfe7): 42 boards, Maliaño, Spain
+- [Furrow](https://glidr.surf/shaper/1073139f-deb7-5a36-a816-4fe47d29defa): 22 boards
+- [Gash](https://glidr.surf/shaper/1e131d83-dafc-553c-a855-3274c5fa7ab8): 5 boards
+- [Gato Heroi](https://glidr.surf/shaper/9998c6d8-0906-5c72-a4e3-5455f2bbab02): 8 boards
+- [Gencives](https://glidr.surf/shaper/5b212136-6cf5-5f0b-ad5e-f67edb06d71e): 4 boards, Seignosse, France
+- [Gerry Lopez](https://glidr.surf/shaper/75f72f72-ee8a-54e1-ad0c-5c8d0293f978): 8 boards
+- [GoldBeach](https://glidr.surf/shaper/ffb24c80-655f-59a9-a518-3e38dadd471c): 18 boards, Santander, Spain
+- [Gordon & Smith](https://glidr.surf/shaper/5518efe2-1161-59b5-a4f1-efb82df17d95): 42 boards
+- [Grant Noble](https://glidr.surf/shaper/31293d01-f65e-595b-a3a4-f685b19d23d6): 8 boards
+- [Gulfstream](https://glidr.surf/shaper/17b7d7bd-0326-5820-a70f-34d4f51be700): 13 boards, Braunton, United Kingdom
+- [Guts](https://glidr.surf/shaper/bc13c2c2-14c9-535f-a5d4-e2ce9c472c3f): 9 boards, Bishopston, United Kingdom
+- [Guy Takayama](https://glidr.surf/shaper/91b6b8b2-fd7a-5bb5-a8fd-b7e8b69134e1): 1 board
+- [Hamanda Shapes](https://glidr.surf/shaper/f6bd7aab-b1b3-5a04-a146-12412ce60ee6): 6 boards, Lisbon, Portugal
+- [Hand Laid Eggs](https://glidr.surf/shaper/b485a992-d6ca-5c73-a373-b1a9ea6e04c7): 7 boards, Newquay, United Kingdom
+- [Harbour](https://glidr.surf/shaper/54ae2052-281a-57d2-a71a-230d3ca1aa0e): 20 boards
+- [Harley Ingleby](https://glidr.surf/shaper/94e5a69a-1521-5077-a7dd-b7f85ab3fdd1): 9 boards
+- [Harmonie](https://glidr.surf/shaper/1b452459-1789-519e-a283-7cc02d5812df): 17 boards, Audierne, France
+- [Haydenshapes](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000001): 37 boards, Sydney, Australia
+- [Herve](https://glidr.surf/shaper/97342663-124e-50a8-af62-eb6f3ee5b216): 3 boards, France
+- [Hobie](https://glidr.surf/shaper/756238bb-74e8-53bd-a9fd-1f557b64ff4f): 46 boards
+- [Honey Surfboards](https://glidr.surf/shaper/1fe6bb6b-94df-5644-ad65-12a535a08084): 24 boards, Vigo, Spain
+- [Horacio](https://glidr.surf/shaper/4999d8dc-dd51-5a13-a8cf-31ad18cada75): 12 boards, Madrid, Spain
+- [Horoa](https://glidr.surf/shaper/4e60723f-d9b8-5ebe-a17e-db433b47bb46): 6 boards, Biarritz, France
+- [Howzi](https://glidr.surf/shaper/51bc92e1-e0ce-5bcc-a76c-6c217f0b4395): 5 boards, Port Talbot, United Kingdom
+- [HR Surfboards](https://glidr.surf/shaper/fc5a9b45-6da9-59fb-a836-6463711c1d07): 17 boards, Gijón, Spain
+- [Indio](https://glidr.surf/shaper/468aea5b-c0a8-5fa7-abd1-c477ac164718): 22 boards
+- [Infinity](https://glidr.surf/shaper/f86fe33b-ea93-57fa-a7e2-33575a3903c6): 45 boards
+- [Jacq](https://glidr.surf/shaper/d9e5eb24-589a-5290-a2a5-b4283762dbb0): 5 boards, Saint-Malo, France
+- [Jam'in](https://glidr.surf/shaper/fde0fb8f-2c94-5b89-a48f-e981fbe3ef2c): 35 boards, Brétignolles-sur-Mer, France
+- [James Parry](https://glidr.surf/shaper/cc5b19d2-e861-52f0-a7d9-8d86d394b729): 3 boards, Cornwall, United Kingdom
+- [Jason Rodd](https://glidr.surf/shaper/8cdc6054-2393-56f3-ae4c-89e44f76ae9d): 15 boards
+- [Jay Surfboards](https://glidr.surf/shaper/f3492872-6fec-53e5-aa5b-285b663dff40): 2 boards, Dalkeith, United Kingdom
+- [JDS Surf](https://glidr.surf/shaper/e319443a-8988-5de4-a8bf-70006efde2c7): 8 boards, Saubion, France
+- [JFB Surfboards](https://glidr.surf/shaper/9773ef0c-70aa-5b7c-ac20-4991effc968d): 17 boards, Teguise, Spain
+- [Jim Banks](https://glidr.surf/shaper/6fa0b4f2-d11d-5d53-ac4a-4da73518e339): 16 boards
+- [Jim's Surfboards](https://glidr.surf/shaper/02726c2c-d221-517f-a2c7-29a61b14a338): 9 boards, Ploemeur, France
+- [Jones Shapes](https://glidr.surf/shaper/4d73ed5a-9280-5d9d-a038-9b2c568c7b72): 15 boards, Livorno, Italy
+- [Josh Hall](https://glidr.surf/shaper/1b0c963d-d04e-5e59-af6d-78e6830beb28): 22 boards
+- [Josh Keogh](https://glidr.surf/shaper/a30e9ed9-c772-5815-a3a6-4da8a7564547): 3 boards
+- [JP Surfboards](https://glidr.surf/shaper/472efaa3-526a-5de8-ad30-fa6ce6498d96): 19 boards, Swansea, United Kingdom
+- [JS Industries](https://glidr.surf/shaper/71a00222-8b9f-5cc3-ad11-23007d42a7f6): 49 boards
+- [Juanito](https://glidr.surf/shaper/fa22ef3c-d3ef-5afe-ac7c-233380f67493): 13 boards, Plonéour-Lanvern, France
+- [Kai Sallas](https://glidr.surf/shaper/7a94c72c-4c90-50cb-a1e8-72381d8b5145): 4 boards
+- [Kanoa](https://glidr.surf/shaper/fae2c4ef-4366-5e75-a5c7-89fd63396dd8): 14 boards, Germany
+- [Kayros](https://glidr.surf/shaper/9819ee59-589a-5501-af79-52da18f3511b): 11 boards, El Vendrell, Spain
+- [Kirk Bierke](https://glidr.surf/shaper/55b2cebb-ba25-5f58-a2fa-06c7102a17ef): 19 boards
+- [Kookapinto](https://glidr.surf/shaper/a8e31f41-75ed-5c73-aeca-9abce50b586f): 6 boards
+- [Koz McRae](https://glidr.surf/shaper/176d3079-c6a6-5658-ad81-d54f5601f273): 10 boards
+- [Kris Hall](https://glidr.surf/shaper/6916e9cd-ded0-5512-a37f-6e630831e823): 9 boards
+- [KT Surfing](https://glidr.surf/shaper/a8ae918d-f579-5ce2-a262-50349469ca51): 13 boards
+- [Kun_tiqi](https://glidr.surf/shaper/f1b40351-25a5-53bd-a715-f85422d3d8ff): 12 boards, Loredo, Spain
+- [Laguna Bay Longboards](https://glidr.surf/shaper/0c07a529-9240-513b-a2dc-7cc3d191f69b): 1 board
+- [LG Surfboards](https://glidr.surf/shaper/8c5733ac-768a-5ebe-a75c-7eb52ea2606a): 23 boards, Sopela, Spain
+- [Lib Tech](https://glidr.surf/shaper/fada9341-e0bb-574d-aab8-95809b2d8581): 4 boards
+- [Liddle](https://glidr.surf/shaper/2c0f9acb-f8f7-5f15-aaa1-0d6b8d8698a2): 5 boards
+- [Light](https://glidr.surf/shaper/325cfd87-4d42-503a-a376-b85987b99b54): 29 boards, Germany
+- [Linden](https://glidr.surf/shaper/851e52bb-f1d8-5555-af49-b862535036ea): 7 boards
+- [Local Hero](https://glidr.surf/shaper/9c2b9b3e-ff14-5d2d-a3ae-5a8a86753aa2): 15 boards, Polzeath, United Kingdom
+- [Longwinter Glassing](https://glidr.surf/shaper/3142d615-8c36-5b6d-a915-9921fef46f07): 18 boards, Chiclana de la Frontera, Spain
+- [Lost](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000003): 99 boards, San Clemente, CA
+- [Lovemachine](https://glidr.surf/shaper/3dd3c6ad-8b6a-5be0-a911-1f842e412c19): 9 boards
+- [LSD](https://glidr.surf/shaper/2f658541-6056-5edf-a8a8-de4b4256bdd7): 12 boards
+- [LT Shapes](https://glidr.surf/shaper/7ba1a31f-a033-5d86-acc6-7c1a4b2e0e36): 10 boards, Zurich, Switzerland
+- [Luke Young](https://glidr.surf/shaper/19fa83cf-dd48-5322-a35c-82bd1f0af9c8): 46 boards, Plymouth, United Kingdom
+- [LUTA Surftoys](https://glidr.surf/shaper/1f7dae67-480c-51c8-a32e-d272bc7dce21): 17 boards, Saint-Jean-de-Luz, France
+- [Mandala](https://glidr.surf/shaper/681addc8-9d5c-53a8-a73f-222c900fefc8): 21 boards
+- [Mangiagli](https://glidr.surf/shaper/331edf09-deb3-5acb-a813-eadf7fc7370d): 5 boards
+- [Mao Surfboards](https://glidr.surf/shaper/05aeb4b3-3092-57f4-a80c-c8c8aada18d1): 16 boards, Messanges, France
+- [Mark Phipps](https://glidr.surf/shaper/3d2ce77f-bf78-5d2b-a3ab-d3fe37204cd2): 12 boards, Hossegor, France
+- [Mark Richards](https://glidr.surf/shaper/29fcb52b-fa70-57f6-a5cf-337449d137ef): 13 boards
+- [Mast](https://glidr.surf/shaper/aa41656d-9f81-57db-a2ec-d63d9f5e20e1): 4 boards
+- [Matta](https://glidr.surf/shaper/783f26c8-ca3a-59a7-a7d1-c6782196c7e7): 19 boards, Sobreda da Caparica, Portugal
+- [Maui Surfboards](https://glidr.surf/shaper/dd415277-32e2-5366-a31b-f2d3cfab13eb): 1 board
+- [Maurice Cole](https://glidr.surf/shaper/50ad30fc-473a-53e0-a78d-14b28752e9c2): 16 boards
+- [McCallum](https://glidr.surf/shaper/66d4b27f-2fc0-5daf-ac59-dd273fa69005): 8 boards
+- [McCoy](https://glidr.surf/shaper/3ed4a804-b74a-551c-ad1c-8185f109dcf8): 4 boards
+- [McTavish](https://glidr.surf/shaper/ab0e8798-3eca-5e96-a6a5-52a6713c46fc): 37 boards
+- [Mencel](https://glidr.surf/shaper/581140b1-7baf-5936-a2bc-c4580041c22a): 4 boards
+- [MF Softboards](https://glidr.surf/shaper/c143ece3-2656-5b0d-ad7f-12833bd6d3c8): 7 boards
+- [Mica](https://glidr.surf/shaper/48b5fa59-a1e3-5cbc-a24e-1214f7213e63): 16 boards, Carvoeira, Portugal
+- [Michael Miller](https://glidr.surf/shaper/7142f7e8-04c7-5f11-adb1-9b9000ee23cb): 4 boards
+- [Miller](https://glidr.surf/shaper/2f85ca93-89ca-5b0e-ae0b-5592db5dbc4c): 9 boards, Swimbridge, United Kingdom
+- [Mimosa](https://glidr.surf/shaper/2f6b532a-1998-5058-a478-0d37d8ec6de6): 9 boards, Plougoumelen, France
+- [Minami](https://glidr.surf/shaper/62789b83-93cc-5043-a22d-5c6c1e73441f): 30 boards
+- [Minvielle](https://glidr.surf/shaper/039a1810-5778-5695-a667-3982fe70fb4c): 7 boards, Anglet, France
+- [Misfit](https://glidr.surf/shaper/77b11898-5a19-5b97-a99c-aaeb453d2d42): 34 boards
+- [Mitchell Surman](https://glidr.surf/shaper/b225c163-0678-561a-a241-a4f3343c0d5a): 2 boards
+- [Modern](https://glidr.surf/shaper/6d96be46-d913-5b95-ab5b-350e8af96d80): 6 boards
+- [Morning of the Earth](https://glidr.surf/shaper/29fe2bfb-45bb-5190-af03-37918213240e): 7 boards
+- [Mt Woodgee](https://glidr.surf/shaper/ec688ac4-c15d-5981-a1f0-238dea1070b2): 6 boards
+- [Munoz](https://glidr.surf/shaper/e0d8b31d-e4f4-5c7a-afa6-4d94fc50426b): 1 board
+- [Naje](https://glidr.surf/shaper/fac1f509-5a3c-573e-acd2-8ffcdf206e33): 11 boards, Anglet, France
+- [Native Surfboards](https://glidr.surf/shaper/4764cf2f-9e07-5243-ad3e-2ceb85095cdf): 48 boards, Málaga, Spain
+- [Neal Purchase Jnr](https://glidr.surf/shaper/d90cb1f7-080c-5f37-ac59-cd4799711039): 5 boards
+- [NewaveSurf](https://glidr.surf/shaper/9d107e7d-b246-5e10-aee0-a7ae8fd668d9): 3 boards
+- [Nexus](https://glidr.surf/shaper/9dba73f0-fb57-557a-a197-831fa3a9edfb): 18 boards, Leonberg, Germany
+- [Nineplus](https://glidr.surf/shaper/9657c885-b2b6-5d4f-a7e7-9359fcbce14b): 8 boards, Newquay, United Kingdom
+- [No Logo](https://glidr.surf/shaper/82f3b08d-8c43-5a6b-a90d-9f1df6e7f5b5): 19 boards, Sobreda da Caparica, Portugal
+- [No-Made](https://glidr.surf/shaper/f653a54b-a6d1-5e44-a3b7-07c28dc35ebe): 8 boards, Basciano, Italy
+- [Norden](https://glidr.surf/shaper/9b0dd435-5c64-57fc-ad3c-c96b7cc9f9ea): 16 boards, Germany
+- [Northern Dawn](https://glidr.surf/shaper/1a713009-f9bd-5f44-a2b9-7daeb7911664): 3 boards, United Kingdom
+- [Notox](https://glidr.surf/shaper/d9c58dd3-58ac-5a71-a18b-e0f92274feb3): 26 boards, Anglet, France
+- [NS Surfboards](https://glidr.surf/shaper/e4e63d30-811c-56ff-a77f-8d78767bc20d): 1 board, Newquay, United Kingdom
+- [NSP](https://glidr.surf/shaper/937199db-25ae-5017-abce-6d831329e4e4): 33 boards
+- [Nuevo Camino](https://glidr.surf/shaper/a272d9c1-8f83-5d2b-af47-800bd7088665): 7 boards
+- [Ocean & Earth](https://glidr.surf/shaper/2c65e3a6-b540-588f-a682-a0cf2f6493a1): 9 boards
+- [Ocean Magic](https://glidr.surf/shaper/7aef62f9-f970-59f8-a06a-2c8b975c8015): 2 boards, Newquay, United Kingdom
+- [OFF](https://glidr.surf/shaper/e7e05809-141d-5972-afca-7c9df6b5bb55): 18 boards
+- [Olero](https://glidr.surf/shaper/efcdc7fe-f654-5cd6-a452-92550a2ac455): 16 boards, Newquay, United Kingdom
+- [Otter](https://glidr.surf/shaper/163a8e23-9144-5a56-af56-cf0b4317519d): 19 boards, Porthtowan, United Kingdom
+- [Outer Island](https://glidr.surf/shaper/5c4c35e5-c2f7-5052-ac8f-7be3d5145b51): 17 boards
+- [Panda](https://glidr.surf/shaper/ce263349-239c-574f-aec9-5091a0b502c6): 24 boards
+- [Panther Surfboards](https://glidr.surf/shaper/b62ea4b7-9094-59e2-a0b2-a44734d28e21): 26 boards, Biarritz, France
+- [PaulsenSurfGarage](https://glidr.surf/shaper/8037b605-4b33-559a-a9ef-2601a602410d): 12 boards, Austria
+- [Perfect Designs](https://glidr.surf/shaper/9aaeda5e-5e2e-53ee-a959-a58113eb7542): 13 boards, France
+- [Phil Grace](https://glidr.surf/shaper/fa013161-64c8-57f6-acdb-8c1f9e6fd18f): 2 boards, Hossegor, France
+- [Pipedream](https://glidr.surf/shaper/22213456-af3c-5f44-aa17-4a677f82e818): 39 boards
+- [Plumeria](https://glidr.surf/shaper/f8672ce9-216c-5ddf-a080-b7cff2192006): 6 boards
+- [Prism](https://glidr.surf/shaper/44682c6c-37c2-5b9b-a721-7bfa660837ea): 11 boards, Saint-Jean-de-Monts, France
+- [Proctor](https://glidr.surf/shaper/9b9b7cc3-08d6-5396-acf3-61bdadc78b29): 76 boards
+- [Pukas](https://glidr.surf/shaper/166cf0d5-0fa9-56a2-acd3-4de59297cc3b): 28 boards
+- [Pyzel](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000004): 45 boards, Haleiwa, Hawaii
+- [Quiet Flight](https://glidr.surf/shaper/284b2aa5-68a8-5fdb-afb2-d97a5b1129b3): 15 boards
+- [Rich Pavel](https://glidr.surf/shaper/4498ea1b-14fb-54ef-a1b0-9ed395f9f4fe): 3 boards
+- [Ricky Carroll](https://glidr.surf/shaper/f660bdf6-a684-55e0-a563-df2bcaaade22): 14 boards
+- [Riot Surfboards](https://glidr.surf/shaper/1c746338-d770-5bb0-a319-33e64c893d89): 13 boards, Munich, Germany
+- [Rip Curl](https://glidr.surf/shaper/8085d694-a7b5-51c2-a4fa-909e844b88cb): 1 board
+- [RIVVER](https://glidr.surf/shaper/c1fcf15d-0a9f-5d19-ab9b-33c0918d5026): 5 boards, Munich, Germany
+- [RM Surf Designs](https://glidr.surf/shaper/c9dc95a5-3b82-5603-a1b2-0cf3de1455b6): 16 boards
+- [RMD](https://glidr.surf/shaper/efbe7120-d11d-5041-ad8a-b2bd9a942b44): 23 boards
+- [Rob Machado](https://glidr.surf/shaper/b8737332-d610-57ae-a0f0-a1a60f064eb9): 9 boards
+- [Robert August](https://glidr.surf/shaper/5f83a764-e4da-5a01-a1ae-c4ff3a5de7ad): 20 boards
+- [Roberts](https://glidr.surf/shaper/b555041e-cccf-5f08-a265-4a60fb770a60): 59 boards
+- [Robo Surfboards](https://glidr.surf/shaper/e28c6bd6-ea72-5304-a92b-f2da07537164): 1 board
+- [Roger Hinds](https://glidr.surf/shaper/e8ebf5ed-c6f3-5832-a640-d7d28178324b): 3 boards
+- [Rozbern](https://glidr.surf/shaper/199e26ca-49ca-5ca5-a257-56d837835d22): 17 boards
+- [RT Surfboards](https://glidr.surf/shaper/d4849b91-ebf6-58b4-ab42-24dee697fc46): 19 boards, Anglet, France
+- [Rusty](https://glidr.surf/shaper/0ebcbc89-c782-5600-aa0b-e52656635987): 59 boards
+- [Ryan Burch](https://glidr.surf/shaper/e08478ad-464f-581a-a1e3-68939cea4528): 22 boards
+- [Ryan Engle](https://glidr.surf/shaper/ebcb00e1-3512-5cf3-a646-5d2917fd2b98): 6 boards
+- [Ryan Lovelace](https://glidr.surf/shaper/73c614bc-f0b2-5cef-a135-b5e49297e7fc): 12 boards
+- [Safari](https://glidr.surf/shaper/8ba58e37-3e80-5672-a768-5eae76df984d): 30 boards
+- [Sakal](https://glidr.surf/shaper/2aae51f7-73c0-56b9-aae5-46447b5f6c96): 23 boards
+- [Sauvage Surfboards](https://glidr.surf/shaper/43f79731-bb16-5aec-aec8-8900d91b1bb4): 6 boards, Capbreton, France
+- [SBS Boards](https://glidr.surf/shaper/c948b50e-da1d-538a-aa2c-de1ef0901fc3): 7 boards, Bognor Regis, United Kingdom
+- [Sea & Sons](https://glidr.surf/shaper/5c521bf0-4216-5324-a62a-a3b2bf9db1fd): 9 boards, Newquay, United Kingdom
+- [Self Surfboards](https://glidr.surf/shaper/7d2ff0b6-fdf9-5c3e-afe4-2035dc743bb6): 11 boards, Urnieta, Spain
+- [Semente](https://glidr.surf/shaper/f85308fd-f78d-5593-a1de-9cdfd28a1f1c): 23 boards, Ericeira, Portugal
+- [Sequoia](https://glidr.surf/shaper/d3eb449b-7312-5057-ad88-60367629d048): 9 boards, Marina di Ravenna, Italy
+- [Sharpeye](https://glidr.surf/shaper/10000000-0000-0000-0000-000000000007): 26 boards, Lemon Grove, CA
+- [Silk Surf](https://glidr.surf/shaper/43bb022c-8c26-5c79-ac88-d4e26a1744ac): 9 boards, Aureilhan, France
+- [Simon Anderson](https://glidr.surf/shaper/ac1520e0-bd05-58b5-a42e-511a64350506): 15 boards
+- [Simon Jones Designs](https://glidr.surf/shaper/c72a9351-f267-5cb7-a36c-76983ec23424): 9 boards
+- [Skindog](https://glidr.surf/shaper/10000000-0000-0000-0000-00000000000a): 23 boards, Cornwall, England
+- [Slash Boards](https://glidr.surf/shaper/b7debc33-2ea4-5af5-ade4-cd4a658e169c): 29 boards, Avilés, Spain
+- [Slide & Glide](https://glidr.surf/shaper/14b80daa-4329-55b5-a67b-c042cdcc5a2c): 3 boards, United Kingdom
+- [SMAC Surfboards](https://glidr.surf/shaper/cbb381d2-8f69-5a7d-a84f-c312fba91681): 9 boards
+- [SMTH Shapes](https://glidr.surf/shaper/e3a07a1b-6c00-5f67-af8c-83d56565f06e): 20 boards
+- [Softech](https://glidr.surf/shaper/06aee5b5-9f9c-5f23-ad1f-7d948367c3d3): 7 boards
+- [Solid](https://glidr.surf/shaper/0ab6ae23-5ba3-5e0f-a22d-2f26f42ade62): 32 boards
+- [South Coast](https://glidr.surf/shaper/faa61da6-0b93-5738-ad17-115e34f95164): 6 boards
+- [Spider Surfboards](https://glidr.surf/shaper/7ccaaf94-7c5d-56b7-a28f-917f6ba32a97): 25 boards, Newquay, United Kingdom
+- [Squall](https://glidr.surf/shaper/ae5129a0-21b0-5d71-a738-dc8abcf69584): 9 boards, Concarneau, France
+- [SRFboards](https://glidr.surf/shaper/e7c6445b-b5c6-54e8-a8ce-2f178d9be2d3): 4 boards, Alkmaar, Netherlands
+- [Stacey](https://glidr.surf/shaper/a9536a37-8610-539c-a452-39979f300ae7): 10 boards
+- [Stark Surfboards](https://glidr.surf/shaper/e1b27854-9dfa-5872-ae13-34e583cb785b): 18 boards, Anglet, France
+- [Stewart](https://glidr.surf/shaper/eda0b82b-b393-505e-ae38-37afc62d3137): 22 boards
+- [Stinky Tofu](https://glidr.surf/shaper/a1eceefc-2f21-5dfd-a6f5-b961e5d45494): 20 boards, A Coruña, Spain
+- [STPNK](https://glidr.surf/shaper/0ea39960-1b5f-582b-a37b-1ab221dcdb5d): 19 boards
+- [Stretch](https://glidr.surf/shaper/b55d48d8-a72a-532e-aee3-031d4fa8400b): 26 boards
+- [Sunova](https://glidr.surf/shaper/db37ac1e-0ec3-5de8-af54-6bfc6b0de546): 11 boards
+- [Superbrand](https://glidr.surf/shaper/744cdc1f-3a44-5747-aff2-d734364d0bda): 18 boards
+- [Surftech](https://glidr.surf/shaper/6cfdbaf8-4d56-5d08-af99-3253addce9f2): 3 boards
+- [Swell Surfboards](https://glidr.surf/shaper/8f570869-22a8-5927-a838-88e945479522): 20 boards, Malpica de Bergantiños, Spain
+- [T. Patterson](https://glidr.surf/shaper/f1dc4d18-4e0b-5745-aab2-0fb472a48fae): 87 boards
+- [Tahe](https://glidr.surf/shaper/97f6ebc9-f433-5803-ac1d-986a808729ec): 7 boards
+- [Takayama](https://glidr.surf/shaper/d948daab-8504-5c32-a2d4-0063e7672be2): 38 boards
+- [Terry](https://glidr.surf/shaper/0910602f-a04a-5c8d-a0dd-33e1bc19784f): 12 boards, Biarritz, France
+- [Thomas](https://glidr.surf/shaper/87455c40-cc37-58ad-af43-e02161ce93ca): 21 boards
+- [Tiki](https://glidr.surf/shaper/aa616631-3e79-5521-a243-760683cba70c): 2 boards, Braunton, United Kingdom
+- [Tim Stamps](https://glidr.surf/shaper/9e125fbc-916e-56b8-a4d7-5725ae05f904): 2 boards
+- [Tokoro](https://glidr.surf/shaper/69c27660-db62-5a22-a6aa-08ff9ae20f01): 15 boards
+- [Tom Wegener](https://glidr.surf/shaper/e367da96-1b3c-5869-ab26-dc4d75558c22): 8 boards
+- [Torq](https://glidr.surf/shaper/8e18f25e-d591-5fb0-ad2a-d2a794a3648f): 37 boards
+- [Town & Country](https://glidr.surf/shaper/f9f199ee-8dcd-5953-ac54-845e1bb9524b): 54 boards
+- [Toy Surfboards](https://glidr.surf/shaper/a95a01bf-bd94-50cb-af98-e62e14df948d): 10 boards, Le Taillan-Médoc, France
+- [Trimcraft](https://glidr.surf/shaper/fb80ccf0-57af-5f20-a3e4-3bdb90f11f27): 13 boards
+- [Twinsbros](https://glidr.surf/shaper/323e38e4-cd63-514d-a9c7-c534bc3f591b): 42 boards, Livorno, Italy
+- [Tyler Hatzikian](https://glidr.surf/shaper/6c97cbb4-f8bf-5d25-a152-d3d5deb2916d): 11 boards
+- [Tyler Warren](https://glidr.surf/shaper/53358c44-6170-5934-a8fc-4b8f2a4fba61): 33 boards
+- [Velzy](https://glidr.surf/shaper/8422cce2-264c-576b-a5ea-296ec85157ab): 8 boards
+- [Vernor](https://glidr.surf/shaper/d22cf061-4f81-55a6-a6df-3410695d8ae5): 29 boards
+- [Vince](https://glidr.surf/shaper/77bc1394-3d15-5109-aeb6-a2fe9ca5ca2f): 12 boards, Saint-Pierre-Quiberon, France
+- [Vouch](https://glidr.surf/shaper/6b757ac1-84b9-5a36-a703-740542de146f): 17 boards
+- [Walden](https://glidr.surf/shaper/e5c690bb-e6b6-58b7-a9a4-f3048cf56e5a): 19 boards
+- [Watershed](https://glidr.surf/shaper/ae30afae-39f6-526c-ac6b-4257264fd532): 2 boards, Newquay, United Kingdom
+- [Wave Bandit](https://glidr.surf/shaper/1095fdd8-478b-5863-a74a-596a826b7850): 4 boards
+- [Wavegliders](https://glidr.surf/shaper/259a78ab-2ced-548d-a874-5f2cc3accd5d): 7 boards, Ericeira, Portugal
+- [Wayne Lynch](https://glidr.surf/shaper/97bca82c-049d-5874-ad7d-8b1ff276d711): 6 boards
+- [Wayne Rich](https://glidr.surf/shaper/5d7825c7-20e1-5b13-a6ac-75606679bed0): 4 boards
+- [Webber](https://glidr.surf/shaper/b6e6dade-b9d7-576c-a309-be2c63f0357a): 11 boards
+- [Webster](https://glidr.surf/shaper/079fd046-1c3f-5a7b-a0cf-5398d6a82918): 1 board
+- [Weston](https://glidr.surf/shaper/e371d532-2771-5a17-ac60-a7c5915d9234): 12 boards
+- [Wilde](https://glidr.surf/shaper/e5b3d839-516f-5c25-a4f3-84400772b14a): 2 boards, Braunton, United Kingdom
+- [Williams Longboarding](https://glidr.surf/shaper/515bffbc-e6fc-50e8-a564-a8f70dc7a8a2): 5 boards, Gower, United Kingdom
+- [Wood Shapers](https://glidr.surf/shaper/52fa9cf1-0d4b-5abf-a853-88169ed4e7f1): 20 boards, Cádiz, Spain
+- [Wood Surf](https://glidr.surf/shaper/b057b7ed-65e4-5068-a5ad-873b85d0740c): 9 boards, Brittany, France
+- [Woodin](https://glidr.surf/shaper/3aa8de1b-6d08-5d9b-a085-83ec3e1b958f): 22 boards
+- [WRV](https://glidr.surf/shaper/66c035bb-daf4-5b69-aa19-0d5c93bb7369): 19 boards
+- [Xanadu](https://glidr.surf/shaper/06aefc57-c895-5d1b-a927-18433574c18f): 90 boards
+- [XO COCO](https://glidr.surf/shaper/93d79ce2-04de-516a-a41a-52f41e176b2f): 6 boards
+- [Yater](https://glidr.surf/shaper/e659a812-4491-5505-a051-9df948167d19): 7 boards
+- [Zachsticks](https://glidr.surf/shaper/2cd8686c-7083-5b42-aed8-8294f0df0c8d): 30 boards, Darmstadt, Germany
+- [Zaka](https://glidr.surf/shaper/1f3d3ad6-8afa-5ca4-af62-8f871d808a98): 8 boards, Soustons, France
+- [Zen](https://glidr.surf/shaper/c941ebf8-288a-54cf-ac5f-8997f24a0f9f): 30 boards
+- [Zippi Fish](https://glidr.surf/shaper/7c87f023-5be0-5592-a4b1-c0678b816f53): 8 boards
+- [Zornglas](https://glidr.surf/shaper/d3da7be4-4669-5576-a401-21c468b81bea): 9 boards, La Forêt-Fouesnant, France
